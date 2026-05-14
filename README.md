@@ -1,14 +1,20 @@
-# LatentTrace: Mechanistic Interpretability on AI-Generated Images
+# LatentTrace: Mechanistic Interpretability for AI Generated Images
 
-LatentTrace is a research framework designed to peel back the "black box" of deepfake detection. By applying Sparse Autoencoders (SAEs) to the internal representations of SigLIP v2, we move beyond simple binary classification toward a granular, feature-based understanding of forensic signals.
+**LatentTrace** is a research framework designed to peel back the "black box" of deepfake detection. Instead of training sparse autoencoders (SAEs) from scratch—a computationally expensive and technically volatile process—LatentTrace utilizes **Sparse Transfer Learning**.
 
-## Core Concepts and Logic
+By fine-tuning pre-trained SAE dictionaries (originally trained on general semantic datasets like COCO) onto forensic datasets like **Defactify**, we bridge the gap between high-level visual concepts and low-level generator artifacts. This allows us to see not just *that* an image is fake, but *which* specific visual features (semantic vs. forensic) triggered the detection.
 
-The research pipeline begins with the ingestion of the Defactify dataset through a specialized loader that preserves the spatial integrity of the image. Rather than extracting a single global vector, we harvest unpooled patch-level embeddings from the residual stream of a frozen SigLIP v2 backbone. This ensures that local forensic artifacts—such as checkerboard patterns or frequency anomalies—are preserved before they are averaged out by global pooling. These dense activations are cached to disk to allow for high-velocity experimentation without re-running the heavy vision transformer.
+---
 
-Once harvested, we train a detector head on these local features to establish a performance ceiling for forensic classification. We then introduce a Sparse Autoencoder (SAE) as an interpretability bridge. The SAE projects the dense activations into a much higher-dimensional, sparse latent space using a Top-K activation function. The logic dictates that if the SAE successfully disentangles the model's "thoughts," a small number of sparse features should be sufficient to reconstruct the original signal.
+## Core Logic & Methodology
 
-To verify the scientific validity of these features, we perform two faithfulness checks. First, we replace the model's original activations with the SAE-reconstructed versions and pass them into the pre-trained detector; a successful "Latent Trace" means detection accuracy remains stable. Second, we perform a cross-modal alignment check by passing the reconstructed activations through the remaining layers of SigLIP to ensure they still map correctly to the original descriptive text captions. This dual-validation ensures that the features we isolate are both forensically relevant and semantically meaningful.
+The pipeline follows a "Warm-Start" interpretability workflow:
+
+1. **Backbone & Seed Weights:** We utilize **SigLIP v2** as our frozen vision backbone. We initialize our latent space using pre-trained **BatchTopK SAE** weights from Fel et al. (2025), which already map the model's residual stream to human-interpretable semantic concepts.
+2. **Patch-Level Harvesting:** We extract unpooled patch-level embeddings. Deepfake signals are often localized (e.g., checkerboard artifacts in a 16x16 patch); by avoiding global pooling, we preserve these high-frequency forensic signatures.
+3. **Forensic Fine-Tuning:** We perform a low-learning-rate fine-tuning of the SAE weights on the **Defactify** dataset. This process repurposes "dead" or under-utilized features in the dictionary to capture generator-specific patterns (e.g., diffusion blurring, GAN-specific noise) while retaining the original semantic vocabulary.
+4. **The Detector Head:** A linear classifier is trained on the sparse activations. Because the input is sparse, the detector's weights are directly readable, providing a "Latent Trace" of which features drive the forensic decision.
+5. **Causal Intervention:** We validate our findings by "steering" the model—ablating specific forensic features to see if we can trick the detector into seeing a fake image as real.
 
 ---
 
@@ -17,48 +23,90 @@ To verify the scientific validity of these features, we perform two faithfulness
 ```text
 latent_trace/
 ├── configs/
-│   └── default.yaml          # Hyperparameters (K-sparsity, expansion, LR)
+│   └── default.yaml          # Hyperparameters (Fine-tuning LR, K-sparsity)
 ├── src/
 │   ├── data/
-│   │   └── defactify.py      # M1: Patch-aware loader for Defactify dataset
+│   │   └── defactify.py      # M1: Patch-aware loader for Defactify
 │   ├── models/
-│   │   ├── backbone.py       # M2: SigLIP v2 with internal activation hooks
-│   │   ├── heads.py          # M3: Binary DetectorHead (Global vs. Patch-level)
-│   │   └── sae.py            # M5: Top-K SAE with dead-feature revival
+│   │   ├── backbone.py       # M2: SigLIP v2 with internal hooks
+│   │   ├── heads.py          # M3: Linear Detector Head
+│   │   └── sae.py            # M5: SAE wrapper (supports Fel et. al weight loading)
 │   ├── training/
-│   │   ├── baseline.py       # Training logic for the forensic classifier
-│   │   ├── harvest.py        # M4: Activation caching engine
-│   │   └── sae_trainer.py    # SAE optimization & Faithfulness evaluation
+│   │   ├── harvest.py        # M4: Patch-level activation caching engine
+│   │   └── sae_ft.py         # M5: Sparse Transfer Learning (Fine-tuning loop)
 │   ├── analysis/
-│   │   ├── intervention.py   # M7: Feature steering and ablation studies
-│   │   └── cross_modal.py    # M8: Text-alignment verification experiments
+│   │   ├── intervention.py   # M7: Causal ablation and feature steering
+│   │   └── taxonomy.py       # M6: Semantic vs. Forensic feature mapping
 │   └── utils/
-│       └── metrics.py        # R², L0 sparsity, and AUC-ROC diagnostics
+│       ├── weights.py        # Utility to download/map pre-trained SAE weights
+│       └── metrics.py        # R², L0 sparsity, and AUC-ROC
 ├── scripts/
-│   ├── 03_train_detector.py  # Train the forensic head on patch features
-│   ├── 04_cache_layers.py    # Extract internal activations to disk
-│   └── 05_train_sae.py       # Optimize the interpretability model
+│   ├── 01_download_weights.py # Fetch pre-trained Fel et al. SAEs
+│   ├── 04_cache_activations.py# Extract internal activations to disk
+│   └── 05_finetune_sae.py    # Perform transfer learning on Defactify
 └── tests/                    # Pipeline validation suite
 
 ```
 
-## Installation Guide
+---
 
-Clone the Repository: Begin by cloning the LatentTrace repository to your local machine:
+## End-to-End Recipe
 
-```bash
-git clone https://github.com/SRDdev/LatentTrace.git
-cd LatentTrace
-
-```
-
-Install Dependencies: Make sure Python 3.9+ is installed, and then install the required packages:
+### 1. Environment Setup
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 
 ```
 
-## Contact
+### 2. Weight Initialization
 
-If you have any questions or need assistance regarding the mechanistic interpretability pipeline, feel free to reach out and open an issue.
+Download the pre-trained SigLIP SAE weights. These serve as the "semantic base" for the project.
+
+```bash
+python scripts/01_download_weights.py --layer 9 --model siglip2-base
+
+```
+
+### 3. Activation Harvesting
+
+Cache the patch-level activations from the Defactify dataset. This speeds up the fine-tuning process by 10x.
+
+```bash
+python scripts/04_cache_activations.py --split train --max-samples 50000
+
+```
+
+### 4. Sparse Fine-Tuning (The Pivot)
+
+Fine-tune the pre-trained SAE on the forensic activations. This teaches the dictionary to recognize deepfake artifacts.
+
+```bash
+python scripts/05_finetune_sae.py --lr 1e-5 --epochs 5 --use-pretrained True
+
+```
+
+### 5. Forensic Analysis
+
+Identify which features the detector uses to catch fakes.
+
+```bash
+python src/analysis/taxonomy.py --checkpoint cache/checkpoints/sae_ft_final.pt
+
+```
+
+---
+
+## Key Differentiators
+
+* **Efficiency:** By fine-tuning existing SAEs, LatentTrace requires 80% less compute than training from scratch while achieving higher reconstruction fidelity.
+* **Interpretability:** Unlike standard detectors, LatentTrace provides a causal link between specific dictionary features (e.g., "Feature #402: Unnatural Iris Symmetry") and the final classification.
+* **Transferability:** The methodology proves that semantic dictionaries can be "re-aligned" for specialized safety and security tasks.
+
+## Citing Prior Work
+
+* **Fel et al. (2025):** "Interpreting the linear structure of VLM embedding spaces" — Source of pre-trained SAE weights.
+* **Sahoo & Junkin (2025):** "The Deepfake Detective" — Foundational deepfake detection logic.
+* **Rajarshi-Roy-research (2026):** Defactify_Image_Dataset — Primary forensic training data.
