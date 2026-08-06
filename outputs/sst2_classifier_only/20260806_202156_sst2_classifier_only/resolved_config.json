@@ -1,0 +1,57 @@
+{
+  "seed": 42,
+  "runtime": {
+    "device": "auto"
+  },
+  "training": {
+    "classifier_epochs": 2,
+    "classifier_lr": 5e-05,
+    "classifier_weight_decay": 0.01,
+    "probe_epochs": 20,
+    "probe_lr": 0.01,
+    "probe_weight_decay": 0.0,
+    "batch_size": 16,
+    "max_length": 128,
+    "max_grad_norm": 1.0
+  },
+  "analysis": {
+    "top_features": 5,
+    "top_examples": 3,
+    "run_ablation": true,
+    "pool_strategy": "mean"
+  },
+  "output": {
+    "root": "outputs",
+    "save_activations": true,
+    "save_checkpoints": true
+  },
+  "stages": [
+    "classifier"
+  ],
+  "dataset": {
+    "name": "glue",
+    "config": "sst2",
+    "text_field": "sentence",
+    "label_field": "label",
+    "max_train_samples": 256,
+    "max_eval_samples": 128,
+    "allow_hf_download": false
+  },
+  "model": {
+    "model_name": "prajjwal1/bert-tiny",
+    "load_mode": "local_only",
+    "allow_hf_download": false,
+    "hidden_layer_index": 1,
+    "local_hidden_dim": 128
+  },
+  "name": "sst2_classifier_only",
+  "sae": {
+    "latent_dim": 64,
+    "top_k": 8,
+    "disable_top_k": false,
+    "epochs": 1,
+    "lr": 0.001,
+    "sparsity_weight": 0.001,
+    "batch_size": 256
+  }
+}

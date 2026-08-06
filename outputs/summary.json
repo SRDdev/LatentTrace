@@ -1,0 +1,308 @@
+{
+  "config": {
+    "dataset_name": "glue",
+    "dataset_config": "sst2",
+    "text_field": "sentence",
+    "label_field": "label",
+    "model_name": "prajjwal1/bert-tiny",
+    "max_train_samples": 256,
+    "max_eval_samples": 128,
+    "max_length": 128,
+    "batch_size": 16,
+    "classifier_epochs": 2,
+    "classifier_lr": 5e-05,
+    "classifier_weight_decay": 0.01,
+    "sae_latent_dim": 64,
+    "sae_epochs": 10,
+    "sae_lr": 0.001,
+    "sae_sparsity_weight": 0.001,
+    "sae_top_k": 8,
+    "probe_epochs": 20,
+    "probe_lr": 0.01,
+    "probe_weight_decay": 0.0,
+    "layer_index": 1,
+    "device": "auto",
+    "seed": 42,
+    "output_dir": "outputs",
+    "report_features": 5,
+    "report_examples": 3,
+    "no_top_k": false,
+    "allow_hf_download": true
+  },
+  "device": "cpu",
+  "dataset": {
+    "name": "glue",
+    "config": "sst2",
+    "labels": [
+      "negative",
+      "positive"
+    ],
+    "train_samples": 256,
+    "eval_samples": 128
+  },
+  "classifier": {
+    "history": [
+      {
+        "epoch": 1.0,
+        "train_loss": 0.6924262382090092,
+        "train_accuracy": 0.57421875,
+        "eval_loss": 0.6929165795445442,
+        "eval_accuracy": 0.5078125
+      },
+      {
+        "epoch": 2.0,
+        "train_loss": 0.6850169338285923,
+        "train_accuracy": 0.578125,
+        "eval_loss": 0.6942149773240089,
+        "eval_accuracy": 0.5078125
+      }
+    ],
+    "final_eval": {
+      "loss": 0.6942149773240089,
+      "accuracy": 0.5078125,
+      "samples": 128
+    }
+  },
+  "sae": {
+    "hidden_dim": 128,
+    "latent_dim": 64,
+    "history": [
+      {
+        "epoch": 1.0,
+        "loss": 0.9884349554777145,
+        "mse": 0.9883869215846062,
+        "l1": 0.048049500212073326
+      },
+      {
+        "epoch": 2.0,
+        "loss": 0.9359470158815384,
+        "mse": 0.9358588196337223,
+        "l1": 0.0882014015223831
+      },
+      {
+        "epoch": 3.0,
+        "loss": 0.8456558212637901,
+        "mse": 0.8455058820545673,
+        "l1": 0.14992953091859818
+      },
+      {
+        "epoch": 4.0,
+        "loss": 0.7616404369473457,
+        "mse": 0.7614357136189938,
+        "l1": 0.20473120734095573
+      },
+      {
+        "epoch": 5.0,
+        "loss": 0.69563839584589,
+        "mse": 0.6953985169529915,
+        "l1": 0.2398756081238389
+      },
+      {
+        "epoch": 6.0,
+        "loss": 0.648248128592968,
+        "mse": 0.6479799970984459,
+        "l1": 0.2681287098675966
+      },
+      {
+        "epoch": 7.0,
+        "loss": 0.6068232115358114,
+        "mse": 0.6065336335450411,
+        "l1": 0.2895800191909075
+      },
+      {
+        "epoch": 8.0,
+        "loss": 0.5720414761453867,
+        "mse": 0.5717328879982233,
+        "l1": 0.30859105102717876
+      },
+      {
+        "epoch": 9.0,
+        "loss": 0.5415153410285711,
+        "mse": 0.5411903113126755,
+        "l1": 0.32502730935811996
+      },
+      {
+        "epoch": 10.0,
+        "loss": 0.5141507610678673,
+        "mse": 0.5138097405433655,
+        "l1": 0.34102247282862663
+      }
+    ],
+    "train_recon_mse": 0.4918093681335449,
+    "eval_recon_mse": 0.5149573087692261,
+    "sparsity": {
+      "avg_active_features": 8.0,
+      "median_active_features": 8.0,
+      "latent_density": 0.125
+    },
+    "top_k": 8
+  },
+  "probe": {
+    "train_accuracy": 0.71484375,
+    "eval_accuracy": 0.5546875,
+    "weight_norm": 1.4638597965240479,
+    "bias_norm": 0.1684313267469406
+  },
+  "feature_report": [
+    {
+      "feature_index": 6,
+      "overall_mean_activation": 0.8766925930976868,
+      "overall_std_activation": 1.1887484788894653,
+      "top_examples": [
+        {
+          "text": "a very ambitious project for a fairly inexperienced filmmaker",
+          "label": "positive",
+          "activation": 4.268264293670654
+        },
+        {
+          "text": "'s a piece of handiwork that shows its indie tatters and self-conscious seams in places , but has some quietly moving moments and an intelligent subtlety .",
+          "label": "positive",
+          "activation": 3.7245290279388428
+        },
+        {
+          "text": "sly , intricate magic",
+          "label": "positive",
+          "activation": 3.6485650539398193
+        }
+      ],
+      "label_means": [
+        {
+          "label": "negative",
+          "mean_activation": 1.0588326454162598
+        },
+        {
+          "label": "positive",
+          "mean_activation": 0.7437796592712402
+        }
+      ]
+    },
+    {
+      "feature_index": 7,
+      "overall_mean_activation": 0.7647585868835449,
+      "overall_std_activation": 1.0315579175949097,
+      "top_examples": [
+        {
+          "text": "beyond-lame satire",
+          "label": "negative",
+          "activation": 3.479048013687134
+        },
+        {
+          "text": "a customarily jovial air",
+          "label": "positive",
+          "activation": 3.1039488315582275
+        },
+        {
+          "text": "hollywood frightfest",
+          "label": "negative",
+          "activation": 3.086456298828125
+        }
+      ],
+      "label_means": [
+        {
+          "label": "negative",
+          "mean_activation": 0.7876912355422974
+        },
+        {
+          "label": "positive",
+          "mean_activation": 0.7480239868164062
+        }
+      ]
+    },
+    {
+      "feature_index": 22,
+      "overall_mean_activation": 0.7416502237319946,
+      "overall_std_activation": 1.0071343183517456,
+      "top_examples": [
+        {
+          "text": "it 's a bad sign when you 're rooting for the film to hurry up and get to its subjects ' deaths just so the documentary will be over , but",
+          "label": "negative",
+          "activation": 3.267775058746338
+        },
+        {
+          "text": "congratulate himself for having the guts to confront it",
+          "label": "positive",
+          "activation": 3.122589111328125
+        },
+        {
+          "text": "sick , twisted sort",
+          "label": "negative",
+          "activation": 3.0558178424835205
+        }
+      ],
+      "label_means": [
+        {
+          "label": "negative",
+          "mean_activation": 0.8568660020828247
+        },
+        {
+          "label": "positive",
+          "mean_activation": 0.657573938369751
+        }
+      ]
+    },
+    {
+      "feature_index": 52,
+      "overall_mean_activation": 0.7095938920974731,
+      "overall_std_activation": 1.0241775512695312,
+      "top_examples": [
+        {
+          "text": "happy",
+          "label": "positive",
+          "activation": 4.39988374710083
+        },
+        {
+          "text": "brings to a spectacular completion one",
+          "label": "positive",
+          "activation": 3.49215030670166
+        },
+        {
+          "text": "unfolds as one of the most politically audacious films of recent decades from any country , but especially from france",
+          "label": "negative",
+          "activation": 3.305847406387329
+        }
+      ],
+      "label_means": [
+        {
+          "label": "negative",
+          "mean_activation": 0.7268313765525818
+        },
+        {
+          "label": "positive",
+          "mean_activation": 0.6970152258872986
+        }
+      ]
+    },
+    {
+      "feature_index": 33,
+      "overall_mean_activation": 0.7050744295120239,
+      "overall_std_activation": 1.0605915784835815,
+      "top_examples": [
+        {
+          "text": "low-tech magic realism and , at times ,",
+          "label": "negative",
+          "activation": 3.2778282165527344
+        },
+        {
+          "text": "have been worth cheering as a breakthrough but",
+          "label": "positive",
+          "activation": 3.1991093158721924
+        },
+        {
+          "text": ", ponderous and charmless",
+          "label": "negative",
+          "activation": 3.1180613040924072
+        }
+      ],
+      "label_means": [
+        {
+          "label": "negative",
+          "mean_activation": 0.6096783876419067
+        },
+        {
+          "label": "positive",
+          "mean_activation": 0.7746879458427429
+        }
+      ]
+    }
+  ]
+}

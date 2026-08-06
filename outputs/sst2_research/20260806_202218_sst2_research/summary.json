@@ -1,0 +1,294 @@
+{
+  "config_name": "sst2_research",
+  "config_path": "C:\\Users\\ASUS\\Desktop\\Shreyas\\LatentTrace\\configs\\experiments\\sst2_research.json",
+  "seed": 42,
+  "device": "cpu",
+  "git_revision": "92ef377",
+  "dataset_source": "builtin",
+  "model_source": "local_tiny",
+  "run_dir": "outputs\\sst2_research\\20260806_202218_sst2_research",
+  "dataset": {
+    "name": "glue",
+    "config": "sst2",
+    "train_samples": 8,
+    "eval_samples": 8,
+    "labels": [
+      "negative",
+      "positive"
+    ]
+  },
+  "classifier": {
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7095155119895935,
+        "train_accuracy": 0.375,
+        "eval_loss": 0.6894049048423767,
+        "eval_accuracy": 0.625
+      }
+    ],
+    "final_eval": {
+      "loss": 0.6894049048423767,
+      "accuracy": 0.625,
+      "samples": 8
+    }
+  },
+  "harvest": {
+    "layer_index": 1,
+    "hidden_dim": 128,
+    "train_tokens": 60,
+    "eval_tokens": 64
+  },
+  "sae": {
+    "latent_dim": 128,
+    "history": [
+      {
+        "epoch": 1.0,
+        "loss": 0.9853693246841431,
+        "mse": 0.9853242039680481,
+        "l1": 0.04509613290429115
+      },
+      {
+        "epoch": 2.0,
+        "loss": 0.976736307144165,
+        "mse": 0.9766916632652283,
+        "l1": 0.04462284967303276
+      },
+      {
+        "epoch": 3.0,
+        "loss": 0.9692726135253906,
+        "mse": 0.9692265391349792,
+        "l1": 0.046060483902692795
+      }
+    ],
+    "train_recon_mse": 0.9613670706748962,
+    "eval_recon_mse": 1.1781644821166992,
+    "avg_active_features": 16.0
+  },
+  "probe": {
+    "train_accuracy": 0.75,
+    "eval_accuracy": 0.375,
+    "weight_norm": 2.5940890312194824,
+    "bias_norm": 0.091136634349823
+  },
+  "analysis": {
+    "top_features": [
+      {
+        "feature_index": 65,
+        "mean_activation": 0.11329231411218643,
+        "std_activation": 0.2045297622680664,
+        "label_means": [
+          {
+            "label": "negative",
+            "mean_activation": 0.12127713859081268
+          },
+          {
+            "label": "positive",
+            "mean_activation": 0.09846338629722595
+          }
+        ],
+        "top_examples": [
+          {
+            "sample_index": 4,
+            "token": "is",
+            "text": "An exhausting film that is hard to recommend.",
+            "label": "negative",
+            "activation": 0.8087978363037109
+          },
+          {
+            "sample_index": 7,
+            "token": "dialogue",
+            "text": "A dull movie with flat dialogue and weak performances.",
+            "label": "negative",
+            "activation": 0.5447264909744263
+          },
+          {
+            "sample_index": 3,
+            "token": "characters.",
+            "text": "A disappointing mess with forgettable characters.",
+            "label": "negative",
+            "activation": 0.5036491751670837
+          }
+        ]
+      },
+      {
+        "feature_index": 99,
+        "mean_activation": 0.10185404121875763,
+        "std_activation": 0.18956317007541656,
+        "label_means": [
+          {
+            "label": "negative",
+            "mean_activation": 0.09856443852186203
+          },
+          {
+            "label": "positive",
+            "mean_activation": 0.10796328634023666
+          }
+        ],
+        "top_examples": [
+          {
+            "sample_index": 6,
+            "token": "bright,",
+            "text": "Bright, clever, and full of heart.",
+            "label": "positive",
+            "activation": 0.6122922301292419
+          },
+          {
+            "sample_index": 0,
+            "token": "a",
+            "text": "A surprisingly empty and frustrating watch.",
+            "label": "negative",
+            "activation": 0.5729097127914429
+          },
+          {
+            "sample_index": 2,
+            "token": "a",
+            "text": "A pleasant surprise with memorable characters.",
+            "label": "positive",
+            "activation": 0.5729097127914429
+          }
+        ]
+      },
+      {
+        "feature_index": 27,
+        "mean_activation": 0.09536749869585037,
+        "std_activation": 0.18323005735874176,
+        "label_means": [
+          {
+            "label": "negative",
+            "mean_activation": 0.08821382373571396
+          },
+          {
+            "label": "positive",
+            "mean_activation": 0.10865288972854614
+          }
+        ],
+        "top_examples": [
+          {
+            "sample_index": 6,
+            "token": "clever,",
+            "text": "Bright, clever, and full of heart.",
+            "label": "positive",
+            "activation": 0.657518744468689
+          },
+          {
+            "sample_index": 2,
+            "token": "surprise",
+            "text": "A pleasant surprise with memorable characters.",
+            "label": "positive",
+            "activation": 0.5729517936706543
+          },
+          {
+            "sample_index": 3,
+            "token": "disappointing",
+            "text": "A disappointing mess with forgettable characters.",
+            "label": "negative",
+            "activation": 0.5698220133781433
+          }
+        ]
+      },
+      {
+        "feature_index": 83,
+        "mean_activation": 0.09529514610767365,
+        "std_activation": 0.18951328098773956,
+        "label_means": [
+          {
+            "label": "negative",
+            "mean_activation": 0.08168569207191467
+          },
+          {
+            "label": "positive",
+            "mean_activation": 0.12056984007358551
+          }
+        ],
+        "top_examples": [
+          {
+            "sample_index": 5,
+            "token": "lands",
+            "text": "The story drags, feels messy, and never lands its jokes.",
+            "label": "negative",
+            "activation": 0.625855565071106
+          },
+          {
+            "sample_index": 7,
+            "token": "performances.",
+            "text": "A dull movie with flat dialogue and weak performances.",
+            "label": "negative",
+            "activation": 0.6171796917915344
+          },
+          {
+            "sample_index": 1,
+            "token": "on",
+            "text": "The film ends on a hopeful and rewarding note.",
+            "label": "positive",
+            "activation": 0.5157603621482849
+          }
+        ]
+      },
+      {
+        "feature_index": 46,
+        "mean_activation": 0.0930468812584877,
+        "std_activation": 0.19222629070281982,
+        "label_means": [
+          {
+            "label": "negative",
+            "mean_activation": 0.09132467210292816
+          },
+          {
+            "label": "positive",
+            "mean_activation": 0.09624526649713516
+          }
+        ],
+        "top_examples": [
+          {
+            "sample_index": 5,
+            "token": "its",
+            "text": "The story drags, feels messy, and never lands its jokes.",
+            "label": "negative",
+            "activation": 0.7089231014251709
+          },
+          {
+            "sample_index": 1,
+            "token": "note.",
+            "text": "The film ends on a hopeful and rewarding note.",
+            "label": "positive",
+            "activation": 0.6143319606781006
+          },
+          {
+            "sample_index": 7,
+            "token": "performances.",
+            "text": "A dull movie with flat dialogue and weak performances.",
+            "label": "negative",
+            "activation": 0.5908106565475464
+          }
+        ]
+      }
+    ],
+    "ablation": {
+      "base_accuracy": 0.375,
+      "feature_effects": [
+        {
+          "feature_index": 65,
+          "base_accuracy": 0.375,
+          "ablated_accuracy": 0.375,
+          "accuracy_drop": 0.0,
+          "mean_logit_change": 0.012911778874695301
+        },
+        {
+          "feature_index": 99,
+          "base_accuracy": 0.375,
+          "ablated_accuracy": 0.375,
+          "accuracy_drop": 0.0,
+          "mean_logit_change": 0.0017130267806351185
+        },
+        {
+          "feature_index": 27,
+          "base_accuracy": 0.375,
+          "ablated_accuracy": 0.375,
+          "accuracy_drop": 0.0,
+          "mean_logit_change": 0.010266955941915512
+        }
+      ]
+    }
+  }
+}

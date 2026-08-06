@@ -1,0 +1,14 @@
+{
+  "run_dir": "outputs\\sst2_research\\20260806_201731_sst2_research",
+  "config_name": "sst2_research",
+  "config_path": "C:\\Users\\ASUS\\Desktop\\Shreyas\\LatentTrace\\configs\\experiments\\sst2_research.json",
+  "resolved_config_path": "outputs\\sst2_research\\20260806_201731_sst2_research\\resolved_config.json",
+  "git_revision": "92ef377",
+  "seed": 42,
+  "device": "cpu",
+  "command": [
+    "run_experiment.py",
+    "--experiment",
+    "sst2_research"
+  ]
+}

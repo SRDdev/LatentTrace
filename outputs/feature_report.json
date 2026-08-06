@@ -1,0 +1,162 @@
+[
+  {
+    "feature_index": 6,
+    "overall_mean_activation": 0.8766925930976868,
+    "overall_std_activation": 1.1887484788894653,
+    "top_examples": [
+      {
+        "text": "a very ambitious project for a fairly inexperienced filmmaker",
+        "label": "positive",
+        "activation": 4.268264293670654
+      },
+      {
+        "text": "'s a piece of handiwork that shows its indie tatters and self-conscious seams in places , but has some quietly moving moments and an intelligent subtlety .",
+        "label": "positive",
+        "activation": 3.7245290279388428
+      },
+      {
+        "text": "sly , intricate magic",
+        "label": "positive",
+        "activation": 3.6485650539398193
+      }
+    ],
+    "label_means": [
+      {
+        "label": "negative",
+        "mean_activation": 1.0588326454162598
+      },
+      {
+        "label": "positive",
+        "mean_activation": 0.7437796592712402
+      }
+    ]
+  },
+  {
+    "feature_index": 7,
+    "overall_mean_activation": 0.7647585868835449,
+    "overall_std_activation": 1.0315579175949097,
+    "top_examples": [
+      {
+        "text": "beyond-lame satire",
+        "label": "negative",
+        "activation": 3.479048013687134
+      },
+      {
+        "text": "a customarily jovial air",
+        "label": "positive",
+        "activation": 3.1039488315582275
+      },
+      {
+        "text": "hollywood frightfest",
+        "label": "negative",
+        "activation": 3.086456298828125
+      }
+    ],
+    "label_means": [
+      {
+        "label": "negative",
+        "mean_activation": 0.7876912355422974
+      },
+      {
+        "label": "positive",
+        "mean_activation": 0.7480239868164062
+      }
+    ]
+  },
+  {
+    "feature_index": 22,
+    "overall_mean_activation": 0.7416502237319946,
+    "overall_std_activation": 1.0071343183517456,
+    "top_examples": [
+      {
+        "text": "it 's a bad sign when you 're rooting for the film to hurry up and get to its subjects ' deaths just so the documentary will be over , but",
+        "label": "negative",
+        "activation": 3.267775058746338
+      },
+      {
+        "text": "congratulate himself for having the guts to confront it",
+        "label": "positive",
+        "activation": 3.122589111328125
+      },
+      {
+        "text": "sick , twisted sort",
+        "label": "negative",
+        "activation": 3.0558178424835205
+      }
+    ],
+    "label_means": [
+      {
+        "label": "negative",
+        "mean_activation": 0.8568660020828247
+      },
+      {
+        "label": "positive",
+        "mean_activation": 0.657573938369751
+      }
+    ]
+  },
+  {
+    "feature_index": 52,
+    "overall_mean_activation": 0.7095938920974731,
+    "overall_std_activation": 1.0241775512695312,
+    "top_examples": [
+      {
+        "text": "happy",
+        "label": "positive",
+        "activation": 4.39988374710083
+      },
+      {
+        "text": "brings to a spectacular completion one",
+        "label": "positive",
+        "activation": 3.49215030670166
+      },
+      {
+        "text": "unfolds as one of the most politically audacious films of recent decades from any country , but especially from france",
+        "label": "negative",
+        "activation": 3.305847406387329
+      }
+    ],
+    "label_means": [
+      {
+        "label": "negative",
+        "mean_activation": 0.7268313765525818
+      },
+      {
+        "label": "positive",
+        "mean_activation": 0.6970152258872986
+      }
+    ]
+  },
+  {
+    "feature_index": 33,
+    "overall_mean_activation": 0.7050744295120239,
+    "overall_std_activation": 1.0605915784835815,
+    "top_examples": [
+      {
+        "text": "low-tech magic realism and , at times ,",
+        "label": "negative",
+        "activation": 3.2778282165527344
+      },
+      {
+        "text": "have been worth cheering as a breakthrough but",
+        "label": "positive",
+        "activation": 3.1991093158721924
+      },
+      {
+        "text": ", ponderous and charmless",
+        "label": "negative",
+        "activation": 3.1180613040924072
+      }
+    ],
+    "label_means": [
+      {
+        "label": "negative",
+        "mean_activation": 0.6096783876419067
+      },
+      {
+        "label": "positive",
+        "mean_activation": 0.7746879458427429
+      }
+    ]
+  }
+]

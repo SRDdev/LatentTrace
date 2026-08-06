@@ -1,0 +1,6 @@
+{
+  "layer_index": 1,
+  "hidden_dim": 128,
+  "train_tokens": 60,
+  "eval_tokens": 64
+}

@@ -1,0 +1,14 @@
+{
+  "run_dir": "outputs\\sst2_classifier_only\\20260806_202156_sst2_classifier_only",
+  "config_name": "sst2_classifier_only",
+  "config_path": "C:\\Users\\ASUS\\Desktop\\Shreyas\\LatentTrace\\configs\\experiments\\sst2_classifier_only.json",
+  "resolved_config_path": "outputs\\sst2_classifier_only\\20260806_202156_sst2_classifier_only\\resolved_config.json",
+  "git_revision": "92ef377",
+  "seed": 42,
+  "device": "cpu",
+  "command": [
+    "run_experiment.py",
+    "--experiment",
+    "sst2_classifier_only"
+  ]
+}

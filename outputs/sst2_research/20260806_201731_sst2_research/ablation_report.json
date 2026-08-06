@@ -1,0 +1,26 @@
+{
+  "base_accuracy": 0.375,
+  "feature_effects": [
+    {
+      "feature_index": 106,
+      "base_accuracy": 0.375,
+      "ablated_accuracy": 0.375,
+      "accuracy_drop": 0.0,
+      "mean_logit_change": 0.033288002014160156
+    },
+    {
+      "feature_index": 96,
+      "base_accuracy": 0.375,
+      "ablated_accuracy": 0.375,
+      "accuracy_drop": 0.0,
+      "mean_logit_change": 0.035409893840551376
+    },
+    {
+      "feature_index": 29,
+      "base_accuracy": 0.375,
+      "ablated_accuracy": 0.375,
+      "accuracy_drop": 0.0,
+      "mean_logit_change": 0.010101075284183025
+    }
+  ]
+}

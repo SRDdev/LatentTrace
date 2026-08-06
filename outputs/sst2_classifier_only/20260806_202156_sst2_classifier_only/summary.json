@@ -1,0 +1,43 @@
+{
+  "config_name": "sst2_classifier_only",
+  "config_path": "C:\\Users\\ASUS\\Desktop\\Shreyas\\LatentTrace\\configs\\experiments\\sst2_classifier_only.json",
+  "seed": 42,
+  "device": "cpu",
+  "git_revision": "92ef377",
+  "dataset_source": "builtin",
+  "model_source": "local_tiny",
+  "run_dir": "outputs\\sst2_classifier_only\\20260806_202156_sst2_classifier_only",
+  "dataset": {
+    "name": "glue",
+    "config": "sst2",
+    "train_samples": 8,
+    "eval_samples": 8,
+    "labels": [
+      "negative",
+      "positive"
+    ]
+  },
+  "classifier": {
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7095155119895935,
+        "train_accuracy": 0.375,
+        "eval_loss": 0.6894049048423767,
+        "eval_accuracy": 0.625
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.7071429491043091,
+        "train_accuracy": 0.375,
+        "eval_loss": 0.6907186508178711,
+        "eval_accuracy": 0.625
+      }
+    ],
+    "final_eval": {
+      "loss": 0.6907186508178711,
+      "accuracy": 0.625,
+      "samples": 8
+    }
+  }
+}

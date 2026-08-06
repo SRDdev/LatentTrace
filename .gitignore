@@ -15,9 +15,6 @@ env/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# Generated experiment artifacts
-outputs/
-
 # OS/editor noise
 .DS_Store
 Thumbs.db
