@@ -1,0 +1,10 @@
+{
+  "experiments": {
+    "sst2_research": "experiments/sst2_research.json",
+    "sst2_classifier_only": "experiments/sst2_classifier_only.json"
+  },
+  "sweeps": {
+    "sae_latent_sweep": "sweeps/sae_latent_sweep.json"
+  }
+}
+

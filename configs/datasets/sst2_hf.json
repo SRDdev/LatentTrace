@@ -1,0 +1,11 @@
+{
+  "dataset": {
+    "name": "glue",
+    "config": "sst2",
+    "text_field": "sentence",
+    "label_field": "label",
+    "max_train_samples": 256,
+    "max_eval_samples": 128,
+    "allow_hf_download": false
+  }
+}

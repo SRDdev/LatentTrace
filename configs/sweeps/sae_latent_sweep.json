@@ -1,0 +1,31 @@
+{
+  "name": "sae_latent_sweep",
+  "base": "../experiments/sst2_research.json",
+  "variants": [
+    {
+      "name": "latent_32",
+      "overrides": {
+        "sae": {
+          "latent_dim": 32
+        }
+      }
+    },
+    {
+      "name": "latent_64",
+      "overrides": {
+        "sae": {
+          "latent_dim": 64
+        }
+      }
+    },
+    {
+      "name": "latent_128",
+      "overrides": {
+        "sae": {
+          "latent_dim": 128
+        }
+      }
+    }
+  ]
+}
+

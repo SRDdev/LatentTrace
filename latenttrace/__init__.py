@@ -1,0 +1,2 @@
+"""LatentTrace research experimentation harness."""
+

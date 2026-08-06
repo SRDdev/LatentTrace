@@ -1,0 +1,21 @@
+{
+  "name": "sst2_classifier_only",
+  "include": [
+    "../base.json",
+    "../datasets/sst2_hf.json",
+    "../models/bert_tiny.json"
+  ],
+  "sae": {
+    "latent_dim": 64,
+    "top_k": 8,
+    "disable_top_k": false,
+    "epochs": 1,
+    "lr": 0.001,
+    "sparsity_weight": 0.001,
+    "batch_size": 256
+  },
+  "stages": [
+    "classifier"
+  ]
+}
+
