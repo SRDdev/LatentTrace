@@ -80,7 +80,10 @@ def apply_dotted_overrides(config: Dict[str, Any], overrides: Iterable[str]) -> 
         if "=" not in item:
             raise ValueError(f"Invalid override '{item}'. Expected dotted.path=value")
         path, raw_value = item.split("=", 1)
-        value = json.loads(raw_value)
+        try:
+            value = json.loads(raw_value)
+        except json.JSONDecodeError:
+            value = raw_value
         cursor = result
         parts = path.split(".")
         for key in parts[:-1]:
