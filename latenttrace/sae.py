@@ -233,6 +233,64 @@ def _train_sae_loop(
     return history
 
 
+@torch.no_grad()
+def evaluate_sae_streaming(
+    sae: BatchTopKSAE,
+    activations: torch.Tensor,
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    device: torch.device,
+    batch_size: int = 2048,
+) -> Tuple[Dict[str, float], torch.Tensor]:
+    """Compute SAE metrics (MSE, R^2, L0, dead fraction) and per-feature fire rate in streaming batches
+    without allocating full (N_tokens, latent_dim) dense tensors in system RAM.
+    """
+    sae.eval()
+    mean_d = mean.to(device).float()
+    std_d = std.to(device).float()
+    n_total = activations.size(0)
+    d_in = activations.size(-1)
+    m_lat = sae.latent_dim
+
+    if n_total == 0:
+        return {"mse": 0.0, "r2": 0.0, "l0": 0.0, "dead_count": m_lat, "dead_fraction": 1.0}, torch.zeros(m_lat)
+
+    # Global mean of normalized activations for exact R^2 denominator
+    sum_x = torch.zeros(d_in, dtype=torch.float64, device=device)
+    for start in range(0, n_total, batch_size):
+        bx = (activations[start : start + batch_size].to(device).float() - mean_d) / std_d
+        sum_x += bx.sum(dim=0, dtype=torch.float64)
+    mean_norm_x = (sum_x / n_total).float().unsqueeze(0)
+
+    resid_ss = 0.0
+    total_ss = 0.0
+    l0_sum = 0.0
+    fire_counts = torch.zeros(m_lat, dtype=torch.float64, device=device)
+
+    for start in range(0, n_total, batch_size):
+        bx = (activations[start : start + batch_size].to(device).float() - mean_d) / std_d
+        recon, latent = sae(bx)
+        resid_ss += float(((bx - recon) ** 2).sum().item())
+        total_ss += float(((bx - mean_norm_x) ** 2).sum().item())
+        active = latent > 0
+        l0_sum += float(active.float().sum().item())
+        fire_counts += active.sum(dim=0, dtype=torch.float64)
+
+    mse = resid_ss / max(n_total * d_in, 1)
+    r2 = 1.0 - (resid_ss / max(total_ss, 1e-8))
+    l0 = l0_sum / max(n_total, 1)
+    fire_rate = (fire_counts / max(n_total, 1)).float().cpu()
+    dead_mask = fire_rate < 1e-5
+    metrics = {
+        "mse": float(mse),
+        "r2": float(r2),
+        "l0": float(l0),
+        "dead_count": int(dead_mask.sum().item()),
+        "dead_fraction": float(dead_mask.float().mean().item()),
+    }
+    return metrics, fire_rate
+
+
 def fit_batch_topk_sae(
     train_acts: torch.Tensor,
     latent_dim: int,
@@ -266,8 +324,7 @@ def fit_batch_topk_sae(
         device=device,
         tag=tag,
     )
-    recon, latents = encode_flat_activations(model, train_acts, mean, std, device=device)
-    metrics = compute_sae_metrics(recon, train_norm, latents)
+    metrics, _ = evaluate_sae_streaming(model, train_acts, mean, std, device=device)
     return model, SAETrainStats(
         history=history,
         mean=mean,
@@ -305,8 +362,7 @@ def finetune_sae(
         device=device,
         tag=tag,
     )
-    recon, latents = encode_flat_activations(model, train_acts, mean, std, device=device)
-    metrics = compute_sae_metrics(recon, train_norm, latents)
+    metrics, _ = evaluate_sae_streaming(model, train_acts, mean, std, device=device)
     return model, SAETrainStats(
         history=history,
         mean=mean,
@@ -391,16 +447,19 @@ def encode_flat_activations(
     std: torch.Tensor,
     device: torch.device,
     batch_size: int = 1024,
+    out_dtype: torch.dtype = torch.float16,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Encode activation vectors into normalized reconstructions and sparse SAE latents."""
-    norm = (activations.float() - mean.cpu()) / std.cpu()
-    loader = DataLoader(TensorDataset(norm), batch_size=batch_size, shuffle=False)
+    sae.eval()
+    mean_d = mean.to(device).float()
+    std_d = std.to(device).float()
     recon_chunks: List[torch.Tensor] = []
     latent_chunks: List[torch.Tensor] = []
-    sae.eval()
-    for (batch_x,) in loader:
-        batch_x = batch_x.to(device)
+    for start in range(0, activations.size(0), batch_size):
+        batch_x = (activations[start : start + batch_size].to(device).float() - mean_d) / std_d
         recon, latent = sae(batch_x)
-        recon_chunks.append(recon.cpu())
-        latent_chunks.append(latent.cpu())
+        recon_chunks.append(recon.to(dtype=out_dtype, device="cpu"))
+        latent_chunks.append(latent.to(dtype=out_dtype, device="cpu"))
+    if not recon_chunks:
+        return torch.empty(0, sae.input_dim), torch.empty(0, sae.latent_dim)
     return torch.cat(recon_chunks, dim=0), torch.cat(latent_chunks, dim=0)

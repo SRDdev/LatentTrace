@@ -25,9 +25,10 @@ from .data import BINARY_LABEL_NAMES, DEFACTIFY_GENERATOR_NAMES, load_vision_sam
 from .harvest import harvest_or_load_split
 from .models import load_vision_backbone
 from .sae import (
+    BatchTopKSAE,
     compute_dictionary_drift,
-    compute_sae_metrics,
     encode_flat_activations,
+    evaluate_sae_streaming,
     finetune_sae,
     fit_batch_topk_sae,
     load_pretrained_sae,
@@ -53,6 +54,48 @@ def infer_device(preferred: str) -> torch.device:
 def resolve_relative(base_path: Path, candidate: str) -> Path:
     path = Path(candidate)
     return path if path.is_absolute() else (base_path.parent / path).resolve()
+
+
+@torch.no_grad()
+def _encode_and_pool_streaming(
+    sae: BatchTopKSAE,
+    activations: torch.Tensor,
+    sample_ids: torch.Tensor,
+    num_samples: int,
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    device: torch.device,
+    strategy: str = "topk_mean",
+    top_k_patches: int = 4,
+    samples_per_chunk: int = 128,
+) -> torch.Tensor:
+    """Encode and pool patch latents sample-chunk by sample-chunk so dense (N_tokens, M) never spikes RAM."""
+    sae.eval()
+    mean_d = mean.to(device).float()
+    std_d = std.to(device).float()
+    pooled = torch.zeros(num_samples, sae.latent_dim, dtype=torch.float32)
+
+    for s_start in range(0, num_samples, samples_per_chunk):
+        s_end = min(num_samples, s_start + samples_per_chunk)
+        chunk_mask = (sample_ids >= s_start) & (sample_ids < s_end)
+        if not chunk_mask.any():
+            continue
+        sub_acts = (activations[chunk_mask].to(device).float() - mean_d) / std_d
+        _, sub_lat = sae(sub_acts)
+        sub_sids = sample_ids[chunk_mask].to(device)
+        for sid in range(s_start, s_end):
+            m = sub_sids == sid
+            if not m.any():
+                continue
+            p_vecs = sub_lat[m]
+            if strategy == "max":
+                pooled[sid] = p_vecs.max(dim=0).values.cpu()
+            elif strategy == "topk_mean":
+                k = min(top_k_patches, p_vecs.size(0))
+                pooled[sid] = torch.topk(p_vecs, k=k, dim=0).values.mean(dim=0).cpu()
+            else:
+                pooled[sid] = p_vecs.mean(dim=0).cpu()
+    return pooled
 
 
 def build_run_directory(config: Dict[str, Any], root: Path) -> Path:
@@ -182,8 +225,7 @@ def run_experiment(config: Dict[str, Any], config_path: Path | None = None, comm
         w_dec_before = sae_model.decoder.weight.detach().cpu().clone()
         real_eval_acts = eval_split.filter_by_label_a(0)
         if real_eval_acts.numel() > 0:
-            _, pre_real_lat = encode_flat_activations(sae_model, real_eval_acts, mean, std, device=device)
-            pre_ft_real_freq = (pre_real_lat > 0).float().mean(dim=0)
+            _, pre_ft_real_freq = evaluate_sae_streaming(sae_model, real_eval_acts, mean, std, device=device)
 
         if mode == "transfer":
             print("[run] forensic fine-tuning BatchTopKSAE (Sparse Transfer Learning)")
@@ -207,12 +249,12 @@ def run_experiment(config: Dict[str, Any], config_path: Path | None = None, comm
         ckpt_dir = cache_root / "checkpoints" / run_dir.name
         save_sae_checkpoint(sae_model, mean, std, ckpt_dir / "sae_final.pt", extra={"mode": mode})
 
-    train_recon, train_latents = encode_flat_activations(sae_model, train_split.activations, mean, std, device=device)
-    eval_recon, eval_latents = encode_flat_activations(sae_model, eval_split.activations, mean, std, device=device)
-    train_norm, _, _ = standardize(train_split.activations, mean=mean, std=std)
-    eval_norm, _, _ = standardize(eval_split.activations, mean=mean, std=std)
-    train_sae_metrics = compute_sae_metrics(train_recon, train_norm, train_latents)
-    eval_sae_metrics = compute_sae_metrics(eval_recon, eval_norm, eval_latents)
+    print("[run] computing streaming SAE reconstruction & sparsity metrics")
+    train_sae_metrics, _ = evaluate_sae_streaming(sae_model, train_split.activations, mean, std, device=device)
+    eval_sae_metrics, _ = evaluate_sae_streaming(sae_model, eval_split.activations, mean, std, device=device)
+    _, eval_latents = encode_flat_activations(
+        sae_model, eval_split.activations, mean, std, device=device, out_dtype=torch.float16
+    )
 
     w_dec_after = sae_model.decoder.weight.detach().cpu().clone()
     w_enc_after = sae_model.encoder.weight.detach().cpu().clone()
@@ -223,7 +265,10 @@ def run_experiment(config: Dict[str, Any], config_path: Path | None = None, comm
     pool_strategy = str(probe_cfg.get("pool_strategy", "topk_mean"))
     top_k_patches = int(probe_cfg.get("top_k_patches", 4))
 
-    pooled_train_sae = pool_patch_latents(train_latents, train_split.sample_ids, train_split.num_samples, strategy=pool_strategy, top_k_patches=top_k_patches)
+    pooled_train_sae = _encode_and_pool_streaming(
+        sae_model, train_split.activations, train_split.sample_ids, train_split.num_samples,
+        mean=mean, std=std, device=device, strategy=pool_strategy, top_k_patches=top_k_patches,
+    )
     pooled_eval_sae = pool_patch_latents(eval_latents, eval_split.sample_ids, eval_split.num_samples, strategy=pool_strategy, top_k_patches=top_k_patches)
     pooled_train_raw = pool_patch_latents(train_split.activations, train_split.sample_ids, train_split.num_samples, strategy="mean")
     pooled_eval_raw = pool_patch_latents(eval_split.activations, eval_split.sample_ids, eval_split.num_samples, strategy="mean")
