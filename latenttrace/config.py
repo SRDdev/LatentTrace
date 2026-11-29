@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 
 from .utils import deep_merge, load_json
 
@@ -43,43 +43,37 @@ def load_named_config(name: str, registry_path: str | Path = DEFAULT_REGISTRY_PA
 
 
 def validate_config(config: Dict[str, Any]) -> None:
-    required = ["name", "dataset", "model", "sae", "training", "analysis", "output"]
+    required = ["name", "dataset", "model", "sae", "transfer", "probes", "analysis", "output"]
     missing = [key for key in required if key not in config]
     if missing:
         raise ValueError(f"Missing required config sections: {missing}")
 
     dataset = config["dataset"]
-    for key in ["name", "text_field", "label_field", "max_train_samples", "max_eval_samples"]:
+    for key in ["source", "max_train_samples", "max_eval_samples"]:
         if key not in dataset:
             raise ValueError(f"dataset.{key} is required")
 
     model = config["model"]
-    for key in ["model_name", "hidden_layer_index", "load_mode"]:
+    for key in ["model_name", "hidden_layer_index", "load_mode", "extract_mode"]:
         if key not in model:
             raise ValueError(f"model.{key} is required")
 
     sae = config["sae"]
-    for key in ["latent_dim", "epochs", "lr", "sparsity_weight", "top_k"]:
+    for key in ["latent_dim", "top_k", "epochs", "lr", "batch_size"]:
         if key not in sae:
             raise ValueError(f"sae.{key} is required")
     if int(sae["latent_dim"]) <= 0:
         raise ValueError("sae.latent_dim must be > 0")
-    if int(sae["epochs"]) <= 0:
-        raise ValueError("sae.epochs must be > 0")
 
-    training = config["training"]
-    for key in ["classifier_epochs", "classifier_lr", "probe_epochs", "probe_lr", "batch_size", "max_length"]:
-        if key not in training:
-            raise ValueError(f"training.{key} is required")
-    if int(training["batch_size"]) <= 0:
-        raise ValueError("training.batch_size must be > 0")
+    transfer = config["transfer"]
+    if transfer.get("mode") not in {"transfer", "scratch", "frozen_semantic"}:
+        raise ValueError("transfer.mode must be one of: transfer, scratch, frozen_semantic")
 
-    analysis = config["analysis"]
-    for key in ["top_features", "top_examples", "run_ablation"]:
-        if key not in analysis:
-            raise ValueError(f"analysis.{key} is required")
+    probes = config["probes"]
+    for key in ["epochs", "lr", "pool_strategy"]:
+        if key not in probes:
+            raise ValueError(f"probes.{key} is required")
 
     output = config["output"]
     if "root" not in output:
         raise ValueError("output.root is required")
-

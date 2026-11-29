@@ -1,0 +1,396 @@
+{
+  "global_pairs": [
+    {
+      "feature_a": 122,
+      "feature_b": 192,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 122,
+      "feature_b": 104,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 122,
+      "feature_b": 59,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 122,
+      "feature_b": 31,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 192,
+      "feature_b": 104,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 192,
+      "feature_b": 59,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 192,
+      "feature_b": 31,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 104,
+      "feature_b": 59,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 104,
+      "feature_b": 31,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 59,
+      "feature_b": 31,
+      "co_occurrence": 11,
+      "jaccard": 1.0,
+      "npmi": 1.0000000000000002
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 121,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 141,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 130,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 131,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 125,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 0,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 188,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 44,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 167,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    },
+    {
+      "feature_a": 50,
+      "feature_b": 83,
+      "co_occurrence": 13,
+      "jaccard": 1.0,
+      "npmi": 1.0
+    }
+  ],
+  "per_generator_pairs": {
+    "real_coco": [
+      {
+        "feature_a": 247,
+        "feature_b": 33,
+        "co_occurrence": 8,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 155,
+        "co_occurrence": 8,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 33,
+        "feature_b": 155,
+        "co_occurrence": 8,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 121,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 141,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 130,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 131,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 125,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 0,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 50,
+        "feature_b": 188,
+        "co_occurrence": 6,
+        "jaccard": 1.0
+      }
+    ],
+    "sd_2_1": [
+      {
+        "feature_a": 163,
+        "feature_b": 50,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 121,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 141,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 130,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 131,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 125,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 0,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 188,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 44,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 163,
+        "feature_b": 167,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      }
+    ],
+    "sdxl": [
+      {
+        "feature_a": 247,
+        "feature_b": 33,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 163,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 249,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 50,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 121,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 141,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 130,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 131,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 125,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 247,
+        "feature_b": 0,
+        "co_occurrence": 3,
+        "jaccard": 1.0
+      }
+    ],
+    "sd_3": [],
+    "dalle_3": [],
+    "midjourney_v6": [
+      {
+        "feature_a": 66,
+        "feature_b": 122,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 192,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 104,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 59,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 31,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 34,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 26,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 238,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 183,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 66,
+        "feature_b": 89,
+        "co_occurrence": 2,
+        "jaccard": 1.0
+      }
+    ]
+  }
+}

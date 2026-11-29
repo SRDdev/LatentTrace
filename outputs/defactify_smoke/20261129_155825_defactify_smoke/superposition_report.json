@@ -1,0 +1,1023 @@
+{
+  "num_raw_neurons": 128,
+  "num_sae_latents": 256,
+  "mean_participation_ratio": 15.442293167114258,
+  "median_participation_ratio": 15.16577434539795,
+  "max_participation_ratio": 29.968048095703125,
+  "mixed_polysemantic_neurons": 125,
+  "all_pr_values": [
+    10.586,
+    13.091,
+    8.656,
+    14.127,
+    13.45,
+    17.927,
+    9.2,
+    8.736,
+    20.701,
+    23.452,
+    20.844,
+    25.181,
+    16.465,
+    10.966,
+    19.907,
+    16.238,
+    21.287,
+    12.897,
+    26.076,
+    20.447,
+    15.734,
+    8.876,
+    16.716,
+    15.43,
+    12.892,
+    21.142,
+    13.432,
+    11.009,
+    20.977,
+    22.01,
+    19.277,
+    20.845,
+    19.35,
+    6.776,
+    10.517,
+    22.77,
+    23.341,
+    10.138,
+    15.166,
+    12.3,
+    14.473,
+    12.472,
+    6.922,
+    8.351,
+    4.887,
+    21.904,
+    12.236,
+    25.057,
+    10.31,
+    14.664,
+    23.365,
+    13.137,
+    19.046,
+    16.412,
+    18.467,
+    19.482,
+    18.968,
+    11.325,
+    10.733,
+    10.898,
+    11.78,
+    13.302,
+    11.548,
+    15.267,
+    15.991,
+    11.998,
+    16.64,
+    15.756,
+    12.593,
+    19.68,
+    13.366,
+    13.964,
+    11.172,
+    10.359,
+    13.956,
+    16.78,
+    22.615,
+    23.448,
+    14.17,
+    12.942,
+    15.802,
+    18.855,
+    15.749,
+    12.57,
+    16.636,
+    17.176,
+    11.165,
+    7.26,
+    20.397,
+    13.815,
+    17.366,
+    8.008,
+    9.359,
+    15.203,
+    8.246,
+    17.676,
+    18.163,
+    13.222,
+    18.852,
+    18.423,
+    19.338,
+    25.041,
+    14.319,
+    19.9,
+    19.989,
+    12.762,
+    12.773,
+    15.395,
+    9.867,
+    23.065,
+    19.581,
+    13.214,
+    13.18,
+    29.968,
+    15.824,
+    18.66,
+    5.775,
+    8.997,
+    15.604,
+    11.79,
+    17.154,
+    14.883,
+    11.977,
+    20.188,
+    22.457,
+    14.083,
+    7.063,
+    10.455
+  ],
+  "top_polysemantic_neurons": [
+    {
+      "neuron_index": 50,
+      "participation_ratio": 23.36538314819336,
+      "semantic_energy_share": 0.5507539510726929,
+      "forensic_energy_share": 0.44924604892730713,
+      "semantic_forensic_entropy": 0.9925545232493391,
+      "score": 3.16938877765639,
+      "decomposes_into": [
+        {
+          "feature_index": 131,
+          "energy_share": 0.09366168081760406,
+          "decoder_weight": -0.12133250385522842,
+          "encoder_weight": -0.022792404517531395,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 83,
+          "energy_share": 0.07775676250457764,
+          "decoder_weight": 0.10703694820404053,
+          "encoder_weight": 0.013898220844566822,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 252,
+          "energy_share": 0.0699959322810173,
+          "decoder_weight": 0.13866904377937317,
+          "encoder_weight": 0.02066708914935589,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 188,
+          "energy_share": 0.06182403862476349,
+          "decoder_weight": 0.17715424299240112,
+          "encoder_weight": 0.04357398673892021,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 141,
+          "energy_share": 0.05843914672732353,
+          "decoder_weight": -0.126113623380661,
+          "encoder_weight": 0.029910387471318245,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 155,
+          "energy_share": 0.05742919445037842,
+          "decoder_weight": -0.10800410807132721,
+          "encoder_weight": -0.009690621867775917,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 249,
+          "energy_share": 0.04828360304236412,
+          "decoder_weight": -0.13644269108772278,
+          "encoder_weight": -0.038966212421655655,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 33,
+          "energy_share": 0.04316107556223869,
+          "decoder_weight": 0.07415744662284851,
+          "encoder_weight": 0.06287368386983871,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "wooden",
+            "water",
+            "table"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 35,
+      "participation_ratio": 22.7701358795166,
+      "semantic_energy_share": 0.4602263569831848,
+      "forensic_energy_share": 0.5397736430168152,
+      "semantic_forensic_entropy": 0.9954306521841875,
+      "score": 3.1539523390948005,
+      "decomposes_into": [
+        {
+          "feature_index": 34,
+          "energy_share": 0.1431516855955124,
+          "decoder_weight": -0.19468799233436584,
+          "encoder_weight": -0.05349558964371681,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 77,
+          "energy_share": 0.05969830974936485,
+          "decoder_weight": 0.18352708220481873,
+          "encoder_weight": 0.009163452312350273,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 149,
+          "energy_share": 0.05391361936926842,
+          "decoder_weight": 0.164723739027977,
+          "encoder_weight": -0.003068083431571722,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 121,
+          "energy_share": 0.046387337148189545,
+          "decoder_weight": 0.22058270871639252,
+          "encoder_weight": 0.011476851999759674,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 66,
+          "energy_share": 0.04491103067994118,
+          "decoder_weight": -0.17763227224349976,
+          "encoder_weight": -0.05033402144908905,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 131,
+          "energy_share": 0.03894953057169914,
+          "decoder_weight": 0.07004968076944351,
+          "encoder_weight": 0.0074682594276964664,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 44,
+          "energy_share": 0.038187477737665176,
+          "decoder_weight": -0.09692063182592392,
+          "encoder_weight": -0.053894709795713425,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 188,
+          "energy_share": 0.036990225315093994,
+          "decoder_weight": -0.12268040329217911,
+          "encoder_weight": -0.039567310363054276,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 18,
+      "participation_ratio": 26.07642364501953,
+      "semantic_energy_share": 0.6435304880142212,
+      "forensic_energy_share": 0.3564694821834564,
+      "semantic_forensic_entropy": 0.9397135378035149,
+      "score": 3.099798628300597,
+      "decomposes_into": [
+        {
+          "feature_index": 207,
+          "energy_share": 0.08282153308391571,
+          "decoder_weight": 0.10968524217605591,
+          "encoder_weight": 0.01763124018907547,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 50,
+          "energy_share": 0.07025135308504105,
+          "decoder_weight": 0.08920232951641083,
+          "encoder_weight": 0.028739312663674355,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 163,
+          "energy_share": 0.0696396678686142,
+          "decoder_weight": -0.0969078466296196,
+          "encoder_weight": -0.005686193238943815,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 141,
+          "energy_share": 0.06509900838136673,
+          "decoder_weight": 0.11537401378154755,
+          "encoder_weight": 0.03111620806157589,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 131,
+          "energy_share": 0.061976924538612366,
+          "decoder_weight": 0.08555037528276443,
+          "encoder_weight": 0.020384076982736588,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 81,
+          "energy_share": 0.05043177679181099,
+          "decoder_weight": -0.2389095425605774,
+          "encoder_weight": -0.006104900501668453,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 101,
+          "energy_share": 0.03958360478281975,
+          "decoder_weight": 0.07941354066133499,
+          "encoder_weight": 0.014240263029932976,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 216,
+          "energy_share": 0.03438153862953186,
+          "decoder_weight": 0.17120899260044098,
+          "encoder_weight": 0.012081327848136425,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 101,
+      "participation_ratio": 25.041099548339844,
+      "semantic_energy_share": 0.6530951261520386,
+      "forensic_energy_share": 0.3469049036502838,
+      "semantic_forensic_entropy": 0.9312734309176789,
+      "score": 3.0356496911343003,
+      "decomposes_into": [
+        {
+          "feature_index": 188,
+          "energy_share": 0.08942969143390656,
+          "decoder_weight": -0.19131368398666382,
+          "encoder_weight": -0.022268597036600113,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 122,
+          "energy_share": 0.08279254287481308,
+          "decoder_weight": -0.16512759029865265,
+          "encoder_weight": 0.03643127158284187,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 59,
+          "energy_share": 0.08171775937080383,
+          "decoder_weight": 0.16753730177879333,
+          "encoder_weight": 0.046892233192920685,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 131,
+          "energy_share": 0.06298718601465225,
+          "decoder_weight": -0.08934177458286285,
+          "encoder_weight": 0.008527007885277271,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 101,
+          "energy_share": 0.04424989968538284,
+          "decoder_weight": 0.08697903901338577,
+          "encoder_weight": 0.047321077436208725,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 125,
+          "energy_share": 0.04339208826422691,
+          "decoder_weight": -0.07075027376413345,
+          "encoder_weight": -0.02105322666466236,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 130,
+          "energy_share": 0.039749398827552795,
+          "decoder_weight": -0.11971057951450348,
+          "encoder_weight": -0.030545467510819435,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 252,
+          "energy_share": 0.03903970867395401,
+          "decoder_weight": -0.09298837929964066,
+          "encoder_weight": -0.03579277917742729,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 52,
+      "participation_ratio": 19.046106338500977,
+      "semantic_energy_share": 0.5485304594039917,
+      "forensic_energy_share": 0.4514695703983307,
+      "semantic_forensic_entropy": 0.9931935940635803,
+      "score": 2.977629094517868,
+      "decomposes_into": [
+        {
+          "feature_index": 131,
+          "energy_share": 0.1381528377532959,
+          "decoder_weight": 0.13725371658802032,
+          "encoder_weight": 0.04253387451171875,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 149,
+          "energy_share": 0.09461265057325363,
+          "decoder_weight": -0.2270234376192093,
+          "encoder_weight": -0.004844671115279198,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 127,
+          "energy_share": 0.07999678701162338,
+          "decoder_weight": 0.18084779381752014,
+          "encoder_weight": 0.07018183171749115,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 207,
+          "energy_share": 0.079347163438797,
+          "decoder_weight": -0.11536645144224167,
+          "encoder_weight": -0.012708625756204128,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 31,
+          "energy_share": 0.04554818943142891,
+          "decoder_weight": -0.14009177684783936,
+          "encoder_weight": -0.06964617967605591,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2,
+          "energy_share": 0.0388261079788208,
+          "decoder_weight": -0.13083678483963013,
+          "encoder_weight": 0.006615784019231796,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 59,
+          "energy_share": 0.03560301661491394,
+          "decoder_weight": 0.11471293866634369,
+          "encoder_weight": 0.004577208310365677,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 44,
+          "energy_share": 0.03266199678182602,
+          "decoder_weight": 0.0932537317276001,
+          "encoder_weight": 0.03714795038104057,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 29,
+      "participation_ratio": 22.010133743286133,
+      "semantic_energy_share": 0.6395654678344727,
+      "forensic_energy_share": 0.36043450236320496,
+      "semantic_forensic_entropy": 0.9430432916058631,
+      "score": 2.957322197242055,
+      "decomposes_into": [
+        {
+          "feature_index": 141,
+          "energy_share": 0.09237142652273178,
+          "decoder_weight": -0.1769510954618454,
+          "encoder_weight": -0.02503981441259384,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 124,
+          "energy_share": 0.08396903425455093,
+          "decoder_weight": -0.27261123061180115,
+          "encoder_weight": -0.07811491191387177,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 125,
+          "energy_share": 0.07304227352142334,
+          "decoder_weight": 0.1140911653637886,
+          "encoder_weight": 0.035181134939193726,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 192,
+          "energy_share": 0.06540877372026443,
+          "decoder_weight": -0.15607969462871552,
+          "encoder_weight": -0.01753390207886696,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 163,
+          "energy_share": 0.06350360810756683,
+          "decoder_weight": 0.1191498264670372,
+          "encoder_weight": 0.015574326738715172,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 127,
+          "energy_share": 0.054945819079875946,
+          "decoder_weight": -0.17958521842956543,
+          "encoder_weight": -0.036156147718429565,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 33,
+          "energy_share": 0.0533602312207222,
+          "decoder_weight": 0.09202203154563904,
+          "encoder_weight": -0.0016768405912443995,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "wooden",
+            "water",
+            "table"
+          ]
+        },
+        {
+          "feature_index": 59,
+          "energy_share": 0.042359963059425354,
+          "decoder_weight": -0.14992466568946838,
+          "encoder_weight": -0.05274561420083046,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 9,
+      "participation_ratio": 23.452306747436523,
+      "semantic_energy_share": 0.6649837493896484,
+      "forensic_energy_share": 0.33501628041267395,
+      "semantic_forensic_entropy": 0.9199695695253438,
+      "score": 2.9408893145659127,
+      "decomposes_into": [
+        {
+          "feature_index": 44,
+          "energy_share": 0.08395855128765106,
+          "decoder_weight": -0.16142527759075165,
+          "encoder_weight": 0.02637428417801857,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 2,
+          "energy_share": 0.0837453231215477,
+          "decoder_weight": 0.2074638307094574,
+          "encoder_weight": 0.03720411658287048,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 26,
+          "energy_share": 0.07244174927473068,
+          "decoder_weight": -0.19276893138885498,
+          "encoder_weight": 0.048352330923080444,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 130,
+          "energy_share": 0.06748944520950317,
+          "decoder_weight": -0.17470087110996246,
+          "encoder_weight": -0.03571921959519386,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 163,
+          "energy_share": 0.06648831069469452,
+          "decoder_weight": -0.10985877364873886,
+          "encoder_weight": -0.002377729397267103,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 0,
+          "energy_share": 0.05675948038697243,
+          "decoder_weight": 0.15191657841205597,
+          "encoder_weight": 0.04815933480858803,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 140,
+          "energy_share": 0.05004763603210449,
+          "decoder_weight": 0.18817906081676483,
+          "encoder_weight": 0.05412270128726959,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 243,
+          "energy_share": 0.036847129464149475,
+          "decoder_weight": -0.20905934274196625,
+          "encoder_weight": -0.013300973922014236,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 104,
+      "participation_ratio": 19.988697052001953,
+      "semantic_energy_share": 0.6141054630279541,
+      "forensic_energy_share": 0.3858945667743683,
+      "semantic_forensic_entropy": 0.9620989752793332,
+      "score": 2.928613942202289,
+      "decomposes_into": [
+        {
+          "feature_index": 33,
+          "energy_share": 0.12984633445739746,
+          "decoder_weight": 0.13421885669231415,
+          "encoder_weight": 0.05893303453922272,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "wooden",
+            "water",
+            "table"
+          ]
+        },
+        {
+          "feature_index": 131,
+          "energy_share": 0.09265991300344467,
+          "decoder_weight": -0.12593086063861847,
+          "encoder_weight": -0.02651168964803219,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 163,
+          "energy_share": 0.06833736598491669,
+          "decoder_weight": 0.1155683845281601,
+          "encoder_weight": 0.04775739088654518,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 155,
+          "energy_share": 0.06264705210924149,
+          "decoder_weight": 0.11771024763584137,
+          "encoder_weight": 0.04188789427280426,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 50,
+          "energy_share": 0.05819955840706825,
+          "decoder_weight": -0.09774352610111237,
+          "encoder_weight": -0.0020393412560224533,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2,
+          "energy_share": 0.05261940881609917,
+          "decoder_weight": 0.17064082622528076,
+          "encoder_weight": 0.05082697048783302,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 140,
+          "energy_share": 0.04459092393517494,
+          "decoder_weight": -0.1843107044696808,
+          "encoder_weight": -0.01503604743629694,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 249,
+          "energy_share": 0.0342114120721817,
+          "decoder_weight": -0.11984666436910629,
+          "encoder_weight": 0.03934818133711815,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 115,
+      "participation_ratio": 18.65987777709961,
+      "semantic_energy_share": 0.6045644283294678,
+      "forensic_energy_share": 0.3954356014728546,
+      "semantic_forensic_entropy": 0.9682178724891302,
+      "score": 2.8839142917531753,
+      "decomposes_into": [
+        {
+          "feature_index": 131,
+          "energy_share": 0.1494617760181427,
+          "decoder_weight": -0.13486060500144958,
+          "encoder_weight": -0.036961399018764496,
+          "category": "generator_signature",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 33,
+          "energy_share": 0.07899424433708191,
+          "decoder_weight": 0.08827347308397293,
+          "encoder_weight": -0.04784390330314636,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "wooden",
+            "water",
+            "table"
+          ]
+        },
+        {
+          "feature_index": 101,
+          "energy_share": 0.07507973909378052,
+          "decoder_weight": -0.11102259159088135,
+          "encoder_weight": -0.04998493939638138,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 167,
+          "energy_share": 0.0555860660970211,
+          "decoder_weight": -0.08819333463907242,
+          "encoder_weight": -0.04136676713824272,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 127,
+          "energy_share": 0.05373053252696991,
+          "decoder_weight": -0.14001137018203735,
+          "encoder_weight": -0.04089170694351196,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 50,
+          "energy_share": 0.05324903875589371,
+          "decoder_weight": 0.07883477956056595,
+          "encoder_weight": 0.03519890829920769,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 77,
+          "energy_share": 0.050229623913764954,
+          "decoder_weight": 0.16544896364212036,
+          "encoder_weight": 0.048303935676813126,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 247,
+          "energy_share": 0.03388161584734917,
+          "decoder_weight": -0.14632607996463776,
+          "encoder_weight": -0.05502108857035637,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "wooden",
+            "water",
+            "table"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 113,
+      "participation_ratio": 29.968048095703125,
+      "semantic_energy_share": 0.7311358451843262,
+      "forensic_energy_share": 0.26886415481567383,
+      "semantic_forensic_entropy": 0.839830044003383,
+      "score": 2.883099560282751,
+      "decomposes_into": [
+        {
+          "feature_index": 44,
+          "energy_share": 0.07796254009008408,
+          "decoder_weight": 0.13563835620880127,
+          "encoder_weight": 0.032989274710416794,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "water",
+            "overlooking",
+            "coastal"
+          ]
+        },
+        {
+          "feature_index": 101,
+          "energy_share": 0.06856057792901993,
+          "decoder_weight": 0.10573189705610275,
+          "encoder_weight": -0.01844233274459839,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 243,
+          "energy_share": 0.05936932563781738,
+          "decoder_weight": 0.2313924878835678,
+          "encoder_weight": 0.024227170273661613,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 152,
+          "energy_share": 0.046806249767541885,
+          "decoder_weight": 0.1769530028104782,
+          "encoder_weight": 0.019416697323322296,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 141,
+          "energy_share": 0.04627683758735657,
+          "decoder_weight": 0.09840895235538483,
+          "encoder_weight": -0.004336224868893623,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 149,
+          "energy_share": 0.04019864276051521,
+          "decoder_weight": -0.13931453227996826,
+          "encoder_weight": -0.029172999784350395,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 140,
+          "energy_share": 0.03672432154417038,
+          "decoder_weight": 0.1405584067106247,
+          "encoder_weight": 0.023188503459095955,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 127,
+          "energy_share": 0.035711172968149185,
+          "decoder_weight": 0.11375582218170166,
+          "encoder_weight": -0.00372053449973464,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    }
+  ],
+  "dictionary_geometry": {
+    "mean_nearest_neighbor_abs_cos": 0.2730075716972351,
+    "max_nearest_neighbor_abs_cos": 0.40387144684791565,
+    "antipodal_pairs": [],
+    "feature_splits_count": 0,
+    "top_feature_splits": []
+  }
+}

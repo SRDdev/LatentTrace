@@ -1,0 +1,2370 @@
+[
+  {
+    "feature_index": 38,
+    "category": "repurposed_forensic",
+    "dominant_generator": "dalle_3",
+    "specificity_ratio": 1.496,
+    "attribution": -0.1674589067697525,
+    "auroc": 0.6666666666666666,
+    "drift": 0.008514165878295898,
+    "pre_ft_real_freq": 0.0,
+    "fire_rate": 0.16666666666666666,
+    "mean_real": 0.0,
+    "mean_fake": 0.36320725083351135,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 1.585,
+        "count": 2
+      },
+      {
+        "word": "overlooking",
+        "pmi": 1.585,
+        "count": 2
+      },
+      {
+        "word": "coastal",
+        "pmi": 1.585,
+        "count": 2
+      },
+      {
+        "word": "cliff",
+        "pmi": 1.585,
+        "count": 2
+      },
+      {
+        "word": "calm",
+        "pmi": 1.585,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.048,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.192,
+      "edge_density": -0.143
+    },
+    "generator_means": {
+      "real_coco": 0.0,
+      "sd_2_1": 0.3053,
+      "sdxl": 0.5745,
+      "sd_3": 0.0,
+      "dalle_3": 0.8596,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 15,
+        "decoder_weight": 0.26526904106140137,
+        "encoder_weight": 0.015213320963084698,
+        "abs_decoder": 0.26526904106140137
+      },
+      {
+        "neuron_index": 35,
+        "decoder_weight": 0.2600783109664917,
+        "encoder_weight": -0.005922191310673952,
+        "abs_decoder": 0.2600783109664917
+      },
+      {
+        "neuron_index": 31,
+        "decoder_weight": 0.20672906935214996,
+        "encoder_weight": 0.018849516287446022,
+        "abs_decoder": 0.20672906935214996
+      },
+      {
+        "neuron_index": 28,
+        "decoder_weight": -0.1994738131761551,
+        "encoder_weight": -0.006633932702243328,
+        "abs_decoder": 0.1994738131761551
+      },
+      {
+        "neuron_index": 116,
+        "decoder_weight": 0.19933182001113892,
+        "encoder_weight": 0.04549980163574219,
+        "abs_decoder": 0.19933182001113892
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 2,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.8984071016311646
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.8844151496887207
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8833988904953003
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.7778533697128296
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.6830527782440186
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.6435414552688599
+      }
+    ]
+  },
+  {
+    "feature_index": 138,
+    "category": "repurposed_forensic",
+    "dominant_generator": "sdxl",
+    "specificity_ratio": 1.516,
+    "attribution": -0.14147886633872986,
+    "auroc": 0.7291666666666666,
+    "drift": 0.0059632062911987305,
+    "pre_ft_real_freq": 0.15625,
+    "fire_rate": 0.2916666666666667,
+    "mean_real": 0.023485558107495308,
+    "mean_fake": 0.48572972416877747,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "sunlight",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "soft",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "serene",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "photo",
+        "pmi": 0.778,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.055,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.096,
+      "edge_density": -0.136
+    },
+    "generator_means": {
+      "real_coco": 0.0235,
+      "sd_2_1": 0.0981,
+      "sdxl": 1.0553,
+      "sd_3": 0.4883,
+      "dalle_3": 0.6959,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 44,
+        "decoder_weight": -0.22994039952754974,
+        "encoder_weight": 0.00018284347606822848,
+        "abs_decoder": 0.22994039952754974
+      },
+      {
+        "neuron_index": 35,
+        "decoder_weight": -0.21488606929779053,
+        "encoder_weight": -0.018346110358834267,
+        "abs_decoder": 0.21488606929779053
+      },
+      {
+        "neuron_index": 53,
+        "decoder_weight": 0.21457868814468384,
+        "encoder_weight": 0.032794348895549774,
+        "abs_decoder": 0.21457868814468384
+      },
+      {
+        "neuron_index": 87,
+        "decoder_weight": -0.18122372031211853,
+        "encoder_weight": -0.012779143638908863,
+        "abs_decoder": 0.18122372031211853
+      },
+      {
+        "neuron_index": 116,
+        "decoder_weight": 0.17958597838878632,
+        "encoder_weight": 0.055401936173439026,
+        "abs_decoder": 0.17958597838878632
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.7246568202972412
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.64077889919281
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.5323851108551025
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.457115650177002
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.4370181560516357
+      },
+      {
+        "sample_id": 10,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00010.jpg",
+        "activation": 1.413719654083252
+      }
+    ]
+  },
+  {
+    "feature_index": 10,
+    "category": "repurposed_forensic",
+    "dominant_generator": "midjourney_v6",
+    "specificity_ratio": 1.289,
+    "attribution": 0.12988929450511932,
+    "auroc": 0.38888888888888895,
+    "drift": 0.007991015911102295,
+    "pre_ft_real_freq": 0.0677083358168602,
+    "fire_rate": 0.25,
+    "mean_real": 0.4353451430797577,
+    "mean_fake": 0.05225169658660889,
+    "top_concepts": [
+      {
+        "word": "sunlight",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "street",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "soft",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "serene",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "scene",
+        "pmi": 1.0,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.114,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.112,
+      "edge_density": -0.134
+    },
+    "generator_means": {
+      "real_coco": 0.4353,
+      "sd_2_1": 0.1124,
+      "sdxl": 0.0,
+      "sd_3": 0.0,
+      "dalle_3": 0.0,
+      "midjourney_v6": 0.1449
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 7,
+        "decoder_weight": 0.2672807574272156,
+        "encoder_weight": 0.02080869860947132,
+        "abs_decoder": 0.2672807574272156
+      },
+      {
+        "neuron_index": 62,
+        "decoder_weight": -0.23334598541259766,
+        "encoder_weight": -0.011729767546057701,
+        "abs_decoder": 0.23334598541259766
+      },
+      {
+        "neuron_index": 51,
+        "decoder_weight": -0.19207285344600677,
+        "encoder_weight": -0.02720116823911667,
+        "abs_decoder": 0.19207285344600677
+      },
+      {
+        "neuron_index": 8,
+        "decoder_weight": 0.18739044666290283,
+        "encoder_weight": 0.008158229291439056,
+        "abs_decoder": 0.18739044666290283
+      },
+      {
+        "neuron_index": 56,
+        "decoder_weight": -0.18551164865493774,
+        "encoder_weight": 4.080301368958317e-05,
+        "abs_decoder": 0.18551164865493774
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 13,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a bright street scene with pedestrians",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00013.jpg",
+        "activation": 1.5271145105361938
+      },
+      {
+        "sample_id": 13,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a bright street scene with pedestrians",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00013.jpg",
+        "activation": 1.5175400972366333
+      },
+      {
+        "sample_id": 19,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a bright street scene with pedestrians",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00019.jpg",
+        "activation": 1.5117343664169312
+      },
+      {
+        "sample_id": 19,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a bright street scene with pedestrians",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00019.jpg",
+        "activation": 1.4901163578033447
+      },
+      {
+        "sample_id": 21,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00021.jpg",
+        "activation": 1.3930360078811646
+      },
+      {
+        "sample_id": 13,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a bright street scene with pedestrians",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00013.jpg",
+        "activation": 1.3776254653930664
+      }
+    ]
+  },
+  {
+    "feature_index": 246,
+    "category": "generator_signature",
+    "dominant_generator": "sdxl",
+    "specificity_ratio": 2.095,
+    "attribution": -0.11559726297855377,
+    "auroc": 0.7291666666666666,
+    "drift": 0.008150875568389893,
+    "pre_ft_real_freq": 0.02604166604578495,
+    "fire_rate": 0.2916666666666667,
+    "mean_real": 0.023979192599654198,
+    "mean_fake": 0.6109701991081238,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "quiet",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "path",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "overlooking",
+        "pmi": 0.778,
+        "count": 2
+      },
+      {
+        "word": "forest",
+        "pmi": 0.778,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": 1.02,
+      "laplacian_sharpness": 0.072,
+      "rgb_channel_corr": 0.246,
+      "edge_density": 0.574
+    },
+    "generator_means": {
+      "real_coco": 0.024,
+      "sd_2_1": 0.1028,
+      "sdxl": 1.4395,
+      "sd_3": 0.6654,
+      "dalle_3": 0.687,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 7,
+        "decoder_weight": -0.20469172298908234,
+        "encoder_weight": -0.02178730070590973,
+        "abs_decoder": 0.20469172298908234
+      },
+      {
+        "neuron_index": 12,
+        "decoder_weight": 0.20141468942165375,
+        "encoder_weight": -0.02070821449160576,
+        "abs_decoder": 0.20141468942165375
+      },
+      {
+        "neuron_index": 16,
+        "decoder_weight": -0.2010377198457718,
+        "encoder_weight": -0.05103427544236183,
+        "abs_decoder": 0.2010377198457718
+      },
+      {
+        "neuron_index": 114,
+        "decoder_weight": 0.18578208982944489,
+        "encoder_weight": 0.019583502784371376,
+        "abs_decoder": 0.18578208982944489
+      },
+      {
+        "neuron_index": 111,
+        "decoder_weight": -0.18154627084732056,
+        "encoder_weight": -0.022061366587877274,
+        "abs_decoder": 0.18154627084732056
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 2.199683904647827
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 2.060238838195801
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 1,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.9715063571929932
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.875490427017212
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 0,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8710107803344727
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.7684859037399292
+      }
+    ]
+  },
+  {
+    "feature_index": 216,
+    "category": "generator_signature",
+    "dominant_generator": "sdxl",
+    "specificity_ratio": 1.854,
+    "attribution": -0.10855425894260406,
+    "auroc": 0.71875,
+    "drift": 0.005804598331451416,
+    "pre_ft_real_freq": 0.2135416716337204,
+    "fire_rate": 0.4166666666666667,
+    "mean_real": 0.28491148352622986,
+    "mean_fake": 0.9066731929779053,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "overlooking",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "coastal",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "cliff",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "calm",
+        "pmi": 1.263,
+        "count": 4
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.114,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.135,
+      "edge_density": -0.123
+    },
+    "generator_means": {
+      "real_coco": 0.2849,
+      "sd_2_1": 0.6853,
+      "sdxl": 1.7298,
+      "sd_3": 0.8843,
+      "dalle_3": 0.933,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 51,
+        "decoder_weight": 0.22727414965629578,
+        "encoder_weight": 0.02147781103849411,
+        "abs_decoder": 0.22727414965629578
+      },
+      {
+        "neuron_index": 29,
+        "decoder_weight": -0.21849340200424194,
+        "encoder_weight": -0.0408647321164608,
+        "abs_decoder": 0.21849340200424194
+      },
+      {
+        "neuron_index": 112,
+        "decoder_weight": 0.21141062676906586,
+        "encoder_weight": -0.008922109380364418,
+        "abs_decoder": 0.21141062676906586
+      },
+      {
+        "neuron_index": 76,
+        "decoder_weight": 0.18259255588054657,
+        "encoder_weight": 0.06934115290641785,
+        "abs_decoder": 0.18259255588054657
+      },
+      {
+        "neuron_index": 42,
+        "decoder_weight": -0.1803569495677948,
+        "encoder_weight": -0.051902707666158676,
+        "abs_decoder": 0.1803569495677948
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 2.121696949005127
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 3,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.9963860511779785
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.9823211431503296
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.904921054840088
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 1.9037294387817383
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 1.8844975233078003
+      }
+    ]
+  },
+  {
+    "feature_index": 196,
+    "category": "repurposed_forensic",
+    "dominant_generator": "sdxl",
+    "specificity_ratio": 1.166,
+    "attribution": -0.09670615941286087,
+    "auroc": 0.6701388888888888,
+    "drift": 0.006096303462982178,
+    "pre_ft_real_freq": 0.3385416567325592,
+    "fire_rate": 0.4166666666666667,
+    "mean_real": 0.31582048535346985,
+    "mean_fake": 0.7404282689094543,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "overlooking",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "coastal",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "cliff",
+        "pmi": 1.263,
+        "count": 4
+      },
+      {
+        "word": "calm",
+        "pmi": 1.263,
+        "count": 4
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.237,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.29,
+      "edge_density": -0.128
+    },
+    "generator_means": {
+      "real_coco": 0.3158,
+      "sd_2_1": 0.9641,
+      "sdxl": 1.1958,
+      "sd_3": 0.1773,
+      "dalle_3": 1.0254,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 92,
+        "decoder_weight": 0.2709132730960846,
+        "encoder_weight": 0.023424692451953888,
+        "abs_decoder": 0.2709132730960846
+      },
+      {
+        "neuron_index": 15,
+        "decoder_weight": -0.2125379890203476,
+        "encoder_weight": -0.024790354073047638,
+        "abs_decoder": 0.2125379890203476
+      },
+      {
+        "neuron_index": 99,
+        "decoder_weight": 0.20583777129650116,
+        "encoder_weight": 0.032943833619356155,
+        "abs_decoder": 0.20583777129650116
+      },
+      {
+        "neuron_index": 110,
+        "decoder_weight": -0.20113790035247803,
+        "encoder_weight": -0.04884585365653038,
+        "abs_decoder": 0.20113790035247803
+      },
+      {
+        "neuron_index": 17,
+        "decoder_weight": -0.19762493669986725,
+        "encoder_weight": -0.03447984531521797,
+        "abs_decoder": 0.19762493669986725
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 16,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00016.jpg",
+        "activation": 2.6308960914611816
+      },
+      {
+        "sample_id": 16,
+        "patch_row": 0,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00016.jpg",
+        "activation": 2.2772040367126465
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 2.2107906341552734
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 2.2019684314727783
+      },
+      {
+        "sample_id": 16,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00016.jpg",
+        "activation": 2.1437485218048096
+      },
+      {
+        "sample_id": 16,
+        "patch_row": 1,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00016.jpg",
+        "activation": 2.1165318489074707
+      }
+    ]
+  },
+  {
+    "feature_index": 84,
+    "category": "generator_signature",
+    "dominant_generator": "midjourney_v6",
+    "specificity_ratio": 2.313,
+    "attribution": 0.09460847079753876,
+    "auroc": 0.4826388888888889,
+    "drift": 0.006035029888153076,
+    "pre_ft_real_freq": 0.1458333283662796,
+    "fire_rate": 0.25,
+    "mean_real": 0.33288562297821045,
+    "mean_fake": 0.14856110513210297,
+    "top_concepts": [
+      {
+        "word": "sunlight",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "soft",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "serene",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "photo",
+        "pmi": 1.0,
+        "count": 2
+      },
+      {
+        "word": "landscape",
+        "pmi": 1.0,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.119,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": -0.403,
+      "edge_density": -0.158
+    },
+    "generator_means": {
+      "real_coco": 0.3329,
+      "sd_2_1": 0.1959,
+      "sdxl": 0.0,
+      "sd_3": 0.0,
+      "dalle_3": 0.1445,
+      "midjourney_v6": 0.453
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 11,
+        "decoder_weight": 0.24877117574214935,
+        "encoder_weight": 0.037575773894786835,
+        "abs_decoder": 0.24877117574214935
+      },
+      {
+        "neuron_index": 115,
+        "decoder_weight": 0.19369663298130035,
+        "encoder_weight": 0.07325086742639542,
+        "abs_decoder": 0.19369663298130035
+      },
+      {
+        "neuron_index": 93,
+        "decoder_weight": 0.18916508555412292,
+        "encoder_weight": 0.05459088459610939,
+        "abs_decoder": 0.18916508555412292
+      },
+      {
+        "neuron_index": 65,
+        "decoder_weight": 0.1776575893163681,
+        "encoder_weight": -0.004500112030655146,
+        "abs_decoder": 0.1776575893163681
+      },
+      {
+        "neuron_index": 69,
+        "decoder_weight": 0.17209884524345398,
+        "encoder_weight": 0.00762476259842515,
+        "abs_decoder": 0.17209884524345398
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 6,
+        "patch_row": 2,
+        "patch_col": 1,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 2.1170496940612793
+      },
+      {
+        "sample_id": 6,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 2.0236098766326904
+      },
+      {
+        "sample_id": 6,
+        "patch_row": 3,
+        "patch_col": 1,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 1.956332802772522
+      },
+      {
+        "sample_id": 6,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 1.8764621019363403
+      },
+      {
+        "sample_id": 6,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 1.8758810758590698
+      },
+      {
+        "sample_id": 6,
+        "patch_row": 1,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00006.jpg",
+        "activation": 1.8447431325912476
+      }
+    ]
+  },
+  {
+    "feature_index": 156,
+    "category": "repurposed_forensic",
+    "dominant_generator": "dalle_3",
+    "specificity_ratio": 1.418,
+    "attribution": -0.09367501735687256,
+    "auroc": 0.5833333333333334,
+    "drift": 0.0049977898597717285,
+    "pre_ft_real_freq": 0.0572916679084301,
+    "fire_rate": 0.08333333333333333,
+    "mean_real": 0.0,
+    "mean_fake": 0.21440286934375763,
+    "top_concepts": [
+      {
+        "word": "wooden",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "table",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "portrait",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "natural",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "daylight",
+        "pmi": 1.585,
+        "count": 1
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.122,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.501,
+      "edge_density": -0.13
+    },
+    "generator_means": {
+      "real_coco": 0.0,
+      "sd_2_1": 0.0,
+      "sdxl": 0.4409,
+      "sd_3": 0.0,
+      "dalle_3": 0.6251,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 127,
+        "decoder_weight": 0.26613518595695496,
+        "encoder_weight": 0.028156572952866554,
+        "abs_decoder": 0.26613518595695496
+      },
+      {
+        "neuron_index": 71,
+        "decoder_weight": -0.20660540461540222,
+        "encoder_weight": -0.013466124422848225,
+        "abs_decoder": 0.20660540461540222
+      },
+      {
+        "neuron_index": 115,
+        "decoder_weight": -0.20293015241622925,
+        "encoder_weight": -0.0033579086884856224,
+        "abs_decoder": 0.20293015241622925
+      },
+      {
+        "neuron_index": 27,
+        "decoder_weight": 0.19756872951984406,
+        "encoder_weight": 0.016686078161001205,
+        "abs_decoder": 0.19756872951984406
+      },
+      {
+        "neuron_index": 79,
+        "decoder_weight": 0.16880850493907928,
+        "encoder_weight": -0.009808740578591824,
+        "abs_decoder": 0.16880850493907928
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 2,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.394615650177002
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.391950249671936
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.3606258630752563
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.3036046028137207
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.3002405166625977
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.2375104427337646
+      }
+    ]
+  },
+  {
+    "feature_index": 76,
+    "category": "repurposed_forensic",
+    "dominant_generator": "sd_3",
+    "specificity_ratio": 1.104,
+    "attribution": 0.09179386496543884,
+    "auroc": 0.625,
+    "drift": 0.007448017597198486,
+    "pre_ft_real_freq": 0.0,
+    "fire_rate": 0.125,
+    "mean_real": 0.0,
+    "mean_fake": 0.24321864545345306,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 1.0,
+        "count": 1
+      },
+      {
+        "word": "sunlight",
+        "pmi": 1.0,
+        "count": 1
+      },
+      {
+        "word": "soft",
+        "pmi": 1.0,
+        "count": 1
+      },
+      {
+        "word": "serene",
+        "pmi": 1.0,
+        "count": 1
+      },
+      {
+        "word": "quiet",
+        "pmi": 1.0,
+        "count": 1
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.15,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 1.411,
+      "edge_density": -0.083
+    },
+    "generator_means": {
+      "real_coco": 0.0,
+      "sd_2_1": 0.0,
+      "sdxl": 0.5603,
+      "sd_3": 0.6188,
+      "dalle_3": 0.0,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 7,
+        "decoder_weight": 0.27365759015083313,
+        "encoder_weight": -0.0404195673763752,
+        "abs_decoder": 0.27365759015083313
+      },
+      {
+        "neuron_index": 101,
+        "decoder_weight": 0.22302667796611786,
+        "encoder_weight": -0.012959951534867287,
+        "abs_decoder": 0.22302667796611786
+      },
+      {
+        "neuron_index": 104,
+        "decoder_weight": 0.2229691445827484,
+        "encoder_weight": 0.0447465181350708,
+        "abs_decoder": 0.2229691445827484
+      },
+      {
+        "neuron_index": 52,
+        "decoder_weight": 0.20039613544940948,
+        "encoder_weight": 0.03105444833636284,
+        "abs_decoder": 0.20039613544940948
+      },
+      {
+        "neuron_index": 12,
+        "decoder_weight": -0.19052964448928833,
+        "encoder_weight": -0.023231415078043938,
+        "abs_decoder": 0.19052964448928833
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 12,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 1.565219759941101
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 1.4041070938110352
+      },
+      {
+        "sample_id": 10,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00010.jpg",
+        "activation": 1.3185762166976929
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 1,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 1.315398097038269
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 1,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 1.2835277318954468
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 1.2410506010055542
+      }
+    ]
+  },
+  {
+    "feature_index": 223,
+    "category": "repurposed_forensic",
+    "dominant_generator": "sdxl",
+    "specificity_ratio": 1.109,
+    "attribution": -0.0716540738940239,
+    "auroc": 0.6666666666666666,
+    "drift": 0.00798708200454712,
+    "pre_ft_real_freq": 0.0,
+    "fire_rate": 0.16666666666666666,
+    "mean_real": 0.0,
+    "mean_fake": 0.44781288504600525,
+    "top_concepts": [
+      {
+        "word": "wooden",
+        "pmi": 0.585,
+        "count": 1
+      },
+      {
+        "word": "water",
+        "pmi": 0.585,
+        "count": 1
+      },
+      {
+        "word": "table",
+        "pmi": 0.585,
+        "count": 1
+      },
+      {
+        "word": "quiet",
+        "pmi": 0.585,
+        "count": 1
+      },
+      {
+        "word": "portrait",
+        "pmi": 0.585,
+        "count": 1
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.059,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.096,
+      "edge_density": -0.137
+    },
+    "generator_means": {
+      "real_coco": 0.0,
+      "sd_2_1": 0.0,
+      "sdxl": 0.8558,
+      "sd_3": 0.6312,
+      "dalle_3": 0.7719,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 42,
+        "decoder_weight": -0.21734589338302612,
+        "encoder_weight": -0.018834533169865608,
+        "abs_decoder": 0.21734589338302612
+      },
+      {
+        "neuron_index": 22,
+        "decoder_weight": 0.20968256890773773,
+        "encoder_weight": -0.00888217892497778,
+        "abs_decoder": 0.20968256890773773
+      },
+      {
+        "neuron_index": 19,
+        "decoder_weight": 0.19554530084133148,
+        "encoder_weight": 0.003964367788285017,
+        "abs_decoder": 0.19554530084133148
+      },
+      {
+        "neuron_index": 58,
+        "decoder_weight": -0.19270846247673035,
+        "encoder_weight": -0.032772962003946304,
+        "abs_decoder": 0.19270846247673035
+      },
+      {
+        "neuron_index": 77,
+        "decoder_weight": 0.18885767459869385,
+        "encoder_weight": 0.02830265462398529,
+        "abs_decoder": 0.18885767459869385
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 2.1229591369628906
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.912095308303833
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8843259811401367
+      },
+      {
+        "sample_id": 2,
+        "patch_row": 3,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "dalle_3",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00002.jpg",
+        "activation": 1.828144907951355
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8113250732421875
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 3,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.756960391998291
+      }
+    ]
+  },
+  {
+    "feature_index": 226,
+    "category": "repurposed_forensic",
+    "dominant_generator": "sd_2_1",
+    "specificity_ratio": 116278.298,
+    "attribution": 0.07153694331645966,
+    "auroc": 0.4513888888888889,
+    "drift": 0.00586622953414917,
+    "pre_ft_real_freq": 0.03125,
+    "fire_rate": 0.125,
+    "mean_real": 0.22286705672740936,
+    "mean_fake": 0.029069574549794197,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 2.0,
+        "count": 2
+      },
+      {
+        "word": "overlooking",
+        "pmi": 2.0,
+        "count": 2
+      },
+      {
+        "word": "coastal",
+        "pmi": 2.0,
+        "count": 2
+      },
+      {
+        "word": "cliff",
+        "pmi": 2.0,
+        "count": 2
+      },
+      {
+        "word": "calm",
+        "pmi": 2.0,
+        "count": 2
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.291,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": -0.433,
+      "edge_density": -0.148
+    },
+    "generator_means": {
+      "real_coco": 0.2229,
+      "sd_2_1": 0.1163,
+      "sdxl": 0.0,
+      "sd_3": 0.0,
+      "dalle_3": 0.0,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 67,
+        "decoder_weight": 0.22682008147239685,
+        "encoder_weight": -0.004621609579771757,
+        "abs_decoder": 0.22682008147239685
+      },
+      {
+        "neuron_index": 52,
+        "decoder_weight": 0.2251245230436325,
+        "encoder_weight": 0.02094934694468975,
+        "abs_decoder": 0.2251245230436325
+      },
+      {
+        "neuron_index": 6,
+        "decoder_weight": 0.2029799520969391,
+        "encoder_weight": -0.06135700270533562,
+        "abs_decoder": 0.2029799520969391
+      },
+      {
+        "neuron_index": 43,
+        "decoder_weight": -0.19679272174835205,
+        "encoder_weight": 0.009083621203899384,
+        "abs_decoder": 0.19679272174835205
+      },
+      {
+        "neuron_index": 109,
+        "decoder_weight": 0.19097553193569183,
+        "encoder_weight": -0.006437606643885374,
+        "abs_decoder": 0.19097553193569183
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 3,
+        "patch_row": 3,
+        "patch_col": 1,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00003.jpg",
+        "activation": 1.5007483959197998
+      },
+      {
+        "sample_id": 3,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00003.jpg",
+        "activation": 1.419506549835205
+      },
+      {
+        "sample_id": 22,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00022.jpg",
+        "activation": 1.4094533920288086
+      },
+      {
+        "sample_id": 16,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00016.jpg",
+        "activation": 1.3953396081924438
+      },
+      {
+        "sample_id": 3,
+        "patch_row": 0,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00003.jpg",
+        "activation": 1.3534190654754639
+      },
+      {
+        "sample_id": 22,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00022.jpg",
+        "activation": 1.2897547483444214
+      }
+    ]
+  },
+  {
+    "feature_index": 42,
+    "category": "repurposed_forensic",
+    "dominant_generator": "dalle_3",
+    "specificity_ratio": 1.327,
+    "attribution": -0.06718945503234863,
+    "auroc": 0.5833333333333334,
+    "drift": 0.0056961774826049805,
+    "pre_ft_real_freq": 0.046875,
+    "fire_rate": 0.08333333333333333,
+    "mean_real": 0.0,
+    "mean_fake": 0.28717273473739624,
+    "top_concepts": [
+      {
+        "word": "wooden",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "table",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "portrait",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "natural",
+        "pmi": 1.585,
+        "count": 1
+      },
+      {
+        "word": "daylight",
+        "pmi": 1.585,
+        "count": 1
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.084,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.047,
+      "edge_density": -0.139
+    },
+    "generator_means": {
+      "real_coco": 0.0,
+      "sd_2_1": 0.0,
+      "sdxl": 0.6095,
+      "sd_3": 0.0,
+      "dalle_3": 0.8088,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 25,
+        "decoder_weight": -0.26632770895957947,
+        "encoder_weight": -0.013496896252036095,
+        "abs_decoder": 0.26632770895957947
+      },
+      {
+        "neuron_index": 126,
+        "decoder_weight": 0.24743488430976868,
+        "encoder_weight": -0.0005044307326897979,
+        "abs_decoder": 0.24743488430976868
+      },
+      {
+        "neuron_index": 36,
+        "decoder_weight": -0.22653742134571075,
+        "encoder_weight": 0.020369350910186768,
+        "abs_decoder": 0.22653742134571075
+      },
+      {
+        "neuron_index": 56,
+        "decoder_weight": 0.20994028449058533,
+        "encoder_weight": -0.0037918102461844683,
+        "abs_decoder": 0.20994028449058533
+      },
+      {
+        "neuron_index": 106,
+        "decoder_weight": -0.204715758562088,
+        "encoder_weight": -0.016080327332019806,
+        "abs_decoder": 0.204715758562088
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 15,
+        "patch_row": 0,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8667380809783936
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8421627283096313
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.8380330801010132
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 1,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.7671430110931396
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.708662986755371
+      },
+      {
+        "sample_id": 15,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00015.jpg",
+        "activation": 1.7037839889526367
+      }
+    ]
+  },
+  {
+    "feature_index": 33,
+    "category": "retained_semantic",
+    "dominant_generator": "real_coco",
+    "specificity_ratio": 1.817,
+    "attribution": -0.0005887637380510569,
+    "auroc": 0.46527777777777773,
+    "drift": 0.005419373512268066,
+    "pre_ft_real_freq": 0.484375,
+    "fire_rate": 0.5833333333333334,
+    "mean_real": 1.7970463037490845,
+    "mean_fake": 1.6271753311157227,
+    "top_concepts": [
+      {
+        "word": "wooden",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "water",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "table",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "quiet",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "path",
+        "pmi": 0.363,
+        "count": 3
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.332,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": -0.105,
+      "edge_density": -0.148
+    },
+    "generator_means": {
+      "real_coco": 1.797,
+      "sd_2_1": 1.0617,
+      "sdxl": 3.3653,
+      "sd_3": 1.8524,
+      "dalle_3": 1.2701,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 33,
+        "decoder_weight": 0.2440861463546753,
+        "encoder_weight": 0.0777629092335701,
+        "abs_decoder": 0.2440861463546753
+      },
+      {
+        "neuron_index": 2,
+        "decoder_weight": -0.22589930891990662,
+        "encoder_weight": -0.02796764113008976,
+        "abs_decoder": 0.22589930891990662
+      },
+      {
+        "neuron_index": 108,
+        "decoder_weight": 0.20988859236240387,
+        "encoder_weight": 0.06712951511144638,
+        "abs_decoder": 0.20988859236240387
+      },
+      {
+        "neuron_index": 7,
+        "decoder_weight": -0.2012692242860794,
+        "encoder_weight": -0.05210532993078232,
+        "abs_decoder": 0.2012692242860794
+      },
+      {
+        "neuron_index": 65,
+        "decoder_weight": -0.1994202435016632,
+        "encoder_weight": -0.035746779292821884,
+        "abs_decoder": 0.1994202435016632
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 5,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00005.jpg",
+        "activation": 4.316526412963867
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 4.075169086456299
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 4.053142547607422
+      },
+      {
+        "sample_id": 5,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00005.jpg",
+        "activation": 3.9523754119873047
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 0,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 3.919095754623413
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 3.9016518592834473
+      }
+    ]
+  },
+  {
+    "feature_index": 163,
+    "category": "retained_semantic",
+    "dominant_generator": "shared_semantic",
+    "specificity_ratio": 1.831,
+    "attribution": -0.005620506126433611,
+    "auroc": 0.5590277777777778,
+    "drift": 0.0054264068603515625,
+    "pre_ft_real_freq": 0.3958333432674408,
+    "fire_rate": 0.5833333333333334,
+    "mean_real": 1.2687379121780396,
+    "mean_fake": 1.4620023965835571,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 0.778,
+        "count": 4
+      },
+      {
+        "word": "overlooking",
+        "pmi": 0.778,
+        "count": 4
+      },
+      {
+        "word": "coastal",
+        "pmi": 0.778,
+        "count": 4
+      },
+      {
+        "word": "cliff",
+        "pmi": 0.778,
+        "count": 4
+      },
+      {
+        "word": "calm",
+        "pmi": 0.778,
+        "count": 4
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.296,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.164,
+      "edge_density": -0.143
+    },
+    "generator_means": {
+      "real_coco": 1.2687,
+      "sd_2_1": 1.0762,
+      "sdxl": 2.9278,
+      "sd_3": 1.5986,
+      "dalle_3": 1.1675,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 42,
+        "decoder_weight": -0.29965439438819885,
+        "encoder_weight": -0.027890244498848915,
+        "abs_decoder": 0.29965439438819885
+      },
+      {
+        "neuron_index": 43,
+        "decoder_weight": -0.2341630607843399,
+        "encoder_weight": -0.011423337273299694,
+        "abs_decoder": 0.2341630607843399
+      },
+      {
+        "neuron_index": 41,
+        "decoder_weight": 0.21667563915252686,
+        "encoder_weight": 0.007310627028346062,
+        "abs_decoder": 0.21667563915252686
+      },
+      {
+        "neuron_index": 78,
+        "decoder_weight": -0.1892993301153183,
+        "encoder_weight": -0.06775519996881485,
+        "abs_decoder": 0.1892993301153183
+      },
+      {
+        "neuron_index": 97,
+        "decoder_weight": 0.18879346549510956,
+        "encoder_weight": 0.018507815897464752,
+        "abs_decoder": 0.18879346549510956
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 11,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 3.364140272140503
+      },
+      {
+        "sample_id": 5,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00005.jpg",
+        "activation": 3.3042056560516357
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 3.2153637409210205
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 0,
+        "patch_col": 3,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 3.208894729614258
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 3,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 3.1662087440490723
+      },
+      {
+        "sample_id": 4,
+        "patch_row": 0,
+        "patch_col": 1,
+        "label_a": "fake",
+        "generator": "sd_2_1",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00004.jpg",
+        "activation": 3.1631429195404053
+      }
+    ]
+  },
+  {
+    "feature_index": 247,
+    "category": "retained_semantic",
+    "dominant_generator": "real_coco",
+    "specificity_ratio": 1.415,
+    "attribution": 0.008754811249673367,
+    "auroc": 0.4375,
+    "drift": 0.007580697536468506,
+    "pre_ft_real_freq": 0.3541666567325592,
+    "fire_rate": 0.5833333333333334,
+    "mean_real": 0.810236930847168,
+    "mean_fake": 0.6622112989425659,
+    "top_concepts": [
+      {
+        "word": "wooden",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "water",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "table",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "quiet",
+        "pmi": 0.363,
+        "count": 3
+      },
+      {
+        "word": "path",
+        "pmi": 0.363,
+        "count": 3
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.159,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.672,
+      "edge_density": -0.121
+    },
+    "generator_means": {
+      "real_coco": 0.8102,
+      "sd_2_1": 0.465,
+      "sdxl": 1.2644,
+      "sd_3": 0.8934,
+      "dalle_3": 0.4858,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 12,
+        "decoder_weight": -0.21617428958415985,
+        "encoder_weight": 0.0006024831673130393,
+        "abs_decoder": 0.21617428958415985
+      },
+      {
+        "neuron_index": 26,
+        "decoder_weight": 0.19771358370780945,
+        "encoder_weight": -0.012298298999667168,
+        "abs_decoder": 0.19771358370780945
+      },
+      {
+        "neuron_index": 51,
+        "decoder_weight": -0.1931227445602417,
+        "encoder_weight": -0.013874094933271408,
+        "abs_decoder": 0.1931227445602417
+      },
+      {
+        "neuron_index": 80,
+        "decoder_weight": -0.1930394023656845,
+        "encoder_weight": -0.009913361631333828,
+        "abs_decoder": 0.1930394023656845
+      },
+      {
+        "neuron_index": 116,
+        "decoder_weight": 0.1823541522026062,
+        "encoder_weight": 0.027353063225746155,
+        "abs_decoder": 0.1823541522026062
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 5,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00005.jpg",
+        "activation": 2.302642583847046
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 2.018666982650757
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 2,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 1.9449394941329956
+      },
+      {
+        "sample_id": 11,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sd_3",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00011.jpg",
+        "activation": 1.872052788734436
+      },
+      {
+        "sample_id": 9,
+        "patch_row": 1,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a wooden table with coffee and a book",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00009.jpg",
+        "activation": 1.8281331062316895
+      },
+      {
+        "sample_id": 20,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00020.jpg",
+        "activation": 1.8243930339813232
+      }
+    ]
+  },
+  {
+    "feature_index": 44,
+    "category": "retained_semantic",
+    "dominant_generator": "shared_semantic",
+    "specificity_ratio": 1.954,
+    "attribution": 0.019660333171486855,
+    "auroc": 0.47916666666666674,
+    "drift": 0.006237924098968506,
+    "pre_ft_real_freq": 0.3802083432674408,
+    "fire_rate": 0.5416666666666666,
+    "mean_real": 1.0573906898498535,
+    "mean_fake": 1.1458806991577148,
+    "top_concepts": [
+      {
+        "word": "water",
+        "pmi": 0.885,
+        "count": 4
+      },
+      {
+        "word": "overlooking",
+        "pmi": 0.885,
+        "count": 4
+      },
+      {
+        "word": "coastal",
+        "pmi": 0.885,
+        "count": 4
+      },
+      {
+        "word": "cliff",
+        "pmi": 0.885,
+        "count": 4
+      },
+      {
+        "word": "calm",
+        "pmi": 0.885,
+        "count": 4
+      }
+    ],
+    "patch_signal_zscore": {
+      "high_freq_fft": -0.195,
+      "laplacian_sharpness": -0.103,
+      "rgb_channel_corr": 0.269,
+      "edge_density": -0.143
+    },
+    "generator_means": {
+      "real_coco": 1.0574,
+      "sd_2_1": 1.0079,
+      "sdxl": 2.1429,
+      "sd_3": 1.0525,
+      "dalle_3": 1.0966,
+      "midjourney_v6": 0.0
+    },
+    "neuron_lineage": [
+      {
+        "neuron_index": 86,
+        "decoder_weight": -0.3214118182659149,
+        "encoder_weight": -0.04091193899512291,
+        "abs_decoder": 0.3214118182659149
+      },
+      {
+        "neuron_index": 64,
+        "decoder_weight": -0.2411739081144333,
+        "encoder_weight": -0.05159558355808258,
+        "abs_decoder": 0.2411739081144333
+      },
+      {
+        "neuron_index": 27,
+        "decoder_weight": -0.20229583978652954,
+        "encoder_weight": -0.022034436464309692,
+        "abs_decoder": 0.20229583978652954
+      },
+      {
+        "neuron_index": 36,
+        "decoder_weight": -0.18703532218933105,
+        "encoder_weight": 0.021480033174157143,
+        "abs_decoder": 0.18703532218933105
+      },
+      {
+        "neuron_index": 114,
+        "decoder_weight": 0.1730484664440155,
+        "encoder_weight": 0.054931238293647766,
+        "abs_decoder": 0.1730484664440155
+      }
+    ],
+    "top_examples": [
+      {
+        "sample_id": 20,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00020.jpg",
+        "activation": 2.5987813472747803
+      },
+      {
+        "sample_id": 10,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a coastal cliff overlooking calm blue water",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00010.jpg",
+        "activation": 2.5668773651123047
+      },
+      {
+        "sample_id": 12,
+        "patch_row": 0,
+        "patch_col": 0,
+        "label_a": "fake",
+        "generator": "sdxl",
+        "caption": "a serene landscape photo with soft sunlight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00012.jpg",
+        "activation": 2.5509376525878906
+      },
+      {
+        "sample_id": 23,
+        "patch_row": 2,
+        "patch_col": 3,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00023.jpg",
+        "activation": 2.521010637283325
+      },
+      {
+        "sample_id": 23,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a quiet forest path during autumn",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00023.jpg",
+        "activation": 2.4889633655548096
+      },
+      {
+        "sample_id": 20,
+        "patch_row": 2,
+        "patch_col": 2,
+        "label_a": "real",
+        "generator": "real_coco",
+        "caption": "a close-up portrait in natural daylight",
+        "thumbnail_path": "cache\\eval_thumbnails\\defactify_smoke_42\\eval_00020.jpg",
+        "activation": 2.4826955795288086
+      }
+    ]
+  }
+]

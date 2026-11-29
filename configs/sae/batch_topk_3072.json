@@ -1,0 +1,13 @@
+{
+  "sae": {
+    "latent_dim": 3072,
+    "top_k": 32,
+    "disable_top_k": false,
+    "epochs": 8,
+    "lr": 0.001,
+    "sparsity_weight": 0.0,
+    "aux_alpha": 0.03125,
+    "dead_steps_threshold": 150,
+    "batch_size": 512
+  }
+}

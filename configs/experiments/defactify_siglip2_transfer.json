@@ -1,0 +1,17 @@
+{
+  "name": "defactify_siglip2_transfer",
+  "include": [
+    "../base.json",
+    "../datasets/defactify_hf.json",
+    "../models/siglip2_base.json",
+    "../sae/batch_topk_3072.json"
+  ],
+  "transfer": {
+    "mode": "transfer",
+    "seed_epochs": 6,
+    "seed_lr": 0.001,
+    "ft_epochs": 6,
+    "ft_lr": 0.0002,
+    "pretrained_checkpoint": null
+  }
+}

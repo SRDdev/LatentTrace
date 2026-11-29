@@ -1,0 +1,22 @@
+{
+  "counts": {
+    "repurposed_forensic": 42,
+    "dead": 128,
+    "retained_semantic": 73,
+    "generator_signature": 13
+  },
+  "active_features": 128,
+  "total_features": 256,
+  "top_forensic_features": [
+    38,
+    138,
+    10,
+    246,
+    216,
+    196,
+    84,
+    156,
+    76,
+    223
+  ]
+}

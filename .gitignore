@@ -18,3 +18,7 @@ env/
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+# Heavy activation shards, model caches, and raw checkpoints
+cache/
+outputs/**/*.pt

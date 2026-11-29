@@ -1,0 +1,11 @@
+{
+  "dataset": {
+    "source": "synthetic_forensic",
+    "name": "synthetic_forensic",
+    "max_train_samples": 36,
+    "max_eval_samples": 24,
+    "synthetic_image_size": 64,
+    "patch_size": 16,
+    "allow_hf_download": false
+  }
+}

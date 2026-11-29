@@ -1,0 +1,215 @@
+{
+  "config_name": "defactify_smoke",
+  "config_path": "C:\\Users\\ASUS\\Desktop\\Shreyas\\LatentTrace\\configs\\experiments\\defactify_smoke.json",
+  "seed": 42,
+  "device": "cuda",
+  "git_revision": "9a61226",
+  "dataset_source": "synthetic_forensic",
+  "model_source": "local_tiny_siglip (patches@layer2)",
+  "transfer_mode": "transfer",
+  "run_dir": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke",
+  "harvest": {
+    "train_samples": 36,
+    "eval_samples": 24,
+    "train_tokens": 576,
+    "eval_tokens": 384,
+    "hidden_dim": 128,
+    "grid_hw": [
+      4,
+      4
+    ]
+  },
+  "sae": {
+    "latent_dim": 256,
+    "top_k": 16,
+    "train": {
+      "mse": 0.3261253535747528,
+      "r2": 0.7011770654814098,
+      "l0": 16.10416603088379,
+      "dead_count": 123,
+      "dead_fraction": 0.48046875
+    },
+    "eval": {
+      "mse": 0.37648168206214905,
+      "r2": 0.6602069757890344,
+      "l0": 17.19270896911621,
+      "dead_count": 128,
+      "dead_fraction": 0.5
+    },
+    "mean_drift": 0.005800832062959671
+  },
+  "binary_probe": {
+    "train_accuracy": 0.9166666865348816,
+    "eval_accuracy": 0.4583333432674408,
+    "weight_norm": 2.2317609786987305,
+    "bias_norm": 0.06951187551021576,
+    "eval_auroc": 0.5,
+    "eval_ap": 0.4943128794673417,
+    "eval_f1": 0.43478260869565216
+  },
+  "attribution_probe": {
+    "train_accuracy": 0.8888888955116272,
+    "eval_accuracy": 0.375,
+    "weight_norm": 4.294407367706299,
+    "bias_norm": 0.1965419352054596,
+    "eval_macro_f1": 0.13227513227513227,
+    "per_class": {
+      "real_coco": {
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f1": 0.5714285714285714,
+        "support": 12
+      },
+      "sd_2_1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3
+      },
+      "sdxl": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3
+      },
+      "sd_3": {
+        "precision": 0.14285714285714285,
+        "recall": 0.5,
+        "f1": 0.2222222222222222,
+        "support": 2
+      },
+      "dalle_3": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2
+      },
+      "midjourney_v6": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2
+      }
+    },
+    "confusion_matrix": [
+      [
+        8,
+        0,
+        0,
+        4,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "raw_vs_sae": {
+    "raw_neurons": {
+      "eval_accuracy": 0.4583333432674408,
+      "eval_auroc": 0.5069444444444444,
+      "probe_weight_gini": 0.46373378299530676,
+      "max_single_unit_auroc": 0.7152777777777778
+    },
+    "sae_latents": {
+      "eval_accuracy": 0.4583333432674408,
+      "eval_auroc": 0.47916666666666663,
+      "probe_weight_gini": 0.5494746380286428,
+      "max_single_unit_auroc": 0.7291666666666666
+    },
+    "sparsity_gain_gini": 0.08574085503333606,
+    "single_unit_auroc_gain": 0.01388888888888884
+  },
+  "taxonomy_counts": {
+    "repurposed_forensic": 42,
+    "dead": 128,
+    "retained_semantic": 73,
+    "generator_signature": 13
+  },
+  "superposition_summary": {
+    "mean_pr": 15.442293167114258,
+    "mixed_polysemantic_neurons": 125
+  },
+  "ablation_summary": [
+    {
+      "k_ablated": 1,
+      "targeted_fake_to_real_flip_rate": 0.0,
+      "targeted_auroc": 0.5208333333333334,
+      "targeted_auroc_drop": -0.02083333333333337,
+      "targeted_accuracy": 0.4583333333333333,
+      "mean_logit_shift": 0.04186473414301872,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.49861111111111106
+    },
+    {
+      "k_ablated": 3,
+      "targeted_fake_to_real_flip_rate": 0.0,
+      "targeted_auroc": 0.5069444444444444,
+      "targeted_auroc_drop": -0.00694444444444442,
+      "targeted_accuracy": 0.5416666666666666,
+      "mean_logit_shift": 0.122158944606781,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.4875
+    },
+    {
+      "k_ablated": 5,
+      "targeted_fake_to_real_flip_rate": 0.0,
+      "targeted_auroc": 0.5486111111111112,
+      "targeted_auroc_drop": -0.04861111111111116,
+      "targeted_accuracy": 0.5416666666666666,
+      "mean_logit_shift": 0.20542950928211212,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.4736111111111111
+    }
+  ],
+  "figures": {
+    "plots": {
+      "superposition_overview": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke\\figures\\superposition_overview.png",
+      "causal_ablation_curve": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke\\figures\\causal_ablation_curve.png",
+      "taxonomy_scatter": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke\\figures\\taxonomy_scatter.png",
+      "generator_confusion": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke\\figures\\generator_confusion.png"
+    },
+    "num_feature_cards": 4
+  }
+}

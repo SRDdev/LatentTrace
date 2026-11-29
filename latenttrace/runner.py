@@ -1,22 +1,47 @@
 from __future__ import annotations
 
+import os
+
+os.environ.setdefault("USE_TF", "0")
+
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
+import numpy as np
 import torch
-from torch.utils.data import DataLoader
-from transformers import AutoTokenizer
 
-from .analysis import ablate_probe_features, pool_latents_by_sample, top_feature_report, train_linear_probe
+from .analysis import (
+    build_forensic_taxonomy_and_dossiers,
+    pool_patch_latents,
+    run_causal_intervention,
+    train_forensic_probe,
+)
+from .bundle import export_analysis_bundle
 from .config import DEFAULT_REGISTRY_PATH, load_config_file, load_named_config, validate_config
-from .data import TextClassificationDataset, collate_text_batch, load_text_samples
-from .models import load_model_and_tokenizer
-from .sae import encode_flat_activations, fit_sae
+from .data import BINARY_LABEL_NAMES, DEFACTIFY_GENERATOR_NAMES, load_vision_samples, save_eval_thumbnails
+from .harvest import harvest_or_load_split
+from .models import load_vision_backbone
+from .sae import (
+    compute_dictionary_drift,
+    compute_sae_metrics,
+    encode_flat_activations,
+    finetune_sae,
+    fit_batch_topk_sae,
+    load_pretrained_sae,
+    save_sae_checkpoint,
+    standardize,
+)
+from .superposition import (
+    compare_raw_vs_sae,
+    compute_dictionary_geometry,
+    compute_feature_circuits,
+    compute_neuron_superposition,
+)
 from .utils import apply_dotted_overrides, deep_merge, ensure_dir, git_revision, load_json, save_json, set_seed, timestamp
+from .viz import render_diagnostic_plots, render_feature_cards
 
 
 def infer_device(preferred: str) -> torch.device:
@@ -30,115 +55,6 @@ def resolve_relative(base_path: Path, candidate: str) -> Path:
     return path if path.is_absolute() else (base_path.parent / path).resolve()
 
 
-def get_dataloader(samples, tokenizer, max_length: int, batch_size: int, shuffle: bool) -> DataLoader:
-    dataset = TextClassificationDataset(samples, tokenizer, max_length=max_length)
-    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, collate_fn=collate_text_batch)
-
-
-def evaluate_classifier(model, dataloader: DataLoader, device: torch.device) -> Dict[str, float]:
-    model.eval()
-    total = 0
-    correct = 0
-    loss_sum = 0.0
-    with torch.no_grad():
-        for batch in dataloader:
-            input_ids = batch["input_ids"].to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            labels = batch["labels"].to(device)
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
-            loss = outputs.loss
-            preds = outputs.logits.argmax(dim=-1)
-            total += labels.size(0)
-            correct += (preds == labels).sum().item()
-            loss_sum += loss.item() * labels.size(0)
-    return {"loss": loss_sum / max(total, 1), "accuracy": correct / max(total, 1), "samples": total}
-
-
-def train_classifier(model, train_loader: DataLoader, eval_loader: DataLoader, device: torch.device, epochs: int, lr: float, weight_decay: float, max_grad_norm: float) -> Dict[str, Any]:
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
-    history = []
-    for epoch in range(epochs):
-        model.train()
-        total = 0
-        total_loss = 0.0
-        for batch in train_loader:
-            input_ids = batch["input_ids"].to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            labels = batch["labels"].to(device)
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
-            loss = outputs.loss
-            optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-            optimizer.step()
-            bs = labels.size(0)
-            total += bs
-            total_loss += loss.item() * bs
-        train_metrics = evaluate_classifier(model, train_loader, device)
-        eval_metrics = evaluate_classifier(model, eval_loader, device)
-        record = {
-            "epoch": epoch + 1,
-            "train_loss": total_loss / max(total, 1),
-            "train_accuracy": train_metrics["accuracy"],
-            "eval_loss": eval_metrics["loss"],
-            "eval_accuracy": eval_metrics["accuracy"],
-        }
-        history.append(record)
-        print(
-            f"[classifier] epoch {epoch + 1}/{epochs} "
-            f"train_loss={record['train_loss']:.4f} train_acc={record['train_accuracy']:.3f} "
-            f"eval_acc={record['eval_accuracy']:.3f}"
-        )
-    return {"history": history, "final_eval": evaluate_classifier(model, eval_loader, device)}
-
-
-@torch.no_grad()
-def harvest_flat_activations(model, tokenizer, dataloader: DataLoader, device: torch.device, layer_index: int) -> Dict[str, Any]:
-    model.eval()
-    flat_acts = []
-    sample_ids = []
-    token_texts: List[str] = []
-    texts: List[str] = []
-    labels = []
-    selected_layer = None
-    global_token_index = 0
-    for batch in dataloader:
-        input_ids = batch["input_ids"].to(device)
-        attention_mask = batch["attention_mask"].to(device)
-        outputs = model(input_ids=input_ids, attention_mask=attention_mask, output_hidden_states=True)
-        hidden_states = outputs.hidden_states
-        if hidden_states is None:
-            raise RuntimeError("Model did not return hidden states")
-        if selected_layer is None:
-            selected_layer = layer_index if layer_index >= 0 else len(hidden_states) + layer_index
-        layer_hidden = hidden_states[selected_layer].detach().cpu()
-        masks = attention_mask.cpu().bool()
-        batch_size = input_ids.size(0)
-        for i in range(batch_size):
-            valid = masks[i]
-            token_vecs = layer_hidden[i, valid]
-            ids = input_ids[i, valid].cpu().tolist()
-            tokens = tokenizer.convert_ids_to_tokens(ids) if hasattr(tokenizer, "convert_ids_to_tokens") else [str(t) for t in ids]
-            flat_acts.append(token_vecs)
-            sample_ids.extend([len(texts)] * token_vecs.size(0))
-            token_texts.extend(tokens)
-            texts.append(batch["text"][i])
-            labels.append(int(batch["labels"][i].item()))
-            global_token_index += token_vecs.size(0)
-    if flat_acts:
-        flat_acts_tensor = torch.cat(flat_acts, dim=0)
-    else:
-        flat_acts_tensor = torch.empty(0, 0)
-    return {
-        "flat_activations": flat_acts_tensor,
-        "sample_ids": torch.tensor(sample_ids, dtype=torch.long),
-        "token_texts": token_texts,
-        "texts": texts,
-        "labels": torch.tensor(labels, dtype=torch.long),
-        "layer_index": selected_layer,
-    }
-
-
 def build_run_directory(config: Dict[str, Any], root: Path) -> Path:
     run_name = config["name"]
     run_id = f"{timestamp()}_{run_name}"
@@ -149,216 +65,341 @@ def run_experiment(config: Dict[str, Any], config_path: Path | None = None, comm
     validate_config(config)
     seed = int(config.get("seed", 42))
     set_seed(seed)
-    device = infer_device(str(config["runtime"]["device"]))
+    device = infer_device(str(config.get("runtime", {}).get("device", "auto")))
 
     output_root = Path(config["output"]["root"])
+    cache_root = Path(config["output"].get("cache_dir", "cache"))
     run_dir = build_run_directory(config, output_root)
-    ensure_dir(run_dir)
     save_json(config, run_dir / "resolved_config.json")
 
-    dataset_cfg = config["dataset"]
-    train_samples, eval_samples, label_names, dataset_source = load_text_samples(dataset_cfg, seed=seed)
-    num_labels = len(label_names)
+    print(f"[setup] device={device} run_dir={run_dir}")
+    train_samples, eval_samples, dataset_source = load_vision_samples(config["dataset"], seed=seed)
+    thumb_dir = cache_root / "eval_thumbnails" / f"{config['name']}_{seed}"
+    save_eval_thumbnails(eval_samples, thumb_dir, size=int(config["model"].get("image_size", 224)))
 
-    tokenizer, model, model_source = load_model_and_tokenizer(
-        config["model"],
-        num_labels=num_labels,
-        train_samples=train_samples,
-        max_length=int(config["training"]["max_length"]),
+    backbone = load_vision_backbone(config["model"], device=device)
+    print(f"[setup] backbone={backbone.model_source} hidden_dim={backbone.hidden_dim} dataset={dataset_source}")
+
+    harvest_cfg = config.get("harvest", {})
+    layer_index = int(config["model"]["hidden_layer_index"])
+    extract_mode = str(config["model"]["extract_mode"])
+    h_batch = int(harvest_cfg.get("batch_size", 32))
+
+    train_split = harvest_or_load_split(
+        split_name="train",
+        samples=train_samples,
+        backbone=backbone,
+        dataset_source=dataset_source,
+        layer_index=layer_index,
+        extract_mode=extract_mode,
+        batch_size=h_batch,
+        seed=seed,
         device=device,
+        cache_root=cache_root / "activations",
+        use_cache=bool(harvest_cfg.get("use_cache", True)),
+        save_shards=bool(harvest_cfg.get("save_shards", True)),
+    )
+    eval_split = harvest_or_load_split(
+        split_name="eval",
+        samples=eval_samples,
+        backbone=backbone,
+        dataset_source=dataset_source,
+        layer_index=layer_index,
+        extract_mode=extract_mode,
+        batch_size=h_batch,
+        seed=seed,
+        device=device,
+        cache_root=cache_root / "activations",
+        use_cache=bool(harvest_cfg.get("use_cache", True)),
+        save_shards=bool(harvest_cfg.get("save_shards", True)),
     )
 
-    train_loader = get_dataloader(train_samples, tokenizer, int(config["training"]["max_length"]), int(config["training"]["batch_size"]), True)
-    eval_loader = get_dataloader(eval_samples, tokenizer, int(config["training"]["max_length"]), int(config["training"]["batch_size"]), False)
+    # Free backbone VRAM before SAE training
+    del backbone
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
 
-    stages = config.get("stages", ["classifier", "harvest", "sae", "probe", "analysis"])
-    summary: Dict[str, Any] = {
+    sae_cfg = config["sae"]
+    transfer_cfg = config["transfer"]
+    mode = str(transfer_cfg["mode"])
+    latent_dim = int(sae_cfg["latent_dim"])
+    top_k = None if sae_cfg.get("disable_top_k", False) else int(sae_cfg["top_k"])
+    sae_batch = int(sae_cfg["batch_size"])
+    aux_alpha = float(sae_cfg.get("aux_alpha", 0.03125))
+    dead_thresh = int(sae_cfg.get("dead_steps_threshold", 200))
+
+    w_dec_before: Optional[torch.Tensor] = None
+    pre_ft_real_freq: Optional[torch.Tensor] = None
+
+    if mode == "scratch":
+        print("[run] training BatchTopKSAE from scratch on full forensic stream")
+        sae_model, sae_stats, _ = fit_batch_topk_sae(
+            train_acts=train_split.activations,
+            latent_dim=latent_dim,
+            batch_size=sae_batch,
+            epochs=int(sae_cfg["epochs"]),
+            lr=float(sae_cfg["lr"]),
+            sparsity_weight=float(sae_cfg.get("sparsity_weight", 0.0)),
+            top_k=top_k,
+            device=device,
+            aux_alpha=aux_alpha,
+            dead_steps_threshold=dead_thresh,
+            tag="sae_scratch",
+        )
+        mean, std = sae_stats.mean, sae_stats.std
+    else:
+        pretrained_ckpt = transfer_cfg.get("pretrained_checkpoint")
+        if pretrained_ckpt:
+            print(f"[run] loading pretrained SAE checkpoint: {pretrained_ckpt}")
+            sae_model, mean, std = load_pretrained_sae(
+                pretrained_ckpt,
+                input_dim=train_split.hidden_dim,
+                latent_dim=latent_dim,
+                top_k=top_k,
+                device=device,
+            )
+            if mean is None or std is None:
+                _, mean, std = standardize(train_split.activations)
+        else:
+            real_acts = train_split.filter_by_label_a(0)
+            seed_acts = real_acts if real_acts.numel() > 0 else train_split.activations.float()
+            print(f"[run] seeding semantic BatchTopKSAE on {seed_acts.size(0)} COCO-Real patches")
+            sae_model, seed_stats, _ = fit_batch_topk_sae(
+                train_acts=seed_acts,
+                latent_dim=latent_dim,
+                batch_size=sae_batch,
+                epochs=int(transfer_cfg.get("seed_epochs", sae_cfg["epochs"])),
+                lr=float(transfer_cfg.get("seed_lr", sae_cfg["lr"])),
+                sparsity_weight=float(sae_cfg.get("sparsity_weight", 0.0)),
+                top_k=top_k,
+                device=device,
+                aux_alpha=aux_alpha,
+                dead_steps_threshold=dead_thresh,
+                tag="sae_seed",
+            )
+            mean, std = seed_stats.mean, seed_stats.std
+
+        w_dec_before = sae_model.decoder.weight.detach().cpu().clone()
+        real_eval_acts = eval_split.filter_by_label_a(0)
+        if real_eval_acts.numel() > 0:
+            _, pre_real_lat = encode_flat_activations(sae_model, real_eval_acts, mean, std, device=device)
+            pre_ft_real_freq = (pre_real_lat > 0).float().mean(dim=0)
+
+        if mode == "transfer":
+            print("[run] forensic fine-tuning BatchTopKSAE (Sparse Transfer Learning)")
+            sae_model, sae_stats, _ = finetune_sae(
+                model=sae_model,
+                train_acts=train_split.activations,
+                mean=mean,
+                std=std,
+                batch_size=sae_batch,
+                epochs=int(transfer_cfg.get("ft_epochs", sae_cfg["epochs"])),
+                lr=float(transfer_cfg.get("ft_lr", float(sae_cfg["lr"]) * 0.2)),
+                sparsity_weight=float(sae_cfg.get("sparsity_weight", 0.0)),
+                device=device,
+                aux_alpha=aux_alpha,
+                tag="sae_ft",
+            )
+        else:
+            sae_stats = seed_stats if not pretrained_ckpt else None
+
+    if config["output"].get("save_checkpoints", True):
+        ckpt_dir = cache_root / "checkpoints" / run_dir.name
+        save_sae_checkpoint(sae_model, mean, std, ckpt_dir / "sae_final.pt", extra={"mode": mode})
+
+    train_recon, train_latents = encode_flat_activations(sae_model, train_split.activations, mean, std, device=device)
+    eval_recon, eval_latents = encode_flat_activations(sae_model, eval_split.activations, mean, std, device=device)
+    train_norm, _, _ = standardize(train_split.activations, mean=mean, std=std)
+    eval_norm, _, _ = standardize(eval_split.activations, mean=mean, std=std)
+    train_sae_metrics = compute_sae_metrics(train_recon, train_norm, train_latents)
+    eval_sae_metrics = compute_sae_metrics(eval_recon, eval_norm, eval_latents)
+
+    w_dec_after = sae_model.decoder.weight.detach().cpu().clone()
+    w_enc_after = sae_model.encoder.weight.detach().cpu().clone()
+    drift = compute_dictionary_drift(w_dec_before, w_dec_after) if w_dec_before is not None else None
+
+    # Pool latents and raw activations by sample for forensic probes
+    probe_cfg = config["probes"]
+    pool_strategy = str(probe_cfg.get("pool_strategy", "topk_mean"))
+    top_k_patches = int(probe_cfg.get("top_k_patches", 4))
+
+    pooled_train_sae = pool_patch_latents(train_latents, train_split.sample_ids, train_split.num_samples, strategy=pool_strategy, top_k_patches=top_k_patches)
+    pooled_eval_sae = pool_patch_latents(eval_latents, eval_split.sample_ids, eval_split.num_samples, strategy=pool_strategy, top_k_patches=top_k_patches)
+    pooled_train_raw = pool_patch_latents(train_split.activations, train_split.sample_ids, train_split.num_samples, strategy="mean")
+    pooled_eval_raw = pool_patch_latents(eval_split.activations, eval_split.sample_ids, eval_split.num_samples, strategy="mean")
+
+    print("[run] training Label_A (Binary) and Label_B (6-Generator) forensic probes")
+    probe_bin, bin_metrics = train_forensic_probe(
+        pooled_train_sae, train_split.label_a, pooled_eval_sae, eval_split.label_a,
+        num_labels=2, class_names=BINARY_LABEL_NAMES, device=device,
+        epochs=int(probe_cfg["epochs"]), lr=float(probe_cfg["lr"]), weight_decay=float(probe_cfg.get("weight_decay", 1e-4)),
+    )
+    probe_attr, attr_metrics = train_forensic_probe(
+        pooled_train_sae, train_split.label_b, pooled_eval_sae, eval_split.label_b,
+        num_labels=len(DEFACTIFY_GENERATOR_NAMES), class_names=DEFACTIFY_GENERATOR_NAMES, device=device,
+        epochs=int(probe_cfg["epochs"]), lr=float(probe_cfg["lr"]), weight_decay=float(probe_cfg.get("weight_decay", 1e-4)),
+    )
+    raw_vs_sae = compare_raw_vs_sae(
+        pooled_train_raw, pooled_eval_raw, pooled_train_sae, pooled_eval_sae,
+        train_split.label_a, eval_split.label_a, device=device,
+        epochs=int(probe_cfg["epochs"]), lr=float(probe_cfg["lr"]),
+    )
+
+    # Taxonomy, Feature Dossiers, Superposition Decomposition, Circuits, Causal Ablation
+    an_cfg = config["analysis"]
+    print("[run] building forensic taxonomy & feature dossiers")
+    taxonomy, dossiers, tax_summary = build_forensic_taxonomy_and_dossiers(
+        flat_latents=eval_latents,
+        pooled_latents=pooled_eval_sae,
+        sample_ids=eval_split.sample_ids,
+        patch_coords=eval_split.patch_coords,
+        patch_stats=eval_split.patch_stats,
+        label_a=eval_split.label_a,
+        label_b=eval_split.label_b,
+        captions=eval_split.captions,
+        thumbnail_paths=eval_split.thumbnail_paths,
+        probe_bin=probe_bin,
+        w_dec=w_dec_after,
+        w_enc=w_enc_after,
+        drift=drift,
+        pre_ft_real_freq=pre_ft_real_freq,
+        top_dossiers=int(an_cfg.get("top_dossiers", 60)),
+        top_examples=int(an_cfg.get("top_examples", 8)),
+    )
+    save_json(tax_summary, run_dir / "taxonomy_report.json")
+    save_json(dossiers, run_dir / "feature_dossiers.json")
+
+    print("[run] analyzing neuron superposition & feature circuits")
+    sup_report = compute_neuron_superposition(
+        w_dec=w_dec_after,
+        w_enc=w_enc_after,
+        latents=eval_latents,
+        feature_taxonomy=taxonomy,
+        top_neurons=int(an_cfg.get("top_neurons", 30)),
+    )
+    sup_report["dictionary_geometry"] = compute_dictionary_geometry(w_dec_after, w_dec_before)
+    save_json(sup_report, run_dir / "superposition_report.json")
+
+    circuits = compute_feature_circuits(eval_latents, eval_split.sample_ids, eval_split.label_b, DEFACTIFY_GENERATOR_NAMES)
+    save_json(circuits, run_dir / "circuits.json")
+
+    ranked_forensic = [
+        d["feature_index"]
+        for d in sorted(dossiers, key=lambda r: abs(r["attribution"]), reverse=True)
+        if d["category"] in {"repurposed_forensic", "generator_signature"}
+    ]
+    if not ranked_forensic:
+        ranked_forensic = [d["feature_index"] for d in dossiers]
+
+    ablation_report = None
+    if bool(an_cfg.get("run_ablation", True)):
+        print("[run] running causal ablation & steering interventions")
+        ablation_report = run_causal_intervention(
+            probe=probe_bin,
+            pooled_eval=pooled_eval_sae,
+            eval_label_a=eval_split.label_a,
+            ranked_forensic_features=ranked_forensic,
+            device=device,
+            k_list=an_cfg.get("ablation_k_list", [1, 3, 5, 10, 25]),
+            seed=seed,
+        )
+        save_json(ablation_report, run_dir / "ablation_report.json")
+
+    # Compact numeric summary arrays for fast local inspection
+    np.savez_compressed(
+        run_dir / "sae_compact_stats.npz",
+        probe_bin_weight=probe_bin.weight.detach().cpu().numpy(),
+        probe_attr_weight=probe_attr.weight.detach().cpu().numpy(),
+        drift=drift.cpu().numpy() if drift is not None else np.zeros(latent_dim, dtype=np.float32),
+    )
+
+    figures_dir = run_dir / "figures"
+    plot_paths = render_diagnostic_plots(sup_report, ablation_report, taxonomy, attr_metrics, DEFACTIFY_GENERATOR_NAMES, figures_dir)
+    card_paths = render_feature_cards(
+        dossiers, eval_latents, eval_split.sample_ids, eval_split.patch_coords, eval_split.grid_hw, figures_dir,
+        max_cards=int(an_cfg.get("max_feature_cards", 12)),
+    )
+
+    summary = {
         "config_name": config["name"],
         "config_path": str(config_path) if config_path else None,
         "seed": seed,
         "device": str(device),
         "git_revision": git_revision(),
         "dataset_source": dataset_source,
-        "model_source": model_source,
+        "model_source": f"{config['model']['model_name']} ({extract_mode}@layer{layer_index})",
+        "transfer_mode": mode,
         "run_dir": str(run_dir),
-        "dataset": {
-            "name": dataset_cfg["name"],
-            "config": dataset_cfg.get("config"),
-            "train_samples": len(train_samples),
-            "eval_samples": len(eval_samples),
-            "labels": label_names,
+        "harvest": {
+            "train_samples": train_split.num_samples,
+            "eval_samples": eval_split.num_samples,
+            "train_tokens": train_split.num_tokens,
+            "eval_tokens": eval_split.num_tokens,
+            "hidden_dim": train_split.hidden_dim,
+            "grid_hw": list(train_split.grid_hw),
         },
+        "sae": {
+            "latent_dim": latent_dim,
+            "top_k": top_k,
+            "train": train_sae_metrics,
+            "eval": eval_sae_metrics,
+            "mean_drift": float(drift.mean().item()) if drift is not None else 0.0,
+        },
+        "binary_probe": bin_metrics,
+        "attribution_probe": attr_metrics,
+        "raw_vs_sae": raw_vs_sae,
+        "taxonomy_counts": tax_summary["counts"],
+        "superposition_summary": {
+            "mean_pr": sup_report["mean_participation_ratio"],
+            "mixed_polysemantic_neurons": sup_report["mixed_polysemantic_neurons"],
+        },
+        "ablation_summary": ablation_report["ablation_sweep"][:3] if ablation_report else [],
+        "figures": {"plots": plot_paths, "num_feature_cards": len(card_paths)},
     }
-
-    classifier_stats = None
-    if "classifier" in stages:
-        print("[run] training classifier")
-        classifier_stats = train_classifier(
-            model,
-            train_loader,
-            eval_loader,
-            device=device,
-            epochs=int(config["training"]["classifier_epochs"]),
-            lr=float(config["training"]["classifier_lr"]),
-            weight_decay=float(config["training"].get("classifier_weight_decay", 0.01)),
-            max_grad_norm=float(config["training"].get("max_grad_norm", 1.0)),
-        )
-        summary["classifier"] = classifier_stats
-
-    train_harvest = eval_harvest = None
-    if "harvest" in stages or "sae" in stages or "probe" in stages or "analysis" in stages:
-        print("[run] harvesting hidden states")
-        train_harvest = harvest_flat_activations(model, tokenizer, train_loader, device=device, layer_index=int(config["model"]["hidden_layer_index"]))
-        eval_harvest = harvest_flat_activations(model, tokenizer, eval_loader, device=device, layer_index=int(config["model"]["hidden_layer_index"]))
-        summary["harvest"] = {
-            "layer_index": train_harvest["layer_index"],
-            "hidden_dim": int(train_harvest["flat_activations"].size(-1)) if train_harvest["flat_activations"].numel() else 0,
-            "train_tokens": int(train_harvest["flat_activations"].size(0)),
-            "eval_tokens": int(eval_harvest["flat_activations"].size(0)),
-        }
-        if config["output"].get("save_activations", True):
-            save_json(
-                {
-                    "layer_index": summary["harvest"]["layer_index"],
-                    "hidden_dim": summary["harvest"]["hidden_dim"],
-                    "train_tokens": summary["harvest"]["train_tokens"],
-                    "eval_tokens": summary["harvest"]["eval_tokens"],
-                },
-                run_dir / "activation_cache_meta.json",
-            )
-            torch.save(train_harvest["flat_activations"], run_dir / "train_flat_activations.pt")
-            torch.save(eval_harvest["flat_activations"], run_dir / "eval_flat_activations.pt")
-
-    sae_model = sae_stats = train_recon = eval_recon = None
-    if "sae" in stages:
-        print("[run] fitting SAE")
-        sae_model, sae_stats, _ = fit_sae(
-            train_harvest["flat_activations"],
-            latent_dim=int(config["sae"]["latent_dim"]),
-            batch_size=int(config["sae"].get("batch_size", config["training"]["batch_size"])),
-            epochs=int(config["sae"]["epochs"]),
-            lr=float(config["sae"]["lr"]),
-            sparsity_weight=float(config["sae"]["sparsity_weight"]),
-            top_k=None if config["sae"].get("disable_top_k", False) else int(config["sae"]["top_k"]),
-            device=device,
-        )
-        train_recon, train_latents = encode_flat_activations(sae_model, train_harvest["flat_activations"], sae_stats.mean, sae_stats.std, device=device)
-        eval_recon, eval_latents = encode_flat_activations(sae_model, eval_harvest["flat_activations"], sae_stats.mean, sae_stats.std, device=device)
-        summary["sae"] = {
-            "latent_dim": int(config["sae"]["latent_dim"]),
-            "history": sae_stats.history,
-            "train_recon_mse": float(torch.nn.functional.mse_loss(train_recon, (train_harvest["flat_activations"] - sae_stats.mean) / sae_stats.std).item()),
-            "eval_recon_mse": float(torch.nn.functional.mse_loss(eval_recon, (eval_harvest["flat_activations"] - sae_stats.mean) / sae_stats.std).item()),
-            "avg_active_features": float((train_latents > 0).float().sum(dim=1).mean().item()),
-        }
-        if config["output"].get("save_checkpoints", True):
-            torch.save(
-                {
-                    "state_dict": sae_model.state_dict(),
-                    "mean": sae_stats.mean,
-                    "std": sae_stats.std,
-                    "config": config["sae"],
-                },
-                run_dir / "sae_checkpoint.pt",
-            )
-
-    probe = probe_stats = None
-    pooled_train_latents = pooled_eval_latents = None
-    if "probe" in stages and sae_model is not None:
-        print("[run] training linear probe on SAE latents")
-        pooled_train_latents = pool_latents_by_sample(train_latents, train_harvest["sample_ids"], len(train_harvest["texts"]), strategy=str(config["analysis"].get("pool_strategy", "mean")))
-        pooled_eval_latents = pool_latents_by_sample(eval_latents, eval_harvest["sample_ids"], len(eval_harvest["texts"]), strategy=str(config["analysis"].get("pool_strategy", "mean")))
-        probe, probe_stats = train_linear_probe(
-            pooled_train_latents,
-            train_harvest["labels"],
-            pooled_eval_latents,
-            eval_harvest["labels"],
-            num_labels=num_labels,
-            device=device,
-            epochs=int(config["training"]["probe_epochs"]),
-            lr=float(config["training"]["probe_lr"]),
-            weight_decay=float(config["training"].get("probe_weight_decay", 0.0)),
-        )
-        summary["probe"] = probe_stats
-
-    feature_report = None
-    ablation_report = None
-    if "analysis" in stages and sae_model is not None:
-        print("[run] building feature report")
-        feature_report = top_feature_report(
-            train_latents,
-            train_harvest["sample_ids"],
-            train_harvest["token_texts"],
-            train_harvest["texts"],
-            train_harvest["labels"],
-            label_names,
-            top_features=int(config["analysis"]["top_features"]),
-            top_examples=int(config["analysis"]["top_examples"]),
-        )
-        save_json(feature_report, run_dir / "feature_report.json")
-        with (run_dir / "feature_report.jsonl").open("w", encoding="utf-8") as f:
-            for row in feature_report:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-        if bool(config["analysis"]["run_ablation"]) and probe is not None:
-            top_feature_indices = [row["feature_index"] for row in feature_report[: min(3, len(feature_report))]]
-            ablation_report = ablate_probe_features(
-                probe,
-                pooled_eval_latents,
-                eval_harvest["labels"],
-                top_feature_indices,
-                device=device,
-            )
-            save_json(ablation_report, run_dir / "ablation_report.json")
-        summary["analysis"] = {
-            "top_features": feature_report,
-            "ablation": ablation_report,
-        }
-
     save_json(summary, run_dir / "summary.json")
-    manifest = {
-        "run_dir": str(run_dir),
-        "config_name": config["name"],
-        "config_path": str(config_path) if config_path else None,
-        "resolved_config_path": str(run_dir / "resolved_config.json"),
-        "git_revision": git_revision(),
-        "seed": seed,
-        "device": str(device),
-        "command": command or sys.argv,
-    }
-    save_json(manifest, run_dir / "manifest.json")
+    save_json(
+        {
+            "run_dir": str(run_dir),
+            "config_name": config["name"],
+            "git_revision": git_revision(),
+            "seed": seed,
+            "device": str(device),
+            "command": command or sys.argv,
+        },
+        run_dir / "manifest.json",
+    )
 
-    print("\n=== Summary ===")
-    if classifier_stats is not None:
-        print(f"classifier eval accuracy: {classifier_stats['final_eval']['accuracy']:.3f}")
-    if sae_stats is not None:
-        print(f"SAE train recon MSE: {summary['sae']['train_recon_mse']:.4f}")
-        print(f"SAE eval recon MSE: {summary['sae']['eval_recon_mse']:.4f}")
-        print(f"SAE avg active features: {summary['sae']['avg_active_features']:.2f}")
-    if probe_stats is not None:
-        print(f"probe train accuracy: {probe_stats['train_accuracy']:.3f}")
-        print(f"probe eval accuracy: {probe_stats['eval_accuracy']:.3f}")
-    print(f"saved: {run_dir}")
+    if bool(config["output"].get("export_bundle", True)):
+        bundle_path = export_analysis_bundle(run_dir)
+        print(f"[bundle] exported: {bundle_path}")
+
+    print("\n=== LatentTrace Summary ===")
+    print(f"SAE eval R^2={eval_sae_metrics['r2']:.4f} | L0={eval_sae_metrics['l0']:.2f} | dead={eval_sae_metrics['dead_fraction']:.2%}")
+    print(f"Binary Probe (Label_A): Acc={bin_metrics['eval_accuracy']:.3f} AUROC={bin_metrics['eval_auroc']:.3f}")
+    print(f"Attribution Probe (Label_B): Acc={attr_metrics['eval_accuracy']:.3f} Macro-F1={attr_metrics['eval_macro_f1']:.3f}")
+    print(f"Superposition: mean_PR={sup_report['mean_participation_ratio']:.2f} mixed_neurons={sup_report['mixed_polysemantic_neurons']}")
+    print(f"Saved: {run_dir}")
     return summary
 
 
 def compare_runs(run_dirs: List[str]) -> None:
     rows = []
     for run_dir in run_dirs:
-        summary_path = Path(run_dir) / "summary.json"
-        if not summary_path.exists():
-            print(f"[skip] {run_dir} has no summary.json")
+        p = Path(run_dir) / "summary.json"
+        if not p.exists():
             continue
-        summary = load_json(summary_path)
-        row = {
-            "run_dir": run_dir,
-            "config_name": summary.get("config_name"),
-            "classifier_eval_accuracy": summary.get("classifier", {}).get("final_eval", {}).get("accuracy"),
-            "sae_train_recon_mse": summary.get("sae", {}).get("train_recon_mse"),
-            "sae_eval_recon_mse": summary.get("sae", {}).get("eval_recon_mse"),
-            "probe_eval_accuracy": summary.get("probe", {}).get("eval_accuracy"),
-        }
-        rows.append(row)
+        s = load_json(p)
+        rows.append(
+            {
+                "run_dir": run_dir,
+                "mode": s.get("transfer_mode"),
+                "eval_r2": s.get("sae", {}).get("eval", {}).get("r2"),
+                "eval_l0": s.get("sae", {}).get("eval", {}).get("l0"),
+                "binary_auroc": s.get("binary_probe", {}).get("eval_auroc"),
+                "attr_macro_f1": s.get("attribution_probe", {}).get("eval_macro_f1"),
+                "mean_pr": s.get("superposition_summary", {}).get("mean_pr"),
+            }
+        )
     print(json.dumps(rows, indent=2))
 
 
@@ -367,38 +408,30 @@ def run_sweep(sweep_config: Dict[str, Any], sweep_path: Path, command: List[str]
     base_config = load_config_file(base_path)
     results = []
     for variant in sweep_config["variants"]:
-        variant_name = variant.get("name", "variant")
+        vname = variant.get("name", "variant")
         merged = deep_merge(base_config, variant.get("overrides", {}))
-        merged["name"] = f"{sweep_config['name']}_{variant_name}"
+        merged["name"] = f"{sweep_config['name']}_{vname}"
         print(f"\n=== Sweep variant: {merged['name']} ===")
         summary = run_experiment(merged, config_path=sweep_path, command=command)
-        results.append({
-            "variant": variant_name,
-            "run_name": merged["name"],
-            "summary": {
-                "classifier_eval_accuracy": summary.get("classifier", {}).get("final_eval", {}).get("accuracy"),
-                "sae_train_recon_mse": summary.get("sae", {}).get("train_recon_mse"),
-                "sae_eval_recon_mse": summary.get("sae", {}).get("eval_recon_mse"),
-                "probe_eval_accuracy": summary.get("probe", {}).get("eval_accuracy"),
-            },
-        })
+        results.append(
+            {
+                "variant": vname,
+                "transfer_mode": summary.get("transfer_mode"),
+                "eval_r2": summary["sae"]["eval"]["r2"],
+                "binary_auroc": summary["binary_probe"]["eval_auroc"],
+                "attr_macro_f1": summary["attribution_probe"]["eval_macro_f1"],
+            }
+        )
     sweep_out = ensure_dir(Path(base_config["output"]["root"]) / sweep_config["name"] / timestamp())
     save_json({"sweep": sweep_config["name"], "results": results}, sweep_out / "sweep_summary.json")
     print(f"\n[sweep] saved: {sweep_out / 'sweep_summary.json'}")
 
 
-def list_experiments(registry_path: str = str(DEFAULT_REGISTRY_PATH)) -> None:
-    from .config import load_registry
-
-    registry = load_registry(registry_path)
-    print(json.dumps(registry, indent=2))
-
-
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="LatentTrace research experimentation runner")
+    parser = argparse.ArgumentParser(description="LatentTrace Vision Mechanistic Interpretability Runner")
     parser.add_argument("--config", type=str, default=None, help="Path to a JSON config file")
     parser.add_argument("--experiment", type=str, default=None, help="Named experiment from configs/registry.json")
-    parser.add_argument("--override", action="append", default=[], help="Dotted override, e.g. training.classifier_epochs=1")
+    parser.add_argument("--override", action="append", default=[], help="Dotted override, e.g. dataset.max_train_samples=600")
     parser.add_argument("--list-experiments", action="store_true")
     parser.add_argument("--compare", nargs="*", default=None, help="Compare saved run directories")
     return parser.parse_args()
@@ -407,7 +440,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     if args.list_experiments:
-        list_experiments()
+        from .config import load_registry
+        print(json.dumps(load_registry(), indent=2))
         return
     if args.compare is not None and len(args.compare) > 0:
         compare_runs(args.compare)
@@ -419,7 +453,7 @@ def main() -> None:
     elif args.experiment:
         config, config_path = load_named_config(args.experiment)
     else:
-        config, config_path = load_named_config("sst2_research")
+        config, config_path = load_named_config("defactify_smoke")
 
     if "base" in config and "variants" in config:
         run_sweep(config, config_path, command=sys.argv)

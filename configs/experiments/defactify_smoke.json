@@ -1,0 +1,35 @@
+{
+  "name": "defactify_smoke",
+  "include": [
+    "../base.json",
+    "../datasets/synthetic_forensic.json",
+    "../models/tiny_siglip.json"
+  ],
+  "sae": {
+    "latent_dim": 256,
+    "top_k": 16,
+    "disable_top_k": false,
+    "epochs": 4,
+    "lr": 0.002,
+    "sparsity_weight": 0.0,
+    "aux_alpha": 0.03125,
+    "dead_steps_threshold": 10,
+    "batch_size": 64
+  },
+  "transfer": {
+    "mode": "transfer",
+    "seed_epochs": 4,
+    "seed_lr": 0.002,
+    "ft_epochs": 4,
+    "ft_lr": 0.0005,
+    "pretrained_checkpoint": null
+  },
+  "analysis": {
+    "top_dossiers": 16,
+    "top_examples": 6,
+    "top_neurons": 10,
+    "run_ablation": true,
+    "ablation_k_list": [1, 3, 5, 10],
+    "max_feature_cards": 4
+  }
+}

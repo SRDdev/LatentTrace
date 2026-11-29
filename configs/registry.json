@@ -1,10 +1,10 @@
 {
   "experiments": {
-    "sst2_research": "experiments/sst2_research.json",
-    "sst2_classifier_only": "experiments/sst2_classifier_only.json"
+    "defactify_smoke": "experiments/defactify_smoke.json",
+    "defactify_siglip2_transfer": "experiments/defactify_siglip2_transfer.json",
+    "defactify_siglip2_scratch": "experiments/defactify_siglip2_scratch.json"
   },
   "sweeps": {
-    "sae_latent_sweep": "sweeps/sae_latent_sweep.json"
+    "transfer_vs_scratch_sweep": "sweeps/transfer_vs_scratch_sweep.json"
   }
 }
-

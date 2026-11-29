@@ -1,112 +1,75 @@
-# LatentTrace: Mechanistic Interpretability for AI Generated Images
+# LatentTrace: Mechanistic Interpretability for AI-Generated Images
 
-**LatentTrace** is a research framework designed to peel back the "black box" of deepfake detection. Instead of training sparse autoencoders (SAEs) from scratch—a computationally expensive and technically volatile process—LatentTrace utilizes **Sparse Transfer Learning**.
-
-By fine-tuning pre-trained SAE dictionaries (originally trained on general semantic datasets like COCO) onto forensic datasets like **Defactify**, we bridge the gap between high-level visual concepts and low-level generator artifacts. This allows us to see not just *that* an image is fake, but *which* specific visual features (semantic vs. forensic) triggered the detection.
+**LatentTrace** is a mechanistic interpretability research framework for deepfake and AI-generated image forensics. Using **BatchTopK Sparse Autoencoders (SAEs)** and **Sparse Transfer Learning** on frozen **SigLIP v2** vision representations, LatentTrace disentangles polysemantic backbone neurons into interpretable semantic concepts, repurposed forensic features, and generator-specific signatures across **Defactify** (`real_coco`, `sd_2_1`, `sdxl`, `sd_3`, `dalle_3`, `midjourney_v6`).
 
 ---
 
-## Core Logic & Methodology
+## Workflow: Colab GPU Execution $\rightarrow$ Local Superposition Analysis
 
-The pipeline follows a "Warm-Start" interpretability workflow:
-
-1. **Backbone & Seed Weights:** We utilize **SigLIP v2** as our frozen vision backbone. We initialize our latent space using pre-trained **BatchTopK SAE** weights from Fel et al. (2025), which already map the model's residual stream to human-interpretable semantic concepts.
-2. **Patch-Level Harvesting:** We extract unpooled patch-level embeddings. Deepfake signals are often localized (e.g., checkerboard artifacts in a 16x16 patch); by avoiding global pooling, we preserve these high-frequency forensic signatures.
-3. **Forensic Fine-Tuning:** We perform a low-learning-rate fine-tuning of the SAE weights on the **Defactify** dataset. This process repurposes "dead" or under-utilized features in the dictionary to capture generator-specific patterns (e.g., diffusion blurring, GAN-specific noise) while retaining the original semantic vocabulary.
-4. **The Detector Head:** A linear classifier is trained on the sparse activations. Because the input is sparse, the detector's weights are directly readable, providing a "Latent Trace" of which features drive the forensic decision.
-5. **Causal Intervention:** We validate our findings by "steering" the model—ablating specific forensic features to see if we can trick the detector into seeing a fake image as real.
+1. **Run Heavy GPU Pipeline on Google Colab:** Open [notebooks/01_colab_latenttrace_pipeline.ipynb](notebooks/01_colab_latenttrace_pipeline.ipynb) to stream `Rajarshi-Roy-research/Defactify_Image_Dataset`, harvest unpooled $14 \times 14$ SigLIP v2 patch activations, run Sparse Transfer Learning (COCO-Real seed $\rightarrow$ forensic fine-tuning), train binary (`Label_A`) & 6-way generator (`Label_B`) probes, and export a compact `<run_id>_bundle.zip`.
+2. **Analyze Superposition & Circuits Locally:** Drop `<run_id>_bundle.zip` into `outputs/` and inspect neuron-to-latent decompositions, caption PMI, patch FFT/sharpness profiles, causal Flip-Rate curves, and $14 \times 14$ spatial heatmap cards via `python -m latenttrace.inspect_bundle`.
 
 ---
 
 ## Project Structure
 
 ```text
-latent_trace/
+LatentTrace/
 ├── configs/
-│   └── default.yaml          # Hyperparameters (Fine-tuning LR, K-sparsity)
-├── src/
-│   ├── data/
-│   │   └── defactify.py      # M1: Patch-aware loader for Defactify
+│   ├── base.json                               # Shared runtime, probe, analysis & output defaults
+│   ├── registry.json                           # Named experiments & sweeps
+│   ├── datasets/
+│   │   ├── defactify_hf.json                   # Streaming stratified Defactify loader
+│   │   └── synthetic_forensic.json             # Offline synthetic patch-artifact testbed
 │   ├── models/
-│   │   ├── backbone.py       # M2: SigLIP v2 with internal hooks
-│   │   ├── heads.py          # M3: Linear Detector Head
-│   │   └── sae.py            # M5: SAE wrapper (supports Fel et. al weight loading)
-│   ├── training/
-│   │   ├── harvest.py        # M4: Patch-level activation caching engine
-│   │   └── sae_ft.py         # M5: Sparse Transfer Learning (Fine-tuning loop)
-│   ├── analysis/
-│   │   ├── intervention.py   # M7: Causal ablation and feature steering
-│   │   └── taxonomy.py       # M6: Semantic vs. Forensic feature mapping
-│   └── utils/
-│       ├── weights.py        # Utility to download/map pre-trained SAE weights
-│       └── metrics.py        # R², L0 sparsity, and AUC-ROC
-├── scripts/
-│   ├── 01_download_weights.py # Fetch pre-trained Fel et al. SAEs
-│   ├── 04_cache_activations.py# Extract internal activations to disk
-│   └── 05_finetune_sae.py    # Perform transfer learning on Defactify
-└── tests/                    # Pipeline validation suite
-
+│   │   ├── siglip2_base.json                   # google/siglip2-base-patch16-224 (Layer 9 patches)
+│   │   └── tiny_siglip.json                    # Offline tiny SigLIP for fast smoke tests
+│   ├── sae/batch_topk_3072.json                # 4x overcomplete BatchTopK SAE (768 -> 3072, K=32)
+│   ├── experiments/
+│   │   ├── defactify_smoke.json                # Fast offline end-to-end smoke run
+│   │   ├── defactify_siglip2_transfer.json     # Sparse Transfer Learning flagship run
+│   │   └── defactify_siglip2_scratch.json      # Scratch BatchTopK SAE baseline
+│   └── sweeps/transfer_vs_scratch_sweep.json   # Frozen-Semantic vs Scratch vs Sparse-Transfer
+├── latenttrace/
+│   ├── data.py                                 # Defactify streaming, local folder & synthetic loaders
+│   ├── models.py                               # Frozen SigLIP v2 & tiny local vision wrapper
+│   ├── harvest.py                              # fp16 sharded patch harvesting + pixel FFT/edge stats
+│   ├── sae.py                                  # BatchTopKSAE, AuxK, checkpoint transfer & drift
+│   ├── superposition.py                        # Neuron PR, semantic-forensic mixing, circuits, raw-vs-SAE
+│   ├── analysis.py                             # Multi-task probes, taxonomy, dossiers & causal ablation
+│   ├── viz.py                                  # Patch heatmap cards & diagnostic plots
+│   ├── bundle.py                               # Compact Colab bundle exporter (<run_id>_bundle.zip)
+│   ├── inspect_bundle.py                       # Local CLI for post-Colab bundle querying
+│   └── runner.py                               # Config-driven experiment & sweep runner
+├── notebooks/
+│   ├── 01_colab_latenttrace_pipeline.ipynb     # End-to-end Colab GPU training & bundle export
+│   └── 02_feature_and_superposition_explorer.ipynb
+├── tests/                                      # Pytest verification suite
+├── requirements.txt
+└── run_experiment.py
 ```
 
 ---
 
-## End-to-End Recipe
+## Quickstart
 
-### 1. Environment Setup
-
+### 1. Local Setup & Verification
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-
+pytest tests/ -v
+python run_experiment.py --experiment defactify_smoke
 ```
 
-### 2. Weight Initialization
-
-Download the pre-trained SigLIP SAE weights. These serve as the "semantic base" for the project.
-
+### 2. Running on Colab / GPU
 ```bash
-python scripts/01_download_weights.py --layer 9 --model siglip2-base
-
+python run_experiment.py --experiment defactify_siglip2_transfer
+# Or run the 3-way comparison sweep:
+python run_experiment.py --experiment transfer_vs_scratch_sweep
 ```
 
-### 3. Activation Harvesting
-
-Cache the patch-level activations from the Defactify dataset. This speeds up the fine-tuning process by 10x.
-
+### 3. Inspecting an Exported Bundle
 ```bash
-python scripts/04_cache_activations.py --split train --max-samples 50000
-
+python -m latenttrace.inspect_bundle outputs/<run_id>_bundle.zip --summary --superposition --circuits
+python -m latenttrace.inspect_bundle outputs/<run_id>_bundle.zip --neuron 42
+python -m latenttrace.inspect_bundle outputs/<run_id>_bundle.zip --generator midjourney_v6
 ```
-
-### 4. Sparse Fine-Tuning (The Pivot)
-
-Fine-tune the pre-trained SAE on the forensic activations. This teaches the dictionary to recognize deepfake artifacts.
-
-```bash
-python scripts/05_finetune_sae.py --lr 1e-5 --epochs 5 --use-pretrained True
-
-```
-
-### 5. Forensic Analysis
-
-Identify which features the detector uses to catch fakes.
-
-```bash
-python src/analysis/taxonomy.py --checkpoint cache/checkpoints/sae_ft_final.pt
-
-```
-
----
-
-## Key Differentiators
-
-* **Efficiency:** By fine-tuning existing SAEs, LatentTrace requires 80% less compute than training from scratch while achieving higher reconstruction fidelity.
-* **Interpretability:** Unlike standard detectors, LatentTrace provides a causal link between specific dictionary features (e.g., "Feature #402: Unnatural Iris Symmetry") and the final classification.
-* **Transferability:** The methodology proves that semantic dictionaries can be "re-aligned" for specialized safety and security tasks.
-
-## Citing Prior Work
-
-* **Fel et al. (2025):** "Interpreting the linear structure of VLM embedding spaces" — Source of pre-trained SAE weights.
-* **Sahoo & Junkin (2025):** "The Deepfake Detective" — Foundational deepfake detection logic.
-* **Rajarshi-Roy-research (2026):** Defactify_Image_Dataset — Primary forensic training data.

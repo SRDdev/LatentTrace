@@ -1,0 +1,12 @@
+{
+  "run_dir": "outputs\\defactify_smoke\\20261129_155825_defactify_smoke",
+  "config_name": "defactify_smoke",
+  "git_revision": "9a61226",
+  "seed": 42,
+  "device": "cuda",
+  "command": [
+    "run_experiment.py",
+    "--experiment",
+    "defactify_smoke"
+  ]
+}

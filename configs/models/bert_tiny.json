@@ -1,9 +1,0 @@
-{
-  "model": {
-    "model_name": "prajjwal1/bert-tiny",
-    "load_mode": "local_only",
-    "allow_hf_download": false,
-    "hidden_layer_index": 1,
-    "local_hidden_dim": 128
-  }
-}

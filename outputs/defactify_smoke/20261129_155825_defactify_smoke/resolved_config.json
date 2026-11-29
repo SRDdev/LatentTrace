@@ -1,0 +1,78 @@
+{
+  "seed": 42,
+  "runtime": {
+    "device": "auto"
+  },
+  "harvest": {
+    "batch_size": 32,
+    "use_cache": true,
+    "save_shards": true
+  },
+  "probes": {
+    "epochs": 25,
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "pool_strategy": "topk_mean",
+    "top_k_patches": 4
+  },
+  "analysis": {
+    "top_dossiers": 16,
+    "top_examples": 6,
+    "top_neurons": 10,
+    "run_ablation": true,
+    "ablation_k_list": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "max_feature_cards": 4
+  },
+  "output": {
+    "root": "outputs",
+    "cache_dir": "cache",
+    "save_checkpoints": true,
+    "export_bundle": true
+  },
+  "dataset": {
+    "source": "synthetic_forensic",
+    "name": "synthetic_forensic",
+    "max_train_samples": 36,
+    "max_eval_samples": 24,
+    "synthetic_image_size": 64,
+    "patch_size": 16,
+    "allow_hf_download": false
+  },
+  "model": {
+    "model_name": "local_tiny_siglip",
+    "load_mode": "local_tiny",
+    "allow_hf_download": false,
+    "hidden_layer_index": 2,
+    "extract_mode": "patches",
+    "image_size": 64,
+    "local_image_size": 64,
+    "local_hidden_dim": 128,
+    "local_num_layers": 3,
+    "patch_size": 16
+  },
+  "name": "defactify_smoke",
+  "sae": {
+    "latent_dim": 256,
+    "top_k": 16,
+    "disable_top_k": false,
+    "epochs": 4,
+    "lr": 0.002,
+    "sparsity_weight": 0.0,
+    "aux_alpha": 0.03125,
+    "dead_steps_threshold": 10,
+    "batch_size": 64
+  },
+  "transfer": {
+    "mode": "transfer",
+    "seed_epochs": 4,
+    "seed_lr": 0.002,
+    "ft_epochs": 4,
+    "ft_lr": 0.0005,
+    "pretrained_checkpoint": null
+  }
+}

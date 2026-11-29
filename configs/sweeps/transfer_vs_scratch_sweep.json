@@ -1,0 +1,30 @@
+{
+  "name": "transfer_vs_scratch_sweep",
+  "base": "../experiments/defactify_siglip2_transfer.json",
+  "variants": [
+    {
+      "name": "frozen_semantic",
+      "overrides": {
+        "transfer": {
+          "mode": "frozen_semantic"
+        }
+      }
+    },
+    {
+      "name": "scratch",
+      "overrides": {
+        "transfer": {
+          "mode": "scratch"
+        }
+      }
+    },
+    {
+      "name": "sparse_transfer",
+      "overrides": {
+        "transfer": {
+          "mode": "transfer"
+        }
+      }
+    }
+  ]
+}

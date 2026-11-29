@@ -1,0 +1,11 @@
+{
+  "model": {
+    "model_name": "google/siglip2-base-patch16-224",
+    "load_mode": "auto",
+    "allow_hf_download": true,
+    "hidden_layer_index": 9,
+    "extract_mode": "patches",
+    "image_size": 224,
+    "patch_size": 16
+  }
+}

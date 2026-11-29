@@ -1,0 +1,12 @@
+{
+  "name": "defactify_siglip2_scratch",
+  "include": [
+    "../base.json",
+    "../datasets/defactify_hf.json",
+    "../models/siglip2_base.json",
+    "../sae/batch_topk_3072.json"
+  ],
+  "transfer": {
+    "mode": "scratch"
+  }
+}

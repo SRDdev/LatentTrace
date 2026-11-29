@@ -1,0 +1,13 @@
+{
+  "dataset": {
+    "source": "hf_defactify",
+    "name": "Rajarshi-Roy-research/Defactify_Image_Dataset",
+    "image_field": "Image",
+    "label_a_field": "Label_A",
+    "label_b_field": "Label_B",
+    "caption_field": "Caption",
+    "max_train_samples": 2400,
+    "max_eval_samples": 600,
+    "allow_hf_download": true
+  }
+}

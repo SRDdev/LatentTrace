@@ -1,0 +1,14 @@
+{
+  "model": {
+    "model_name": "local_tiny_siglip",
+    "load_mode": "local_tiny",
+    "allow_hf_download": false,
+    "hidden_layer_index": 2,
+    "extract_mode": "patches",
+    "image_size": 64,
+    "local_image_size": 64,
+    "local_hidden_dim": 128,
+    "local_num_layers": 3,
+    "patch_size": 16
+  }
+}

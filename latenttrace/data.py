@@ -1,180 +1,292 @@
 from __future__ import annotations
 
 import random
-from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-import torch
-from datasets import load_dataset
-from torch.utils.data import Dataset
+import numpy as np
+from PIL import Image
 
-from .utils import clip_text
+
+BINARY_LABEL_NAMES = ["real", "fake"]
+DEFACTIFY_GENERATOR_NAMES = [
+    "real_coco",       # 0
+    "sd_2_1",          # 1
+    "sdxl",            # 2
+    "sd_3",            # 3
+    "dalle_3",         # 4
+    "midjourney_v6",   # 5
+]
 
 
 @dataclass
-class Sample:
-    text: str
-    label: int
+class VisionSample:
+    """Single image sample with binary veracity (label_a) and generator attribution (label_b)."""
+
+    sample_id: int
+    image: Image.Image
+    label_a: int
+    label_b: int
+    caption: str = ""
+    image_path: Optional[str] = None
 
 
-def load_builtin_samples(max_train_samples: int, max_eval_samples: int, seed: int) -> Tuple[List[Sample], List[Sample], List[str]]:
-    positive = [
-        "A charming movie with sharp dialogue and strong performances.",
-        "The story is uplifting, well-paced, and genuinely funny.",
-        "An engaging little film that is easy to recommend.",
-        "The cast brings warmth and energy to every scene.",
-        "A surprisingly thoughtful and satisfying watch.",
-        "Bright, clever, and full of heart.",
-        "A pleasant surprise with memorable characters.",
-        "The film ends on a hopeful and rewarding note.",
-    ]
-    negative = [
-        "A dull movie with flat dialogue and weak performances.",
-        "The story drags, feels messy, and never lands its jokes.",
-        "An exhausting film that is hard to recommend.",
-        "The cast feels uninspired in almost every scene.",
-        "A surprisingly empty and frustrating watch.",
-        "Bland, predictable, and far too long.",
-        "A disappointing mess with forgettable characters.",
-        "The film ends on a sour and unsatisfying note.",
-    ]
-    samples = [Sample(text=t, label=1) for t in positive] + [Sample(text=t, label=0) for t in negative]
+_SEMANTIC_CAPTIONS = [
+    "a serene landscape photo with soft sunlight",
+    "a bright street scene with pedestrians",
+    "a close-up portrait in natural daylight",
+    "a wooden table with coffee and a book",
+    "a coastal cliff overlooking calm blue water",
+    "a quiet forest path during autumn",
+]
+
+
+def _inject_generator_artifact(arr: np.ndarray, label_b: int, patch_size: int, rng: np.random.Generator) -> np.ndarray:
+    """Inject a localized high-frequency artifact into one patch based on generator class."""
+    h, w, _ = arr.shape
+    rows = max(1, h // patch_size)
+    cols = max(1, w // patch_size)
+    r = int(rng.integers(0, rows))
+    c = int(rng.integers(0, cols))
+    y0, y1 = r * patch_size, min(h, (r + 1) * patch_size)
+    x0, x1 = c * patch_size, min(w, (c + 1) * patch_size)
+    ph, pw = y1 - y0, x1 - x0
+    yy, xx = np.mgrid[0:ph, 0:pw]
+
+    patch = arr[y0:y1, x0:x1].astype(np.float32)
+    if label_b == 1:  # sd_2_1: checkerboard
+        pattern = (((yy + xx) % 2) * 2 - 1)[..., None] * 48.0
+        patch = patch + pattern
+    elif label_b == 2:  # sdxl: diagonal stripes
+        pattern = np.sin((yy + xx) * 1.4)[..., None] * 50.0
+        patch = patch + pattern
+    elif label_b == 3:  # sd_3: RGB channel phase fringe
+        patch[:, :, 0] += np.sin(xx * 1.8) * 55.0
+        patch[:, :, 2] -= np.sin(xx * 1.8) * 55.0
+    elif label_b == 4:  # dalle_3: sharp block step
+        patch[: ph // 2, : pw // 2] += 45.0
+        patch[ph // 2 :, pw // 2 :] -= 45.0
+    else:  # midjourney_v6: concentric high-freq ring
+        dist = np.sqrt((yy - ph / 2.0) ** 2 + (xx - pw / 2.0) ** 2)
+        patch = patch + np.cos(dist * 2.2)[..., None] * 50.0
+
+    out = arr.copy()
+    out[y0:y1, x0:x1] = np.clip(patch, 0, 255).astype(np.uint8)
+    return out
+
+
+def _make_synthetic_image(label_b: int, image_size: int, patch_size: int, rng: np.random.Generator) -> Image.Image:
+    """Create a smooth natural-like base image, optionally with a localized forensic artifact."""
+    yy, xx = np.mgrid[0:image_size, 0:image_size].astype(np.float32)
+    freq_x = float(rng.uniform(0.03, 0.08))
+    freq_y = float(rng.uniform(0.03, 0.08))
+    phase = float(rng.uniform(0, 2 * np.pi))
+    base_r = 128 + 60 * np.sin(xx * freq_x + phase) * np.cos(yy * freq_y)
+    base_g = 128 + 60 * np.cos(xx * freq_x * 0.8) * np.sin(yy * freq_y + phase)
+    base_b = 128 + 50 * np.sin((xx + yy) * freq_x * 0.5 + phase)
+    arr = np.stack([base_r, base_g, base_b], axis=-1)
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    if label_b > 0:
+        arr = _inject_generator_artifact(arr, label_b, patch_size=patch_size, rng=rng)
+    return Image.fromarray(arr, mode="RGB")
+
+
+def _build_synthetic_split(n_samples: int, seed: int, image_size: int, patch_size: int, start_id: int = 0) -> List[VisionSample]:
+    rng = np.random.default_rng(seed)
+    samples: List[VisionSample] = []
+    # Balance ~50% real (label_b=0) and ~50% fake spread across generators 1..5
+    n_real = max(1, n_samples // 2)
+    n_fake = max(0, n_samples - n_real)
+    labels_b = [0] * n_real + [((i % 5) + 1) for i in range(n_fake)]
+    rng_py = random.Random(seed)
+    rng_py.shuffle(labels_b)
+
+    for idx, label_b in enumerate(labels_b):
+        img = _make_synthetic_image(label_b, image_size=image_size, patch_size=patch_size, rng=rng)
+        caption = _SEMANTIC_CAPTIONS[idx % len(_SEMANTIC_CAPTIONS)]
+        samples.append(
+            VisionSample(
+                sample_id=start_id + idx,
+                image=img,
+                label_a=0 if label_b == 0 else 1,
+                label_b=label_b,
+                caption=caption,
+            )
+        )
+    return samples
+
+
+def load_synthetic_forensic_samples(
+    max_train_samples: int,
+    max_eval_samples: int,
+    seed: int,
+    image_size: int = 64,
+    patch_size: int = 16,
+) -> Tuple[List[VisionSample], List[VisionSample], str]:
+    """Generate deterministic offline synthetic real/fake images with localized patch artifacts."""
+    train_samples = _build_synthetic_split(max_train_samples, seed=seed, image_size=image_size, patch_size=patch_size, start_id=0)
+    eval_samples = _build_synthetic_split(max_eval_samples, seed=seed + 1000, image_size=image_size, patch_size=patch_size, start_id=0)
+    return train_samples, eval_samples, "synthetic_forensic"
+
+
+def _stream_stratified_defactify(
+    dataset_name: str,
+    split: str,
+    target_total: int,
+    seed: int,
+    image_col: str = "Image",
+    label_a_col: str = "Label_A",
+    label_b_col: str = "Label_B",
+    caption_col: str = "Caption",
+    skip_first: int = 0,
+) -> List[VisionSample]:
+    from datasets import load_dataset
+
+    ds = load_dataset(dataset_name, split=split, streaming=True)
+    # Shuffle streaming buffer for class mixing without scanning the entire dataset
+    ds = ds.shuffle(seed=seed, buffer_size=min(2000, max(256, target_total * 2)))
+    if skip_first > 0:
+        ds = ds.skip(skip_first)
+
+    # Target ~50% real (class 0) and ~10% per generator (classes 1..5), or uniform if small
+    real_quota = max(1, target_total // 2)
+    fake_total = max(0, target_total - real_quota)
+    per_gen = max(1, fake_total // 5)
+    quotas = {0: real_quota, 1: per_gen, 2: per_gen, 3: per_gen, 4: per_gen, 5: max(1, fake_total - 4 * per_gen)}
+    counts = {k: 0 for k in quotas}
+    collected: List[VisionSample] = []
+
+    for row in ds:
+        lb = int(row[label_b_col])
+        la = int(row[label_a_col])
+        if lb not in quotas or counts[lb] >= quotas[lb]:
+            if sum(counts.values()) >= sum(quotas.values()):
+                break
+            continue
+        img = row[image_col]
+        if not isinstance(img, Image.Image):
+            img = Image.open(img)
+        img = img.convert("RGB")
+        caption = str(row.get(caption_col) or "")
+        collected.append(
+            VisionSample(
+                sample_id=len(collected),
+                image=img,
+                label_a=la,
+                label_b=lb,
+                caption=caption,
+            )
+        )
+        counts[lb] += 1
+        if sum(counts.values()) >= sum(quotas.values()):
+            break
+    return collected
+
+
+def load_image_folder_samples(
+    root_dir: str | Path,
+    max_train_samples: int,
+    max_eval_samples: int,
+    seed: int,
+) -> Tuple[List[VisionSample], List[VisionSample], str]:
+    """Load images from a local directory with 'real/' and 'fake/' (or generator-named) subfolders."""
+    root = Path(root_dir)
+    if not root.exists():
+        raise FileNotFoundError(f"Image folder '{root}' does not exist")
+
+    exts = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+    raw_items: List[Tuple[Path, int, int]] = []
+    for sub in sorted(root.iterdir()):
+        if not sub.is_dir():
+            continue
+        name = sub.name.lower()
+        if "real" in name or "coco" in name:
+            la, lb = 0, 0
+        else:
+            la = 1
+            lb = 1
+            for idx, gen in enumerate(DEFACTIFY_GENERATOR_NAMES):
+                if gen in name:
+                    lb = idx
+                    break
+        for p in sorted(sub.rglob("*")):
+            if p.suffix.lower() in exts:
+                raw_items.append((p, la, lb))
+
     rng = random.Random(seed)
-    rng.shuffle(samples)
-    train_samples = samples[: max(4, min(max_train_samples, len(samples) // 2))]
-    eval_samples = samples[max(4, min(max_train_samples, len(samples) // 2)) : max(8, min(max_train_samples + max_eval_samples, len(samples)))]
-    return train_samples, eval_samples, ["negative", "positive"]
+    rng.shuffle(raw_items)
+    train_items = raw_items[:max_train_samples]
+    eval_items = raw_items[max_train_samples : max_train_samples + max_eval_samples]
+
+    def _materialize(items: Sequence[Tuple[Path, int, int]]) -> List[VisionSample]:
+        out: List[VisionSample] = []
+        for idx, (p, la, lb) in enumerate(items):
+            out.append(
+                VisionSample(
+                    sample_id=idx,
+                    image=Image.open(p).convert("RGB"),
+                    label_a=la,
+                    label_b=lb,
+                    caption=p.stem.replace("_", " "),
+                    image_path=str(p),
+                )
+            )
+        return out
+
+    return _materialize(train_items), _materialize(eval_items), f"folder:{root}"
 
 
-def load_text_samples(dataset_cfg: Dict[str, object], seed: int) -> Tuple[List[Sample], List[Sample], List[str], str]:
+def load_vision_samples(dataset_cfg: Dict[str, Any], seed: int) -> Tuple[List[VisionSample], List[VisionSample], str]:
+    """Load train and eval VisionSamples from Hugging Face Defactify, local folder, or synthetic fallback."""
+    source = str(dataset_cfg.get("source", "hf_defactify"))
     allow_download = bool(dataset_cfg.get("allow_hf_download", True))
-    dataset_name = str(dataset_cfg["name"])
-    dataset_config = dataset_cfg.get("config")
-    max_train_samples = int(dataset_cfg["max_train_samples"])
-    max_eval_samples = int(dataset_cfg["max_eval_samples"])
-    text_field = str(dataset_cfg["text_field"])
-    label_field = str(dataset_cfg["label_field"])
+    max_train = int(dataset_cfg["max_train_samples"])
+    max_eval = int(dataset_cfg["max_eval_samples"])
+    image_size = int(dataset_cfg.get("synthetic_image_size", 64))
+    patch_size = int(dataset_cfg.get("patch_size", 16))
 
-    if not allow_download:
-        train_samples, eval_samples, label_names = load_builtin_samples(max_train_samples, max_eval_samples, seed)
-        return train_samples, eval_samples, label_names, "builtin"
+    if source == "image_folder" and dataset_cfg.get("local_dir"):
+        return load_image_folder_samples(dataset_cfg["local_dir"], max_train, max_eval, seed)
+
+    if source == "synthetic_forensic" or not allow_download:
+        return load_synthetic_forensic_samples(max_train, max_eval, seed, image_size=image_size, patch_size=patch_size)
+
+    dataset_name = str(dataset_cfg.get("name", "Rajarshi-Roy-research/Defactify_Image_Dataset"))
+    image_col = str(dataset_cfg.get("image_field", "Image"))
+    label_a_col = str(dataset_cfg.get("label_a_field", "Label_A"))
+    label_b_col = str(dataset_cfg.get("label_b_field", "Label_B"))
+    caption_col = str(dataset_cfg.get("caption_field", "Caption"))
 
     try:
-        raw = load_dataset(dataset_name, dataset_config) if dataset_config else load_dataset(dataset_name)
-        if "train" in raw:
-            train_split = raw["train"]
-        else:
-            train_split = raw[next(iter(raw.keys()))]
-        if "validation" in raw:
-            eval_split = raw["validation"]
-        elif "validation_matched" in raw:
-            eval_split = raw["validation_matched"]
-        elif "test" in raw:
-            eval_split = raw["test"]
-        else:
-            eval_split = raw[next(iter(raw.keys()))]
+        from datasets import get_dataset_split_names
 
-        train_samples = [
-            Sample(text=str(row[text_field]), label=int(row[label_field]))
-            for row in train_split
-            if row[text_field] is not None and row[label_field] is not None
-        ]
-        eval_samples = [
-            Sample(text=str(row[text_field]), label=int(row[label_field]))
-            for row in eval_split
-            if row[text_field] is not None and row[label_field] is not None
-        ]
-        rng = random.Random(seed)
-        rng.shuffle(train_samples)
-        rng.shuffle(eval_samples)
-        train_samples = train_samples[:max_train_samples]
-        eval_samples = eval_samples[:max_eval_samples]
-        features = getattr(train_split, "features", None)
-        label_names = None
-        if features is not None and label_field in features and getattr(features[label_field], "names", None):
-            label_names = list(features[label_field].names)
-        if not label_names:
-            label_names = [str(i) for i in sorted({s.label for s in train_samples + eval_samples})]
-        return train_samples, eval_samples, label_names, f"hf:{dataset_name}"
+        splits = get_dataset_split_names(dataset_name)
+        train_split = "train" if "train" in splits else splits[0]
+        eval_split = "validation" if "validation" in splits else ("test" if "test" in splits else train_split)
+        skip_eval = max_train * 2 if eval_split == train_split else 0
+
+        train_samples = _stream_stratified_defactify(
+            dataset_name, train_split, max_train, seed, image_col, label_a_col, label_b_col, caption_col, skip_first=0
+        )
+        eval_samples = _stream_stratified_defactify(
+            dataset_name, eval_split, max_eval, seed + 1, image_col, label_a_col, label_b_col, caption_col, skip_first=skip_eval
+        )
+        return train_samples, eval_samples, f"hf:{dataset_name}"
     except Exception as exc:
-        print(f"[warn] Falling back to builtin dataset because '{dataset_name}' failed: {exc}")
-        train_samples, eval_samples, label_names = load_builtin_samples(max_train_samples, max_eval_samples, seed)
-        return train_samples, eval_samples, label_names, "builtin"
+        print(f"[warn] Falling back to synthetic_forensic dataset because '{dataset_name}' failed: {exc}")
+        return load_synthetic_forensic_samples(max_train, max_eval, seed, image_size=image_size, patch_size=patch_size)
 
 
-class SimpleTokenizer:
-    def __init__(self, vocab: Dict[str, int], max_length: int):
-        self.vocab = vocab
-        self.max_length = max_length
-        self.pad_token = "[PAD]"
-        self.unk_token = "[UNK]"
-        self.pad_token_id = self.vocab[self.pad_token]
-        self.unk_token_id = self.vocab[self.unk_token]
-        self.id_to_token = {idx: tok for tok, idx in vocab.items()}
-
-    @classmethod
-    def build(cls, samples: Sequence[Sample], max_length: int, min_freq: int = 1) -> "SimpleTokenizer":
-        counter = Counter()
-        for sample in samples:
-            counter.update(sample.text.lower().split())
-        vocab = {"[PAD]": 0, "[UNK]": 1}
-        for token, freq in sorted(counter.items()):
-            if freq >= min_freq:
-                vocab[token] = len(vocab)
-        return cls(vocab=vocab, max_length=max_length)
-
-    def encode(self, text: str) -> List[int]:
-        tokens = text.lower().split()
-        ids = [self.vocab.get(token, self.unk_token_id) for token in tokens[: self.max_length]]
-        if not ids:
-            ids = [self.unk_token_id]
-        if len(ids) < self.max_length:
-            ids = ids + [self.pad_token_id] * (self.max_length - len(ids))
-        return ids
-
-    def __call__(self, text: str, truncation: bool = True, padding: str = "max_length", max_length: Optional[int] = None):
-        del truncation, padding
-        max_length = max_length or self.max_length
-        ids = self.encode(text)[:max_length]
-        if len(ids) < max_length:
-            ids = ids + [self.pad_token_id] * (max_length - len(ids))
-        attention_mask = [1 if token_id != self.pad_token_id else 0 for token_id in ids]
-        return {
-            "input_ids": torch.tensor(ids, dtype=torch.long),
-            "attention_mask": torch.tensor(attention_mask, dtype=torch.long),
-        }
-
-    def convert_ids_to_tokens(self, ids: Sequence[int]) -> List[str]:
-        return [self.id_to_token.get(int(idx), self.unk_token) for idx in ids]
-
-    def decode(self, ids: Sequence[int]) -> str:
-        return " ".join(self.convert_ids_to_tokens(ids))
-
-
-class TextClassificationDataset(Dataset):
-    def __init__(self, samples: Sequence[Sample], tokenizer, max_length: int):
-        self.samples = list(samples)
-        self.tokenizer = tokenizer
-        self.max_length = max_length
-
-    def __len__(self) -> int:
-        return len(self.samples)
-
-    def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
-        sample = self.samples[idx]
-        encoded = self.tokenizer(sample.text, truncation=True, padding="max_length", max_length=self.max_length)
-        item: Dict[str, torch.Tensor] = {}
-        for key, value in encoded.items():
-            item[key] = value if isinstance(value, torch.Tensor) else torch.tensor(value)
-        item["labels"] = torch.tensor(sample.label, dtype=torch.long)
-        item["text"] = sample.text
-        return item
-
-
-def collate_text_batch(batch: Sequence[Dict[str, torch.Tensor]]) -> Dict[str, torch.Tensor]:
-    result: Dict[str, torch.Tensor] = {}
-    for key in ["input_ids", "attention_mask", "labels"]:
-        result[key] = torch.stack([item[key] for item in batch], dim=0)
-    result["text"] = [item["text"] for item in batch]
-    return result
+def save_eval_thumbnails(samples: Sequence[VisionSample], thumb_dir: str | Path, size: int = 224) -> List[str]:
+    """Persist resized RGB thumbnails for eval images so visual feature cards can overlay heatmaps."""
+    out_dir = Path(thumb_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths: List[str] = []
+    for sample in samples:
+        p = out_dir / f"eval_{sample.sample_id:05d}.jpg"
+        if not p.exists():
+            sample.image.resize((size, size), Image.Resampling.BILINEAR).save(p, quality=88)
+        sample.image_path = str(p)
+        paths.append(str(p))
+    return paths
