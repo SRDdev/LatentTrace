@@ -513,3 +513,270 @@ def evaluate_top_neurons_on_mixed_images(
         "neurons": results,
         "combined_equal_weight_auroc": round(max(combo_auc, 1.0 - combo_auc), 4),
     }
+
+
+_ANIMAL_PATTERN = re.compile(
+    r"\b(dog|dogs|puppy|puppies|cat|cats|kitten|bird|birds|horse|horses|cow|sheep|giraffe|zebra|elephant|bear|animal|pet|retriever|pug|beagle|husky)\b",
+    re.IGNORECASE,
+)
+_TRAP_PATTERN = re.compile(
+    r"\b(blur|blurry|bokeh|painting|illustration|drawing|sketch|cartoon|anime|night|dark|shadow|neon|silhouette|reflection|art|statue|abstract)\b",
+    re.IGNORECASE,
+)
+
+
+def _tag_diagnostic_bucket(caption: str, img: Image.Image) -> str:
+    if _TRAP_PATTERN.search(caption):
+        return "irregular_trap"
+    # Also flag very low-sharpness (blurry/bokeh) photos via Laplacian variance
+    gray = np.asarray(img.convert("L").resize((128, 128)), dtype=np.float32)
+    lap = -4.0 * gray[1:-1, 1:-1] + gray[:-2, 1:-1] + gray[2:, 1:-1] + gray[1:-1, :-2] + gray[1:-1, 2:]
+    if float(np.var(lap)) < 45.0:
+        return "irregular_trap"
+    if _ANIMAL_PATTERN.search(caption):
+        return "animals_dogs"
+    return "unrelated_everyday"
+
+
+@torch.no_grad()
+def run_2000_stress_test(
+    backbone: VisionBackboneWrapper,
+    target_neurons: Sequence[Tuple[int, int]] = ((6, 1875), (7, 441), (8, 467), (9, 2077)),
+    device: torch.device = torch.device("cpu"),
+    n_real: int = 1000,
+    n_fake: int = 1000,
+    seed: int = 42,
+    batch_size: int = 32,
+    allow_hf_download: bool = True,
+    out_dir: str | Path = "outputs/stress_test_2000",
+) -> Dict[str, Any]:
+    """Run a 2,000-image controlled stress test across diagnostic buckets (Animals, Unrelated, Irregular Traps),
+    train a 4-neuron special probe, render failure-gallery heatmaps, and scan all 12 layers for subject-invariant neurons.
+    """
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import accuracy_score
+    from .data import load_vision_samples
+    from .utils import save_json
+
+    samples, _, src = load_vision_samples(
+        {
+            "source": "hf_defactify" if allow_hf_download else "synthetic_forensic",
+            "max_train_samples": n_real + n_fake,
+            "max_eval_samples": 16,
+            "allow_hf_download": allow_hf_download,
+        },
+        seed=seed,
+    )
+
+    encoder_layers = (
+        backbone.vision_model.vision_model.encoder.layers
+        if hasattr(backbone.vision_model, "vision_model")
+        else backbone.vision_model.encoder.layers
+    )
+    num_layers = len(encoder_layers)
+    target_set = {(int(li), int(ni)) for li, ni in target_neurons}
+
+    layer_peaks: List[List[torch.Tensor]] = [[] for _ in range(num_layers)]
+    target_patch_maps: Dict[Tuple[int, int], List[torch.Tensor]] = {pair: [] for pair in target_neurons}
+    handles = []
+
+    def _make_hook(l_idx: int):
+        t_in_layer = [(li, ni) for li, ni in target_set if li == l_idx]
+
+        def _hook(_mod, _inp, out):
+            layer_peaks[l_idx].append(out.max(dim=1).values.detach().to(dtype=torch.float16, device="cpu"))
+            for li, ni in t_in_layer:
+                target_patch_maps[(li, ni)].append(out[:, :, ni].detach().float().cpu())
+
+        return _hook
+
+    for l_idx in range(num_layers):
+        handles.append(encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_hook(l_idx)))
+
+    model_dtype = next(backbone.vision_model.parameters()).dtype
+    buckets: List[str] = []
+    try:
+        for start in range(0, len(samples), batch_size):
+            batch = samples[start : start + batch_size]
+            for s in batch:
+                buckets.append(_tag_diagnostic_bucket(s.caption, s.image))
+            inputs = backbone.processor(images=[s.image for s in batch], return_tensors="pt")
+            pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
+            backbone.vision_model(pixel_values=pixel_values)
+    finally:
+        for h in handles:
+            h.remove()
+
+    all_peaks = [torch.cat(chunks, dim=0).float() for chunks in layer_peaks]  # each (N, D_mlp)
+    y_a = np.asarray([s.label_a for s in samples])
+    y_b = np.asarray([s.label_b for s in samples])
+    buckets_arr = np.asarray(buckets)
+
+    # 1. Special 4-neuron probe (70/30 stratified split)
+    rng = np.random.default_rng(seed)
+    idx_all = np.arange(len(samples))
+    rng.shuffle(idx_all)
+    split = int(0.7 * len(idx_all))
+    tr_idx, ev_idx = idx_all[:split], idx_all[split:]
+
+    x_4 = np.stack([all_peaks[li][:, ni].numpy() for li, ni in target_neurons], axis=1)
+    clf = LogisticRegression(max_iter=500, C=1.0)
+    has_both_tr = len(np.unique(y_a[tr_idx])) > 1
+    if has_both_tr:
+        clf.fit(x_4[tr_idx], y_a[tr_idx])
+        ev_probs = clf.predict_proba(x_4[ev_idx])[:, 1]
+        ev_preds = clf.predict(x_4[ev_idx])
+        all_probs = clf.predict_proba(x_4)[:, 1]
+    else:
+        ev_probs = np.full(len(ev_idx), 0.5)
+        ev_preds = np.zeros(len(ev_idx), dtype=int)
+        all_probs = np.full(len(samples), 0.5)
+
+    overall_auc = float(roc_auc_score(y_a[ev_idx], ev_probs)) if len(np.unique(y_a[ev_idx])) > 1 else 0.5
+    overall_acc = float(accuracy_score(y_a[ev_idx], ev_preds))
+
+    bucket_metrics: Dict[str, Any] = {}
+    for b_name in ("animals_dogs", "unrelated_everyday", "irregular_trap"):
+        mask_ev = buckets_arr[ev_idx] == b_name
+        n_b = int(mask_ev.sum())
+        if n_b == 0:
+            continue
+        yb = y_a[ev_idx][mask_ev]
+        pb = ev_probs[mask_ev]
+        prb = ev_preds[mask_ev]
+        bucket_metrics[b_name] = {
+            "count": n_b,
+            "real_count": int((yb == 0).sum()),
+            "ai_count": int((yb == 1).sum()),
+            "accuracy": round(float(accuracy_score(yb, prb)), 4),
+            "auroc": round(float(roc_auc_score(yb, pb)), 4) if len(np.unique(yb)) > 1 else None,
+            "false_positive_rate_on_real": round(float((prb[yb == 0] == 1).mean()), 4) if (yb == 0).any() else None,
+        }
+
+    # Per-generator stats on eval split
+    gen_metrics: Dict[str, Any] = {}
+    for g_idx, g_name in enumerate(DEFACTIFY_GENERATOR_NAMES):
+        mg = y_b[ev_idx] == g_idx
+        if mg.any():
+            expected = 0 if g_idx == 0 else 1
+            gen_metrics[g_name] = {
+                "count": int(mg.sum()),
+                "accuracy": round(float((ev_preds[mg] == expected).mean()), 4),
+                "mean_ai_prob": round(float(ev_probs[mg].mean()), 4),
+            }
+
+    # 2. Full 12-layer scan across all native MLP neurons for Subject-Invariant AUROC
+    m_ani = buckets_arr == "animals_dogs"
+    m_unr = buckets_arr == "unrelated_everyday"
+    top_universal: List[Dict[str, Any]] = []
+    for l_idx in range(num_layers):
+        mat = all_peaks[l_idx].numpy()
+        for j in range(mat.shape[1]):
+            col = mat[:, j]
+            if col.std() <= 1e-6:
+                continue
+            auc_all = float(roc_auc_score(y_a, col)) if len(np.unique(y_a)) > 1 else 0.5
+            auc_all_s = max(auc_all, 1.0 - auc_all)
+            auc_ani = (
+                max(float(roc_auc_score(y_a[m_ani], col[m_ani])), 1.0 - float(roc_auc_score(y_a[m_ani], col[m_ani])))
+                if m_ani.any() and len(np.unique(y_a[m_ani])) > 1
+                else auc_all_s
+            )
+            auc_unr = (
+                max(float(roc_auc_score(y_a[m_unr], col[m_unr])), 1.0 - float(roc_auc_score(y_a[m_unr], col[m_unr])))
+                if m_unr.any() and len(np.unique(y_a[m_unr])) > 1
+                else auc_all_s
+            )
+            inv_score = min(auc_ani, auc_unr)
+            if inv_score >= 0.65 or len(top_universal) < 15:
+                top_universal.append(
+                    {
+                        "layer": l_idx,
+                        "neuron": j,
+                        "subject_invariant_auroc": round(inv_score, 4),
+                        "overall_auroc": round(auc_all_s, 4),
+                        "animals_auroc": round(auc_ani, 4),
+                        "unrelated_auroc": round(auc_unr, 4),
+                        "direction": "higher_on_ai" if auc_all >= 0.5 else "higher_on_real",
+                    }
+                )
+    top_universal.sort(key=lambda r: r["subject_invariant_auroc"], reverse=True)
+    top_universal = top_universal[:15]
+
+    # 3. Render Failure Gallery & Bucket Breakdown plots
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    # Failure gallery using the primary AI-spiking neuron (last target neuron, e.g. L9 #2077)
+    vis_pair = target_neurons[-1]
+    vis_maps = torch.cat(target_patch_maps[vis_pair], dim=0).numpy()  # (N, N_patches)
+    n_patches = vis_maps.shape[1]
+    side = int(math.isqrt(n_patches))
+    grid_hw = (side, side) if side * side == n_patches else (1, n_patches)
+
+    real_indices = np.where(y_a == 0)[0]
+    fake_indices = np.where(y_a == 1)[0]
+    fp_order = real_indices[np.argsort(-all_probs[real_indices])][:6] if len(real_indices) else []
+    fn_order = fake_indices[np.argsort(all_probs[fake_indices])][:6] if len(fake_indices) else []
+
+    gallery_path = out_root / "06_target_neurons_failure_gallery.png"
+    fig, axes = plt.subplots(2, 6, figsize=(18, 6.4))
+    for ax in axes.ravel():
+        ax.axis("off")
+    for c_i, s_idx in enumerate(fp_order):
+        _overlay_patch_map(axes[0, c_i], samples[s_idx].image, vis_maps[s_idx], grid_hw)
+        axes[0, c_i].set_title(f"FP (Real->AI p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
+    for c_i, s_idx in enumerate(fn_order):
+        _overlay_patch_map(axes[1, c_i], samples[s_idx].image, vis_maps[s_idx], grid_hw)
+        g_name = DEFACTIFY_GENERATOR_NAMES[samples[s_idx].label_b] if samples[s_idx].label_b < len(DEFACTIFY_GENERATOR_NAMES) else str(samples[s_idx].label_b)
+        axes[1, c_i].set_title(f"FN ({g_name} p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
+    fig.suptitle(f"Failure Gallery on L{vis_pair[0]} MLP #{vis_pair[1]}: Top False Positives (Top) vs False Negatives (Bottom)", fontsize=11)
+    plt.tight_layout()
+    fig.savefig(gallery_path, dpi=140)
+    plt.close(fig)
+
+    bucket_plot_path = out_root / "07_stress_test_bucket_breakdown.png"
+    b_labels = list(bucket_metrics.keys())
+    b_accs = [bucket_metrics[k]["accuracy"] for k in b_labels]
+    b_aucs = [bucket_metrics[k]["auroc"] or 0.5 for k in b_labels]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+    x_pos = np.arange(len(b_labels))
+    ax1.bar(x_pos - 0.18, b_accs, width=0.35, label="Accuracy", color="#3b82f6")
+    ax1.bar(x_pos + 0.18, b_aucs, width=0.35, label="AUROC", color="#f97316")
+    ax1.set_xticks(x_pos)
+    ax1.set_xticklabels(b_labels, fontsize=9)
+    ax1.set_ylim(0.0, 1.05)
+    ax1.set_title("4-Neuron Probe Performance by Diagnostic Bucket")
+    ax1.legend()
+
+    g_labels = list(gen_metrics.keys())
+    g_accs = [gen_metrics[k]["accuracy"] for k in g_labels]
+    ax2.bar(np.arange(len(g_labels)), g_accs, color="#10b981")
+    ax2.set_xticks(np.arange(len(g_labels)))
+    ax2.set_xticklabels(g_labels, rotation=25, ha="right", fontsize=8)
+    ax2.set_ylim(0.0, 1.05)
+    ax2.set_title("4-Neuron Probe Accuracy by Generator")
+    plt.tight_layout()
+    fig.savefig(bucket_plot_path, dpi=140)
+    plt.close(fig)
+
+    report = {
+        "dataset_source": src,
+        "num_images": len(samples),
+        "target_neurons": [{"layer": li, "neuron": ni} for li, ni in target_neurons],
+        "probe_4_neurons": {
+            "eval_accuracy": round(overall_acc, 4),
+            "eval_auroc": round(overall_auc, 4),
+            "weights": [round(float(w), 4) for w in clf.coef_[0]] if has_both_tr else [],
+            "bias": round(float(clf.intercept_[0]), 4) if has_both_tr else 0.0,
+        },
+        "bucket_metrics": bucket_metrics,
+        "generator_metrics": gen_metrics,
+        "top_15_subject_invariant_neurons": top_universal,
+        "figures": {
+            "failure_gallery": str(gallery_path),
+            "bucket_breakdown": str(bucket_plot_path),
+        },
+    }
+    save_json(report, out_root / "stress_test_2000_report.json")
+    return report

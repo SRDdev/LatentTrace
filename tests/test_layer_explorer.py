@@ -11,6 +11,7 @@ from latenttrace.layer_explorer import (
     plot_specific_neuron,
     plot_all_layers_neuron_heatmaps,
     evaluate_top_neurons_on_mixed_images,
+    run_2000_stress_test,
 )
 from latenttrace.models import load_vision_backbone
 
@@ -50,3 +51,16 @@ def test_capture_all_layers_and_plots(tmp_path):
     )
     assert mixed["num_images"] == 8
     assert len(mixed["neurons"]) == 2
+
+    stress = run_2000_stress_test(
+        backbone,
+        target_neurons=[(0, 1), (1, 2), (2, 3), (2, 4)],
+        device=device,
+        n_real=10,
+        n_fake=10,
+        allow_hf_download=False,
+        out_dir=tmp_path / "stress",
+    )
+    assert stress["num_images"] == 20
+    assert Path(stress["figures"]["failure_gallery"]).exists()
+    assert Path(stress["figures"]["bucket_breakdown"]).exists()
