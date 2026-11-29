@@ -1,0 +1,42 @@
+import json
+from pathlib import Path
+import torch
+
+from latenttrace.layer_explorer import (
+    capture_all_layers,
+    load_dog_samples,
+    plot_layer_neuron_distributions,
+    plot_layer_spatial_progression,
+    plot_real_vs_fake_dog_neurons_by_layer,
+    plot_specific_neuron,
+)
+from latenttrace.models import load_vision_backbone
+
+
+def test_dog_explorer_notebook_valid():
+    nb_path = Path("notebooks/03_dog_layers_activation_explorer.ipynb")
+    assert nb_path.exists()
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    assert len(nb["cells"]) >= 4
+
+
+def test_capture_all_layers_and_plots(tmp_path):
+    device = torch.device("cpu")
+    backbone = load_vision_backbone({"model_name": "local_tiny_siglip", "load_mode": "local_tiny"}, device=device)
+    samples, _ = load_dog_samples(n_real=4, n_fake=4, seed=42, allow_hf_download=False)
+
+    trace = capture_all_layers(backbone, samples, device=device, batch_size=4)
+    assert len(trace.residual) == 3
+    assert len(trace.mlp) == 3
+    assert trace.residual[0].shape == (8, 16, 128)
+    assert trace.mlp[0].shape == (8, 16, 256)
+
+    p1 = plot_layer_spatial_progression(trace, tmp_path / "p1.png", max_images=2)
+    p2 = plot_layer_neuron_distributions(trace, tmp_path / "p2.png")
+    p3 = plot_specific_neuron(trace, layer=1, neuron=0, kind="mlp", max_images=4, out_path=tmp_path / "p3.png")
+    p4, stats = plot_real_vs_fake_dog_neurons_by_layer(trace, tmp_path / "p4.png")
+
+    for p in [p1, p2, p3, p4]:
+        assert p is not None and p.exists()
+    assert "best_layer" in stats and "best_neuron" in stats
