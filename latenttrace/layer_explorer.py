@@ -251,10 +251,19 @@ def plot_specific_neuron(
     max_images: int = 6,
     out_path: Optional[str | Path] = None,
 ) -> Optional[Path]:
-    """Plot a single native neuron's 14x14 spatial heatmap across dog images."""
+    """Plot a single native neuron's 14x14 spatial heatmap balanced across Real (top) and AI (bottom) images."""
     tensor_list = trace.mlp if kind == "mlp" else trace.residual
     act_tensor = tensor_list[layer]  # (N_imgs, N_patches, D)
-    n_imgs = min(max_images, len(trace.images))
+
+    real_idx = [i for i, la in enumerate(trace.labels_a) if la == 0]
+    fake_idx = [i for i, la in enumerate(trace.labels_a) if la == 1]
+    if real_idx and fake_idx:
+        half = max(1, max_images // 2)
+        chosen = real_idx[:half] + fake_idx[: max_images - len(real_idx[:half])]
+    else:
+        chosen = list(range(min(max_images, len(trace.images))))
+
+    n_imgs = len(chosen)
     cols = min(3, n_imgs)
     rows = math.ceil(n_imgs / cols)
     fig, axes = plt.subplots(rows, cols, figsize=(3.4 * cols, 3.4 * rows))
@@ -262,12 +271,13 @@ def plot_specific_neuron(
     for ax in axes_flat:
         ax.axis("off")
 
-    for i in range(n_imgs):
-        vals = act_tensor[i, :, neuron].numpy()
-        _overlay_patch_map(axes_flat[i], trace.images[i], vals, trace.grid_hw)
-        axes_flat[i].set_title(f"{trace.generators[i]} | max={vals.max():.2f}", fontsize=9)
+    for plot_i, img_idx in enumerate(chosen):
+        vals = act_tensor[img_idx, :, neuron].numpy()
+        _overlay_patch_map(axes_flat[plot_i], trace.images[img_idx], vals, trace.grid_hw)
+        tag = "REAL" if trace.labels_a[img_idx] == 0 else "AI"
+        axes_flat[plot_i].set_title(f"[{tag}] {trace.generators[img_idx]} | max={vals.max():.2f}", fontsize=9)
 
-    fig.suptitle(f"Layer {layer} {kind.upper()} Neuron #{neuron} Across Dog Images", fontsize=11)
+    fig.suptitle(f"Layer {layer} {kind.upper()} Neuron #{neuron} (Real vs. AI Dogs)", fontsize=11)
     plt.tight_layout()
     if out_path is not None:
         out = Path(out_path)
@@ -375,13 +385,13 @@ def plot_all_layers_neuron_heatmaps(
         padded[:d_neurons] = vals
         layer_grids.append(padded.reshape(gh, gw))
 
-    vmax = float(max(g.max() for g in layer_grids)) if layer_grids else 1.0
     per_layer_paths: List[Path] = []
     for l_idx, grid in enumerate(layer_grids):
+        log_grid = np.log1p(np.maximum(grid, 0.0))
         fig, ax = plt.subplots(figsize=(6.5, 5.0))
-        im = ax.imshow(grid, cmap="inferno", vmin=0.0, vmax=vmax, aspect="auto")
-        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-        ax.set_title(f"Layer {l_idx} — All {d_neurons} {kind.upper()} Neurons ({gh}x{gw})")
+        im = ax.imshow(log_grid, cmap="inferno", aspect="auto")
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="log1p(activation)")
+        ax.set_title(f"Layer {l_idx} — All {d_neurons} {kind.upper()} Neurons ({gh}x{gw}, max={grid.max():.2f})")
         ax.set_xlabel("Neuron Column")
         ax.set_ylabel("Neuron Row")
         plt.tight_layout()
@@ -400,14 +410,106 @@ def plot_all_layers_neuron_heatmaps(
     for l_idx, grid in enumerate(layer_grids):
         ax = axes_flat[l_idx]
         ax.axis("on")
-        ax.imshow(grid, cmap="inferno", vmin=0.0, vmax=vmax, aspect="auto")
+        log_grid = np.log1p(np.maximum(grid, 0.0))
+        ax.imshow(log_grid, cmap="inferno", aspect="auto")
         ax.set_title(f"L{l_idx} (max={grid.max():.2f})", fontsize=9)
         ax.set_xticks([])
         ax.set_yticks([])
 
-    fig.suptitle(f"Combined All-Neuron Heatmap Grid Across All {n_layers} Layers ({d_neurons} {kind.upper()} Neurons/Layer)", fontsize=12)
+    fig.suptitle(f"Combined All-Neuron Heatmap Grid (log1p per-layer scale, {d_neurons} {kind.upper()} Neurons/Layer)", fontsize=12)
     plt.tight_layout()
     combined_path = out_root / "05_all_layers_neuron_grid_combined.png"
     fig.savefig(combined_path, dpi=150)
     plt.close(fig)
     return combined_path, per_layer_paths
+
+
+@torch.no_grad()
+def evaluate_top_neurons_on_mixed_images(
+    backbone: VisionBackboneWrapper,
+    candidate_neurons: Sequence[Tuple[int, int]],
+    device: torch.device,
+    n_real: int = 250,
+    n_fake: int = 250,
+    seed: int = 42,
+    batch_size: int = 32,
+    allow_hf_download: bool = True,
+) -> Dict[str, Any]:
+    """Test whether candidate native MLP neurons (e.g. L7 #441) generalize across 500 mixed-subject Real vs. AI images."""
+    from .data import load_vision_samples
+
+    train_s, _, src = load_vision_samples(
+        {
+            "source": "hf_defactify" if allow_hf_download else "synthetic_forensic",
+            "max_train_samples": n_real + n_fake,
+            "max_eval_samples": 16,
+            "allow_hf_download": allow_hf_download,
+        },
+        seed=seed,
+    )
+
+    # Hook only the needed layers to keep memory tiny across 500 images
+    target_layers = sorted({int(l_idx) for l_idx, _ in candidate_neurons})
+    encoder_layers = backbone.vision_model.vision_model.encoder.layers if hasattr(backbone.vision_model, "vision_model") else backbone.vision_model.encoder.layers
+    peaks: Dict[Tuple[int, int], List[torch.Tensor]] = {pair: [] for pair in candidate_neurons}
+    handles = []
+
+    def _make_hook(l_idx: int):
+        layer_pairs = [(li, ni) for li, ni in candidate_neurons if li == l_idx]
+        def _hook(_mod, _inp, out):
+            for li, ni in layer_pairs:
+                peaks[(li, ni)].append(out[:, :, ni].max(dim=1).values.detach().float().cpu())
+        return _hook
+
+    for l_idx in target_layers:
+        if l_idx < len(encoder_layers):
+            handles.append(encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_hook(l_idx)))
+
+    model_dtype = next(backbone.vision_model.parameters()).dtype
+    try:
+        for start in range(0, len(train_s), batch_size):
+            batch = train_s[start : start + batch_size]
+            inputs = backbone.processor(images=[s.image for s in batch], return_tensors="pt")
+            pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
+            backbone.vision_model(pixel_values=pixel_values)
+    finally:
+        for h in handles:
+            h.remove()
+
+    y_a = np.asarray([s.label_a for s in train_s])
+    y_b = np.asarray([s.label_b for s in train_s])
+    has_both = len(np.unique(y_a)) > 1
+    results: List[Dict[str, Any]] = []
+    combined_scores = np.zeros(len(train_s), dtype=np.float32)
+
+    for pair in candidate_neurons:
+        vals = torch.cat(peaks[pair], dim=0).numpy() if peaks[pair] else np.zeros(len(train_s))
+        auc = float(roc_auc_score(y_a, vals)) if has_both and vals.std() > 1e-6 else 0.5
+        direction = 1.0 if auc >= 0.5 else -1.0
+        auc_sym = max(auc, 1.0 - auc)
+        if vals.std() > 1e-6:
+            combined_scores += direction * ((vals - vals.mean()) / vals.std())
+        per_gen = {
+            DEFACTIFY_GENERATOR_NAMES[g]: round(float(vals[y_b == g].mean()), 4)
+            for g in range(len(DEFACTIFY_GENERATOR_NAMES))
+            if (y_b == g).any()
+        }
+        results.append(
+            {
+                "layer": pair[0],
+                "neuron": pair[1],
+                "auroc": round(auc_sym, 4),
+                "direction": "higher_on_ai" if direction > 0 else "higher_on_real",
+                "real_mean_peak": round(float(vals[y_a == 0].mean()), 4) if (y_a == 0).any() else 0.0,
+                "ai_mean_peak": round(float(vals[y_a == 1].mean()), 4) if (y_a == 1).any() else 0.0,
+                "per_generator_mean_peak": per_gen,
+            }
+        )
+
+    combo_auc = float(roc_auc_score(y_a, combined_scores)) if has_both and combined_scores.std() > 1e-6 else 0.5
+    return {
+        "dataset_source": src,
+        "num_images": len(train_s),
+        "neurons": results,
+        "combined_equal_weight_auroc": round(max(combo_auc, 1.0 - combo_auc), 4),
+    }

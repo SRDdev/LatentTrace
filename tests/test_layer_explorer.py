@@ -10,6 +10,7 @@ from latenttrace.layer_explorer import (
     plot_real_vs_fake_dog_neurons_by_layer,
     plot_specific_neuron,
     plot_all_layers_neuron_heatmaps,
+    evaluate_top_neurons_on_mixed_images,
 )
 from latenttrace.models import load_vision_backbone
 
@@ -43,3 +44,9 @@ def test_capture_all_layers_and_plots(tmp_path):
         assert p is not None and p.exists()
     assert len(per_layer) == 3
     assert "best_layer" in stats and "best_neuron" in stats
+
+    mixed = evaluate_top_neurons_on_mixed_images(
+        backbone, [(1, stats["best_neuron"]), (2, 0)], device=device, n_real=4, n_fake=4, allow_hf_download=False
+    )
+    assert mixed["num_images"] == 8
+    assert len(mixed["neurons"]) == 2
