@@ -337,3 +337,77 @@ def plot_real_vs_fake_dog_neurons_by_layer(
         "per_layer_best_neuron": best_neuron_per_layer,
     }
     return out, stats
+
+
+def _grid_shape_for_neurons(n_neurons: int) -> Tuple[int, int]:
+    """Find a near-square (rows, cols) grid for n_neurons (e.g. 3072 -> 48x64)."""
+    root = int(math.isqrt(n_neurons))
+    for r in range(root, 0, -1):
+        if n_neurons % r == 0:
+            return (r, n_neurons // r)
+    cols = math.ceil(math.sqrt(n_neurons))
+    rows = math.ceil(n_neurons / cols)
+    return (rows, cols)
+
+
+def plot_all_layers_neuron_heatmaps(
+    trace: MultiLayerTrace,
+    out_dir: str | Path,
+    kind: str = "mlp",
+) -> Tuple[Path, List[Path]]:
+    """Render one all-neuron heatmap per layer (L0..L11) AND one combined 3x4 grid of all layers.
+    Each cell in the 2D grid (e.g. 48x64 = 3072) is one native neuron's peak-patch activation.
+    """
+    tensor_list = trace.mlp if kind == "mlp" else trace.residual
+    n_layers = len(tensor_list)
+    d_neurons = tensor_list[0].size(-1)
+    gh, gw = _grid_shape_for_neurons(d_neurons)
+
+    out_root = Path(out_dir)
+    per_layer_dir = out_root / "per_layer_neuron_maps"
+    per_layer_dir.mkdir(parents=True, exist_ok=True)
+
+    layer_grids: List[np.ndarray] = []
+    for l_idx in range(n_layers):
+        # Mean over images of each neuron's peak patch activation -> (D,)
+        vals = tensor_list[l_idx].max(dim=1).values.mean(dim=0).numpy()
+        padded = np.zeros(gh * gw, dtype=np.float32)
+        padded[:d_neurons] = vals
+        layer_grids.append(padded.reshape(gh, gw))
+
+    vmax = float(max(g.max() for g in layer_grids)) if layer_grids else 1.0
+    per_layer_paths: List[Path] = []
+    for l_idx, grid in enumerate(layer_grids):
+        fig, ax = plt.subplots(figsize=(6.5, 5.0))
+        im = ax.imshow(grid, cmap="inferno", vmin=0.0, vmax=vmax, aspect="auto")
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+        ax.set_title(f"Layer {l_idx} — All {d_neurons} {kind.upper()} Neurons ({gh}x{gw})")
+        ax.set_xlabel("Neuron Column")
+        ax.set_ylabel("Neuron Row")
+        plt.tight_layout()
+        p = per_layer_dir / f"layer_{l_idx:02d}_all_neurons.png"
+        fig.savefig(p, dpi=130)
+        plt.close(fig)
+        per_layer_paths.append(p)
+
+    cols = 4
+    rows = math.ceil(n_layers / cols)
+    fig, axes = plt.subplots(rows, cols, figsize=(3.8 * cols, 3.0 * rows))
+    axes_flat = np.atleast_1d(axes).ravel()
+    for ax in axes_flat:
+        ax.axis("off")
+
+    for l_idx, grid in enumerate(layer_grids):
+        ax = axes_flat[l_idx]
+        ax.axis("on")
+        ax.imshow(grid, cmap="inferno", vmin=0.0, vmax=vmax, aspect="auto")
+        ax.set_title(f"L{l_idx} (max={grid.max():.2f})", fontsize=9)
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    fig.suptitle(f"Combined All-Neuron Heatmap Grid Across All {n_layers} Layers ({d_neurons} {kind.upper()} Neurons/Layer)", fontsize=12)
+    plt.tight_layout()
+    combined_path = out_root / "05_all_layers_neuron_grid_combined.png"
+    fig.savefig(combined_path, dpi=150)
+    plt.close(fig)
+    return combined_path, per_layer_paths

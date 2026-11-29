@@ -9,6 +9,7 @@ from latenttrace.layer_explorer import (
     plot_layer_spatial_progression,
     plot_real_vs_fake_dog_neurons_by_layer,
     plot_specific_neuron,
+    plot_all_layers_neuron_heatmaps,
 )
 from latenttrace.models import load_vision_backbone
 
@@ -36,7 +37,9 @@ def test_capture_all_layers_and_plots(tmp_path):
     p2 = plot_layer_neuron_distributions(trace, tmp_path / "p2.png")
     p3 = plot_specific_neuron(trace, layer=1, neuron=0, kind="mlp", max_images=4, out_path=tmp_path / "p3.png")
     p4, stats = plot_real_vs_fake_dog_neurons_by_layer(trace, tmp_path / "p4.png")
+    p5, per_layer = plot_all_layers_neuron_heatmaps(trace, tmp_path, kind="mlp")
 
-    for p in [p1, p2, p3, p4]:
+    for p in [p1, p2, p3, p4, p5]:
         assert p is not None and p.exists()
+    assert len(per_layer) == 3
     assert "best_layer" in stats and "best_neuron" in stats
