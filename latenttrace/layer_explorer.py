@@ -846,3 +846,339 @@ def run_2000_stress_test(
     }
     save_json(report, out_root / "stress_test_2000_report.json")
     return report
+
+
+def _fast_auroc_matrix(scores_2d: np.ndarray, y_bin: np.ndarray) -> np.ndarray:
+    """Vectorized exact Mann-Whitney U AUROC for all columns of scores_2d (N, D) against binary y_bin (N,)."""
+    from scipy.stats import rankdata
+
+    pos_mask = y_bin == 1
+    n_pos = int(pos_mask.sum())
+    n_neg = int((~pos_mask).sum())
+    if n_pos == 0 or n_neg == 0:
+        return np.full(scores_2d.shape[1], 0.5, dtype=np.float32)
+
+    ranks = rankdata(scores_2d, axis=0, method="average")
+    pos_rank_sum = ranks[pos_mask].sum(axis=0)
+    auc = (pos_rank_sum - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
+    return auc.astype(np.float32)
+
+
+@torch.no_grad()
+def run_10k_benchmark(
+    backbone: VisionBackboneWrapper,
+    device: torch.device,
+    n_real: int = 5000,
+    n_fake: int = 5000,
+    seed: int = 42,
+    batch_size: int = 64,
+    allow_hf_download: bool = True,
+    out_dir: str | Path = "/content/drive/MyDrive/LatentTrace_10K_Benchmark",
+) -> Dict[str, Any]:
+    """GPU-optimized 10,000-image (5k Real + 5k AI) benchmark tracking all 16 key neurons
+    plus full 36,864-neuron AUROC & per-generator stats, saved to a single Drive folder + zip.
+    """
+    import gc
+    import zipfile
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import accuracy_score, roc_auc_score
+    from .data import load_synthetic_forensic_samples
+    from .utils import save_json
+
+    orig_4 = [(6, 1875), (7, 441), (8, 467), (9, 2077)]
+    univ_4 = [(5, 1493), (7, 1077), (10, 275), (10, 2323)]
+    new_8 = [(11, 2715), (11, 2357), (9, 1697), (4, 1167), (0, 1339), (10, 300), (11, 1054), (0, 2702)]
+    all_16 = orig_4 + univ_4 + new_8
+
+    encoder_layers = (
+        backbone.vision_model.vision_model.encoder.layers
+        if hasattr(backbone.vision_model, "vision_model")
+        else backbone.vision_model.encoder.layers
+    )
+    num_layers = len(encoder_layers)
+    d_mlp = int(encoder_layers[0].mlp.fc1.out_features)
+    valid_16 = [(li, ni) for li, ni in all_16 if li < num_layers and ni < d_mlp]
+
+    def _iter_batches():
+        if allow_hf_download:
+            try:
+                from datasets import load_dataset
+
+                ds = load_dataset("Rajarshi-Roy-research/Defactify_Image_Dataset", split="train", streaming=True)
+                ds = ds.shuffle(seed=seed, buffer_size=4000)
+                per_gen = max(1, n_fake // 5)
+                quotas = {0: n_real, 1: per_gen, 2: per_gen, 3: per_gen, 4: per_gen, 5: max(1, n_fake - 4 * per_gen)}
+                counts = {k: 0 for k in quotas}
+                buf: List[VisionSample] = []
+                sid = 0
+                for row in ds:
+                    lb = int(row["Label_B"])
+                    la = int(row["Label_A"])
+                    if lb not in quotas or counts[lb] >= quotas[lb]:
+                        if sum(counts.values()) >= sum(quotas.values()):
+                            break
+                        continue
+                    img = row["Image"]
+                    if not isinstance(img, Image.Image):
+                        img = Image.open(img)
+                    buf.append(VisionSample(sample_id=sid, image=img.convert("RGB"), label_a=la, label_b=lb, caption=str(row.get("Caption") or "")))
+                    counts[lb] += 1
+                    sid += 1
+                    if len(buf) >= batch_size:
+                        yield buf, "hf:Rajarshi-Roy-research/Defactify_Image_Dataset"
+                        buf = []
+                    if sum(counts.values()) >= sum(quotas.values()):
+                        break
+                if buf:
+                    yield buf, "hf:Rajarshi-Roy-research/Defactify_Image_Dataset"
+                return
+            except Exception as exc:
+                print(f"[warn] HF 10k streaming failed ({exc}); falling back to synthetic_forensic.")
+
+        synth, _, src_name = load_synthetic_forensic_samples(max_train_samples=n_real + n_fake, max_eval_samples=4, seed=seed)
+        for i in range(0, len(synth), batch_size):
+            yield synth[i : i + batch_size], src_name
+
+    layer_peaks: List[List[torch.Tensor]] = [[] for _ in range(num_layers)]
+    tracked_active_counts: Dict[Tuple[int, int], List[torch.Tensor]] = {p: [] for p in valid_16}
+    handles = []
+
+    def _make_hook(l_idx: int):
+        t_in = [(li, ni) for li, ni in valid_16 if li == l_idx]
+
+        def _hook(_mod, _inp, out):
+            layer_peaks[l_idx].append(out.max(dim=1).values.detach().to(dtype=torch.float16, device="cpu"))
+            for li, ni in t_in:
+                tracked_active_counts[(li, ni)].append((out[:, :, ni] > 0).sum(dim=1).detach().to(dtype=torch.int16, device="cpu"))
+
+        return _hook
+
+    for l_idx in range(num_layers):
+        handles.append(encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_hook(l_idx)))
+
+    model_dtype = next(backbone.vision_model.parameters()).dtype
+    y_a_list, y_b_list, buckets = [], [], []
+    src = "unknown"
+    processed = 0
+
+    try:
+        for batch, b_src in _iter_batches():
+            src = b_src
+            for s in batch:
+                y_a_list.append(int(s.label_a))
+                y_b_list.append(int(s.label_b))
+                buckets.append(_tag_diagnostic_bucket(s.caption, s.image))
+            inputs = backbone.processor(images=[s.image for s in batch], return_tensors="pt")
+            pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
+            backbone.vision_model(pixel_values=pixel_values)
+            processed += len(batch)
+            if processed % 1000 < batch_size:
+                print(f"[10k_benchmark] processed {processed}/{n_real + n_fake} images...")
+            del batch, inputs, pixel_values
+    finally:
+        for h in handles:
+            h.remove()
+        gc.collect()
+
+    y_a = np.asarray(y_a_list, dtype=np.int32)
+    y_b = np.asarray(y_b_list, dtype=np.int32)
+    buckets_arr = np.asarray(buckets)
+    n_total = len(y_a)
+
+    # Compute exact AUROC + generator means for all 36,864 neurons layer-by-layer (low RAM)
+    auroc_overall = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    auroc_animals = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    auroc_unrelated = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    direction_mat = np.zeros((num_layers, d_mlp), dtype=np.int8)  # +1 higher on AI, -1 higher on Real
+    real_mean_pk = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    ai_mean_pk = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    real_fire_rate = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    ai_fire_rate = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    gen_mean_pk = np.zeros((len(DEFACTIFY_GENERATOR_NAMES), num_layers, d_mlp), dtype=np.float32)
+
+    m_ani = buckets_arr == "animals_dogs"
+    m_unr = buckets_arr == "unrelated_everyday"
+    m_real = y_a == 0
+    m_ai = y_a == 1
+
+    tracked_vectors: Dict[Tuple[int, int], np.ndarray] = {}
+    tracked_set = set(valid_16)
+
+    for l_idx in range(num_layers):
+        mat = torch.cat(layer_peaks[l_idx], dim=0).float().numpy()  # (N, D_mlp)
+        layer_peaks[l_idx] = []  # free fp16 chunks immediately
+        for li, ni in [p for p in tracked_set if p[0] == l_idx]:
+            tracked_vectors[(li, ni)] = mat[:, ni].copy()
+
+        raw_auc = _fast_auroc_matrix(mat, y_a)
+        direction_mat[l_idx] = np.where(raw_auc >= 0.5, 1, -1).astype(np.int8)
+        auroc_overall[l_idx] = np.maximum(raw_auc, 1.0 - raw_auc)
+
+        if m_ani.any() and len(np.unique(y_a[m_ani])) > 1:
+            a_ani = _fast_auroc_matrix(mat[m_ani], y_a[m_ani])
+            auroc_animals[l_idx] = np.maximum(a_ani, 1.0 - a_ani)
+        else:
+            auroc_animals[l_idx] = auroc_overall[l_idx]
+
+        if m_unr.any() and len(np.unique(y_a[m_unr])) > 1:
+            a_unr = _fast_auroc_matrix(mat[m_unr], y_a[m_unr])
+            auroc_unrelated[l_idx] = np.maximum(a_unr, 1.0 - a_unr)
+        else:
+            auroc_unrelated[l_idx] = auroc_overall[l_idx]
+
+        if m_real.any():
+            real_mean_pk[l_idx] = mat[m_real].mean(axis=0)
+            real_fire_rate[l_idx] = (mat[m_real] > 0).mean(axis=0)
+        if m_ai.any():
+            ai_mean_pk[l_idx] = mat[m_ai].mean(axis=0)
+            ai_fire_rate[l_idx] = (mat[m_ai] > 0).mean(axis=0)
+        for g_idx in range(len(DEFACTIFY_GENERATOR_NAMES)):
+            mg = y_b == g_idx
+            if mg.any():
+                gen_mean_pk[g_idx, l_idx] = mat[mg].mean(axis=0)
+
+    subj_inv = np.minimum(auroc_animals, auroc_unrelated)
+
+    # Tracked 16-neuron individual stats
+    tracked_stats: List[Dict[str, Any]] = []
+    for li, ni in valid_16:
+        act_cnt = torch.cat(tracked_active_counts[(li, ni)], dim=0).numpy() if tracked_active_counts[(li, ni)] else np.zeros(n_total)
+        group = "orig_4" if (li, ni) in orig_4 else ("univ_4" if (li, ni) in univ_4 else "new_8")
+        tracked_stats.append({
+            "id": f"L{li} #{ni}",
+            "layer": li,
+            "neuron": ni,
+            "group": group,
+            "auroc_overall": round(float(auroc_overall[li, ni]), 4),
+            "auroc_animals": round(float(auroc_animals[li, ni]), 4),
+            "auroc_unrelated": round(float(auroc_unrelated[li, ni]), 4),
+            "subject_invariant_auroc": round(float(subj_inv[li, ni]), 4),
+            "direction": "higher_on_ai" if direction_mat[li, ni] > 0 else "higher_on_real",
+            "real_mean_peak": round(float(real_mean_pk[li, ni]), 4),
+            "ai_mean_peak": round(float(ai_mean_pk[li, ni]), 4),
+            "real_fire_rate": round(float(real_fire_rate[li, ni]), 4),
+            "ai_fire_rate": round(float(ai_fire_rate[li, ni]), 4),
+            "real_mean_active_patches": round(float(act_cnt[m_real].mean()), 2) if m_real.any() else 0.0,
+            "ai_mean_active_patches": round(float(act_cnt[m_ai].mean()), 2) if m_ai.any() else 0.0,
+            "per_generator_mean_peak": {
+                DEFACTIFY_GENERATOR_NAMES[g]: round(float(gen_mean_pk[g, li, ni]), 4)
+                for g in range(len(DEFACTIFY_GENERATOR_NAMES))
+            },
+        })
+
+    # Joint Probes (70/30 split)
+    rng = np.random.default_rng(seed)
+    perm = np.arange(n_total)
+    rng.shuffle(perm)
+    sp = int(0.7 * n_total)
+    tr_idx, ev_idx = perm[:sp], perm[sp:]
+
+    def _eval_probe_set(pairs: List[Tuple[int, int]]) -> Dict[str, Any]:
+        pairs_ok = [p for p in pairs if p in tracked_vectors]
+        if not pairs_ok or len(np.unique(y_a[tr_idx])) < 2:
+            return {"eval_accuracy": 0.5, "eval_auroc": 0.5}
+        x = np.stack([tracked_vectors[p] for p in pairs_ok], axis=1)
+        clf = LogisticRegression(max_iter=500, C=1.0).fit(x[tr_idx], y_a[tr_idx])
+        probs = clf.predict_proba(x[ev_idx])[:, 1]
+        preds = clf.predict(x[ev_idx])
+        res: Dict[str, Any] = {
+            "neurons": [f"L{li}#{ni}" for li, ni in pairs_ok],
+            "eval_accuracy": round(float(accuracy_score(y_a[ev_idx], preds)), 4),
+            "eval_auroc": round(float(roc_auc_score(y_a[ev_idx], probs)), 4) if len(np.unique(y_a[ev_idx])) > 1 else 0.5,
+            "weights": [round(float(w), 4) for w in clf.coef_[0]],
+            "bias": round(float(clf.intercept_[0]), 4),
+            "per_generator_accuracy": {
+                DEFACTIFY_GENERATOR_NAMES[g]: round(float((preds[y_b[ev_idx] == g] == (0 if g == 0 else 1)).mean()), 4)
+                for g in range(len(DEFACTIFY_GENERATOR_NAMES))
+                if (y_b[ev_idx] == g).any()
+            },
+        }
+        return res
+
+    probe_comparison = {
+        "orig_4": _eval_probe_set(orig_4),
+        "univ_4": _eval_probe_set(univ_4),
+        "new_8": _eval_probe_set(new_8),
+        "combined_16": _eval_probe_set(valid_16),
+    }
+
+    # Top-50 Subject-Invariant neurons globally
+    flat_top = np.argsort(-subj_inv.ravel())[:50]
+    top_50 = []
+    for fi in flat_top:
+        li, ni = divmod(int(fi), d_mlp)
+        top_50.append({
+            "layer": li,
+            "neuron": ni,
+            "subject_invariant_auroc": round(float(subj_inv[li, ni]), 4),
+            "overall_auroc": round(float(auroc_overall[li, ni]), 4),
+            "animals_auroc": round(float(auroc_animals[li, ni]), 4),
+            "unrelated_auroc": round(float(auroc_unrelated[li, ni]), 4),
+            "direction": "higher_on_ai" if direction_mat[li, ni] > 0 else "higher_on_real",
+            "real_mean_peak": round(float(real_mean_pk[li, ni]), 4),
+            "ai_mean_peak": round(float(ai_mean_pk[li, ni]), 4),
+        })
+
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    # Save diagnostic comparison plot
+    plot_path = out_root / "benchmark_10k_summary.png"
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
+    p_names = list(probe_comparison.keys())
+    p_aucs = [probe_comparison[k]["eval_auroc"] for k in p_names]
+    p_accs = [probe_comparison[k]["eval_accuracy"] for k in p_names]
+    xp = np.arange(len(p_names))
+    ax1.bar(xp - 0.18, p_accs, width=0.35, label="Accuracy", color="#3b82f6")
+    ax1.bar(xp + 0.18, p_aucs, width=0.35, label="AUROC", color="#f97316")
+    ax1.set_xticks(xp)
+    ax1.set_xticklabels(p_names)
+    ax1.set_ylim(0.4, 1.02)
+    ax1.set_title(f"10K Benchmark ({n_total} imgs): Neuron Group Probes")
+    ax1.legend()
+
+    ax2.plot(range(num_layers), auroc_overall.max(axis=1), marker="o", color="#dc2626", label="Max Single-Neuron AUROC")
+    ax2.plot(range(num_layers), subj_inv.max(axis=1), marker="s", color="#10b981", label="Max Subject-Invariant AUROC")
+    ax2.set_title("Best Native Neuron AUROC by Layer (All 36,864)")
+    ax2.set_xlabel("SigLIP Layer")
+    ax2.set_ylim(0.45, 1.02)
+    ax2.legend()
+    plt.tight_layout()
+    fig.savefig(plot_path, dpi=140)
+    plt.close(fig)
+
+    report = {
+        "dataset_source": src,
+        "num_images": n_total,
+        "real_count": int(m_real.sum()),
+        "ai_count": int(m_ai.sum()),
+        "probe_comparison": probe_comparison,
+        "tracked_16_neurons": tracked_stats,
+        "top_50_subject_invariant_neurons": top_50,
+        "figure": str(plot_path),
+    }
+    json_path = out_root / "benchmark_10k_report.json"
+    npz_path = out_root / "full_10k_neuron_stats.npz"
+    save_json(report, json_path)
+    np.savez_compressed(
+        npz_path,
+        auroc_overall=auroc_overall,
+        auroc_animals=auroc_animals,
+        auroc_unrelated=auroc_unrelated,
+        subject_invariant_auroc=subj_inv,
+        direction=direction_mat,
+        real_mean_peak=real_mean_pk,
+        ai_mean_peak=ai_mean_pk,
+        real_fire_rate=real_fire_rate,
+        ai_fire_rate=ai_fire_rate,
+        per_generator_mean_peak=gen_mean_pk,
+    )
+
+    zip_path = out_root / "benchmark_10k_bundle.zip"
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for p in [json_path, npz_path, plot_path]:
+            if p.exists():
+                zf.write(p, arcname=p.name)
+
+    print(f"[10k_benchmark] Saved report + full 36,864-neuron NPZ + zip in: {out_root}")
+    return report
