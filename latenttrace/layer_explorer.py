@@ -1483,3 +1483,135 @@ def run_fragfake_benchmark(
 
     print(f"[fragfake] Saved report + full 36,864-neuron NPZ + zip in: {out_root}")
     return report
+
+
+@torch.no_grad()
+def harvest_defactify_all_neurons(
+    backbone: VisionBackboneWrapper,
+    device: torch.device,
+    splits: Sequence[str] = ("validation", "train", "test"),
+    shard_size: int = 2000,
+    batch_size: int = 64,
+    max_per_split: Optional[int] = None,
+    allow_hf_download: bool = True,
+    out_dir: str | Path = "/content/drive/MyDrive/LatentTrace_Defactify_AllNeurons",
+) -> Dict[str, Any]:
+    """Stream Defactify_Image_Dataset splits on GPU and save per-image 36,864 peak-patch neuron values
+    (shape per shard: (N, 12, 3072) float16) + Label_A + Label_B + Captions directly into Drive shards.
+    Supports automatic resume by skipping existing shard files.
+    """
+    import gc
+    from .data import load_synthetic_forensic_samples
+    from .utils import save_json
+
+    encoder_layers = (
+        backbone.vision_model.vision_model.encoder.layers
+        if hasattr(backbone.vision_model, "vision_model")
+        else backbone.vision_model.encoder.layers
+    )
+    num_layers = len(encoder_layers)
+    d_mlp = int(encoder_layers[0].mlp.fc1.out_features)
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    model_dtype = next(backbone.vision_model.parameters()).dtype
+
+    summary: Dict[str, Any] = {"dataset": "Rajarshi-Roy-research/Defactify_Image_Dataset", "splits": {}}
+
+    for split_name in splits:
+        split_dir = out_root / split_name
+        split_dir.mkdir(parents=True, exist_ok=True)
+
+        if allow_hf_download:
+            from datasets import load_dataset
+            ds_iter = iter(load_dataset("Rajarshi-Roy-research/Defactify_Image_Dataset", split=split_name, streaming=True))
+        else:
+            synth, _, _ = load_synthetic_forensic_samples(max_train_samples=max_per_split or 24, max_eval_samples=4, seed=42)
+            ds_iter = iter([
+                {"Image": s.image, "Label_A": s.label_a, "Label_B": s.label_b, "Caption": s.caption}
+                for s in synth
+            ])
+
+        shard_idx = 0
+        total_split = 0
+        done = False
+
+        while not done:
+            shard_path = split_dir / f"shard_{shard_idx:03d}.npz"
+            # Collect up to shard_size rows
+            rows_buf = []
+            while len(rows_buf) < shard_size:
+                if max_per_split is not None and total_split + len(rows_buf) >= max_per_split:
+                    done = True
+                    break
+                try:
+                    rows_buf.append(next(ds_iter))
+                except StopIteration:
+                    done = True
+                    break
+
+            if not rows_buf:
+                break
+
+            n_shard = len(rows_buf)
+            total_split += n_shard
+            if shard_path.exists():
+                print(f"[{split_name}] skipping existing {shard_path.name} ({n_shard} imgs)")
+                shard_idx += 1
+                continue
+
+            # Pre-allocate compact fp16 array for this shard only: (N_shard, 12, 3072) -> ~147 MB for 2k imgs
+            shard_acts = np.empty((n_shard, num_layers, d_mlp), dtype=np.float16)
+            label_a = np.empty(n_shard, dtype=np.int8)
+            label_b = np.empty(n_shard, dtype=np.int8)
+            captions: List[str] = []
+
+            batch_buf: List[np.ndarray] = [np.empty(0) for _ in range(num_layers)]
+            handles = []
+
+            def _make_hook(l_idx: int):
+                def _hook(_mod, _inp, out):
+                    batch_buf[l_idx] = out.max(dim=1).values.detach().to(dtype=torch.float16, device="cpu").numpy()
+                return _hook
+
+            for l_idx in range(num_layers):
+                handles.append(encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_hook(l_idx)))
+
+            try:
+                for start in range(0, n_shard, batch_size):
+                    sub = rows_buf[start : start + batch_size]
+                    imgs = []
+                    for offset, row in enumerate(sub):
+                        img = row["Image"]
+                        if not isinstance(img, Image.Image):
+                            img = Image.open(img)
+                        imgs.append(img.convert("RGB"))
+                        label_a[start + offset] = int(row["Label_A"])
+                        label_b[start + offset] = int(row["Label_B"])
+                        captions.append(str(row.get("Caption") or ""))
+
+                    inputs = backbone.processor(images=imgs, return_tensors="pt")
+                    pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
+                    backbone.vision_model(pixel_values=pixel_values)
+                    for l_idx in range(num_layers):
+                        shard_acts[start : start + len(sub), l_idx, :] = batch_buf[l_idx]
+                    del imgs, inputs, pixel_values
+            finally:
+                for h in handles:
+                    h.remove()
+
+            np.savez_compressed(
+                shard_path,
+                activations=shard_acts,
+                label_a=label_a,
+                label_b=label_b,
+                captions=np.asarray(captions, dtype=object),
+            )
+            print(f"[{split_name}] saved {shard_path.name} | shape={shard_acts.shape} | total={total_split}")
+            del shard_acts, rows_buf
+            gc.collect()
+            shard_idx += 1
+
+        summary["splits"][split_name] = {"num_images": total_split, "num_shards": shard_idx, "dir": str(split_dir)}
+
+    save_json(summary, out_root / "harvest_manifest.json")
+    return summary

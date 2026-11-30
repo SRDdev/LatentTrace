@@ -14,6 +14,7 @@ from latenttrace.layer_explorer import (
     run_2000_stress_test,
     run_10k_benchmark,
     run_fragfake_benchmark,
+    harvest_defactify_all_neurons,
 )
 from latenttrace.models import load_vision_backbone
 
@@ -93,3 +94,11 @@ def test_capture_all_layers_and_plots(tmp_path):
     assert ff["num_images"] == 12
     assert ff["edit_type_counts"] == {"addition": 4, "replacement": 4}
     assert (tmp_path / "ff_out" / "fragfake_benchmark_bundle.zip").exists()
+
+    h_sum = harvest_defactify_all_neurons(
+        backbone, device=device, splits=("validation",), shard_size=5, batch_size=4, max_per_split=8, allow_hf_download=False, out_dir=tmp_path / "all_neurons"
+    )
+    assert h_sum["splits"]["validation"]["num_images"] == 8
+    assert h_sum["splits"]["validation"]["num_shards"] == 2
+    s0 = np.load(tmp_path / "all_neurons" / "validation" / "shard_000.npz", allow_pickle=True)
+    assert s0["activations"].shape == (5, 3, 256)
