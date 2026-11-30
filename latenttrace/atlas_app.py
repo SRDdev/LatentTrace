@@ -277,7 +277,7 @@ def render_neuron_atlas_figure(
         title=f"SigLIP 2 MLP Neuron Activation Atlas — {rec.label} ({rec.cache_status})",
         xaxis_title="Transformer Layer",
         yaxis_title="MLP Neuron Index",
-        height=620,
+        height=760,
         margin=dict(l=60, r=20, t=50, b=40),
         template="plotly_dark",
     )
@@ -338,7 +338,7 @@ def render_patch_inspector_figure(
     fig.update_xaxes(showticklabels=False)
     fig.update_layout(
         title=f"L{layer} MLP #{neuron} — {view_mode} | max={patch_vals.max():.4f}, mean={patch_vals.mean():.4f}",
-        height=420,
+        height=660,
         margin=dict(l=10, r=10, t=45, b=10),
         template="plotly_dark",
     )
@@ -390,7 +390,7 @@ def render_comparison_figure(
     fig.update_layout(
         title=f"Image A vs Image B Comparison — L{layer} MLP #{neuron} (diff max={vb.max() - va.max():+.4f}, mean={vb.mean() - va.mean():+.4f})",
         barmode="overlay",
-        height=340,
+        height=560,
         margin=dict(l=20, r=20, t=55, b=20),
         template="plotly_dark",
     )
@@ -476,40 +476,46 @@ def create_gradio_atlas_app(
     _on_table_select.__annotations__ = {"evt": gr.SelectData}
 
     with gr.Blocks(title="LatentTrace — SigLIP 2 Interactive Neuron Atlas") as demo:
-        gr.Markdown("# LatentTrace: Interactive SigLIP 2 Neuron Activation Atlas & Live Experiments")
+        gr.Markdown("# LatentTrace: Interactive SigLIP 2 Neuron Activation Atlas")
         with gr.Row():
-            with gr.Column(scale=1):
-                up_a = gr.Image(type="pil", label="Upload Image A (e.g., Real)")
-                choice_a = gr.Dropdown(choices=choices, value=choices[0] if choices else None, label="Or Pick Dataset / Failure Gallery Image A")
-            with gr.Column(scale=1):
-                up_b = gr.Image(type="pil", label="Upload Image B (e.g., AI / Comparison)")
-                choice_b = gr.Dropdown(choices=choices, value=choices[min(1, len(choices) - 1)] if choices else None, label="Or Pick Dataset / Failure Gallery Image B")
-            with gr.Column(scale=1):
-                layer_in = gr.Number(value=7, precision=0, label="Selected Layer (0..11)")
-                neuron_in = gr.Number(value=1077, precision=0, label="Selected MLP Neuron Index (0..3071)")
-                agg_mode = gr.Radio(["max", "mean"], value="max", label="Atlas Patch Aggregation")
-                norm_mode = gr.Radio(["raw", "z_score", "min_max"], value="raw", label="Activation Scaling")
-                scale_scope = gr.Radio(["per_layer", "global"], value="per_layer", label="Scaling Scope")
-                clip_pct = gr.Slider(95.0, 100.0, value=99.5, step=0.5, label="Percentile Clipping")
-                colorscale = gr.Dropdown(["Inferno", "Viridis", "Plasma", "RdBu"], value="Inferno", label="Colorscale")
-                view_mode = gr.Radio(["Overlay", "Heatmap", "Patch Grid", "Original Image"], value="Overlay", label="Patch Inspector View")
-                run_btn = gr.Button("Extract & Update Atlas", variant="primary")
+            choice_a = gr.Dropdown(choices=choices, value=choices[0] if choices else None, label="Image A (Dataset / Failure Gallery)", scale=2)
+            choice_b = gr.Dropdown(choices=choices, value=choices[min(1, len(choices) - 1)] if choices else None, label="Image B (Dataset / Failure Gallery)", scale=2)
+            layer_in = gr.Number(value=7, precision=0, label="Layer (0..11)", scale=1)
+            neuron_in = gr.Number(value=1077, precision=0, label="MLP Neuron (0..3071)", scale=1)
+            run_btn = gr.Button("Extract & Update", variant="primary", scale=1)
 
-        with gr.Row():
-            prev_a = gr.Image(label="Active Image A", height=220)
-            prev_b = gr.Image(label="Active Image B", height=220)
         stats_out = gr.Markdown()
 
-        atlas_plot = gr.Plot(label="Full Layer-by-Layer MLP Neuron Activation Atlas (Zoom & Hover)")
-        with gr.Row():
-            patch_plot = gr.Plot(label="Patch-Level Spatial Inspector (Image A)")
-            comp_plot = gr.Plot(label="Image A vs Image B Comparison & Distribution")
+        with gr.Tabs():
+            with gr.Tab("1. Full Neuron Atlas"):
+                with gr.Row():
+                    agg_mode = gr.Radio(["max", "mean"], value="max", label="Patch Aggregation")
+                    norm_mode = gr.Radio(["raw", "z_score", "min_max"], value="raw", label="Activation Scaling")
+                    scale_scope = gr.Radio(["per_layer", "global"], value="per_layer", label="Scaling Scope")
+                    clip_pct = gr.Slider(95.0, 100.0, value=99.5, step=0.5, label="Percentile Clipping")
+                    colorscale = gr.Dropdown(["Inferno", "Viridis", "Plasma", "RdBu"], value="Inferno", label="Colorscale")
+                atlas_plot = gr.Plot(label="Full Layer-by-Layer MLP Neuron Activation Atlas")
 
-        gr.Markdown("### Preloaded Investigation Neurons (Click any row to jump to that neuron)")
-        preloaded_df = gr.Dataframe(
-            headers=["ID", "Layer", "Neuron", "Prior Observation", "Image A (max / mean)", "Image B (max / mean)", "Diff (B - A)"],
-            interactive=False,
-        )
+            with gr.Tab("2. Patch Spatial Inspector"):
+                view_mode = gr.Radio(["Overlay", "Heatmap", "Patch Grid", "Original Image"], value="Overlay", label="Patch Inspector View")
+                patch_plot = gr.Plot(label="Patch-Level Spatial Inspector (Image A)")
+
+            with gr.Tab("3. Image A vs B Comparison"):
+                comp_plot = gr.Plot(label="Image A vs Image B Comparison & Distribution")
+
+            with gr.Tab("4. Upload Images & Preloaded 8 Neurons"):
+                with gr.Row():
+                    with gr.Column():
+                        up_a = gr.Image(type="pil", label="Upload Custom Image A")
+                        prev_a = gr.Image(label="Active Image A", height=220)
+                    with gr.Column():
+                        up_b = gr.Image(type="pil", label="Upload Custom Image B")
+                        prev_b = gr.Image(label="Active Image B", height=220)
+                gr.Markdown("### Preloaded Investigation Neurons (Click any row to jump to that neuron)")
+                preloaded_df = gr.Dataframe(
+                    headers=["ID", "Layer", "Neuron", "Prior Observation", "Image A (max / mean)", "Image B (max / mean)", "Diff (B - A)"],
+                    interactive=False,
+                )
 
         all_inputs = [up_a, choice_a, up_b, choice_b, layer_in, neuron_in, agg_mode, norm_mode, scale_scope, clip_pct, colorscale, view_mode]
         all_outputs = [prev_a, prev_b, stats_out, atlas_plot, patch_plot, comp_plot, preloaded_df]
