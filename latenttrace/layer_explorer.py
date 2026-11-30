@@ -761,20 +761,45 @@ def run_2000_stress_test(
     fn_order = fake_indices[np.argsort(all_probs[fake_indices])][:6] if len(fake_indices) else []
 
     gallery_path = out_root / "06_target_neurons_failure_gallery.png"
+    gallery_thumbs_dir = out_root / "failure_gallery_thumbs"
+    gallery_thumbs_dir.mkdir(parents=True, exist_ok=True)
+    gallery_items: List[Dict[str, Any]] = []
+
     fig, axes = plt.subplots(2, 6, figsize=(18, 6.4))
     for ax in axes.ravel():
         ax.axis("off")
     for c_i, s_idx in enumerate(fp_order):
         _overlay_patch_map(axes[0, c_i], thumbs[s_idx], vis_maps[s_idx], grid_hw)
         axes[0, c_i].set_title(f"FP (Real->AI p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
+        t_path = gallery_thumbs_dir / f"fp_{c_i}_{s_idx}.png"
+        thumbs[s_idx].save(t_path)
+        gallery_items.append({
+            "kind": "false_positive",
+            "label": f"FP #{c_i+1} | Real->AI p={all_probs[s_idx]:.2f} | {buckets[s_idx]}",
+            "generator": "real_coco",
+            "bucket": buckets[s_idx],
+            "ai_prob": round(float(all_probs[s_idx]), 4),
+            "path": str(t_path),
+        })
     for c_i, s_idx in enumerate(fn_order):
         _overlay_patch_map(axes[1, c_i], thumbs[s_idx], vis_maps[s_idx], grid_hw)
         g_name = DEFACTIFY_GENERATOR_NAMES[y_b[s_idx]] if y_b[s_idx] < len(DEFACTIFY_GENERATOR_NAMES) else str(y_b[s_idx])
         axes[1, c_i].set_title(f"FN ({g_name} p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
+        t_path = gallery_thumbs_dir / f"fn_{c_i}_{s_idx}.png"
+        thumbs[s_idx].save(t_path)
+        gallery_items.append({
+            "kind": "false_negative",
+            "label": f"FN #{c_i+1} | {g_name} p={all_probs[s_idx]:.2f} | {buckets[s_idx]}",
+            "generator": g_name,
+            "bucket": buckets[s_idx],
+            "ai_prob": round(float(all_probs[s_idx]), 4),
+            "path": str(t_path),
+        })
     fig.suptitle(f"Failure Gallery on L{vis_pair[0]} MLP #{vis_pair[1]}: Top False Positives (Top) vs False Negatives (Bottom)", fontsize=11)
     plt.tight_layout()
     fig.savefig(gallery_path, dpi=140)
     plt.close(fig)
+    save_json(gallery_items, out_root / "failure_gallery_items.json")
 
     bucket_plot_path = out_root / "07_stress_test_bucket_breakdown.png"
     b_labels = list(bucket_metrics.keys())
