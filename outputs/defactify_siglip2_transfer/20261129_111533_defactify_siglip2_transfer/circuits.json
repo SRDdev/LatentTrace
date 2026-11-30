@@ -1,0 +1,518 @@
+{
+  "global_pairs": [
+    {
+      "feature_a": 1001,
+      "feature_b": 1892,
+      "co_occurrence": 556,
+      "jaccard": 0.9376053962900506,
+      "npmi": 0.14055121810307417
+    },
+    {
+      "feature_a": 1001,
+      "feature_b": 2712,
+      "co_occurrence": 555,
+      "jaccard": 0.9359190556492412,
+      "npmi": 0.13662014226629743
+    },
+    {
+      "feature_a": 2712,
+      "feature_b": 431,
+      "co_occurrence": 547,
+      "jaccard": 0.9239864864864865,
+      "npmi": 0.12846078049279167
+    },
+    {
+      "feature_a": 2179,
+      "feature_b": 2420,
+      "co_occurrence": 591,
+      "jaccard": 0.986644407345576,
+      "npmi": 0.10737729402950187
+    },
+    {
+      "feature_a": 1892,
+      "feature_b": 2712,
+      "co_occurrence": 551,
+      "jaccard": 0.9276094276094277,
+      "npmi": 0.10141172469647836
+    },
+    {
+      "feature_a": 2969,
+      "feature_b": 1070,
+      "co_occurrence": 557,
+      "jaccard": 0.9361344537815126,
+      "npmi": 0.09853906864867103
+    },
+    {
+      "feature_a": 564,
+      "feature_b": 910,
+      "co_occurrence": 590,
+      "jaccard": 0.9849749582637729,
+      "npmi": 0.09588004185501639
+    },
+    {
+      "feature_a": 266,
+      "feature_b": 2969,
+      "co_occurrence": 571,
+      "jaccard": 0.9564489112227805,
+      "npmi": 0.09212297914286406
+    },
+    {
+      "feature_a": 564,
+      "feature_b": 239,
+      "co_occurrence": 589,
+      "jaccard": 0.9833055091819699,
+      "npmi": 0.08647211518094622
+    },
+    {
+      "feature_a": 1070,
+      "feature_b": 2712,
+      "co_occurrence": 549,
+      "jaccard": 0.9226890756302522,
+      "npmi": 0.07598808666934227
+    },
+    {
+      "feature_a": 2868,
+      "feature_b": 266,
+      "co_occurrence": 587,
+      "jaccard": 0.9799666110183639,
+      "npmi": 0.07472200388582413
+    },
+    {
+      "feature_a": 1645,
+      "feature_b": 2279,
+      "co_occurrence": 546,
+      "jaccard": 0.9176470588235294,
+      "npmi": 0.06923081767122082
+    },
+    {
+      "feature_a": 2179,
+      "feature_b": 1001,
+      "co_occurrence": 573,
+      "jaccard": 0.9581939799331104,
+      "npmi": 0.06833267943116528
+    },
+    {
+      "feature_a": 2420,
+      "feature_b": 1001,
+      "co_occurrence": 573,
+      "jaccard": 0.9581939799331104,
+      "npmi": 0.06833267943116528
+    },
+    {
+      "feature_a": 855,
+      "feature_b": 266,
+      "co_occurrence": 586,
+      "jaccard": 0.9782971619365609,
+      "npmi": 0.067996299787031
+    },
+    {
+      "feature_a": 622,
+      "feature_b": 2712,
+      "co_occurrence": 553,
+      "jaccard": 0.9278523489932886,
+      "npmi": 0.06505199551920227
+    },
+    {
+      "feature_a": 564,
+      "feature_b": 33,
+      "co_occurrence": 585,
+      "jaccard": 0.9766277128547579,
+      "npmi": 0.06137629496797105
+    },
+    {
+      "feature_a": 2179,
+      "feature_b": 33,
+      "co_occurrence": 585,
+      "jaccard": 0.9766277128547579,
+      "npmi": 0.06137629496797105
+    },
+    {
+      "feature_a": 2420,
+      "feature_b": 33,
+      "co_occurrence": 585,
+      "jaccard": 0.9766277128547579,
+      "npmi": 0.06137629496797105
+    },
+    {
+      "feature_a": 239,
+      "feature_b": 1001,
+      "co_occurrence": 571,
+      "jaccard": 0.9548494983277592,
+      "npmi": 0.06089580229709471
+    }
+  ],
+  "per_generator_pairs": {
+    "real_coco": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 300,
+        "jaccard": 1.0
+      }
+    ],
+    "sd_2_1": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      }
+    ],
+    "sdxl": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      }
+    ],
+    "sd_3": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      }
+    ],
+    "dalle_3": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      }
+    ],
+    "midjourney_v6": [
+      {
+        "feature_a": 1520,
+        "feature_b": 2278,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1584,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1597,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 45,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2777,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 888,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 2151,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 871,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 84,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      },
+      {
+        "feature_a": 1520,
+        "feature_b": 1170,
+        "co_occurrence": 60,
+        "jaccard": 1.0
+      }
+    ]
+  }
+}

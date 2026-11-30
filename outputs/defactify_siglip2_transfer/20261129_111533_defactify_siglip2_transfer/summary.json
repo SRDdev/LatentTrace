@@ -1,0 +1,214 @@
+{
+  "config_name": "defactify_siglip2_transfer",
+  "config_path": "/content/LatentTrace/configs/experiments/defactify_siglip2_transfer.json",
+  "seed": 42,
+  "device": "cuda",
+  "git_revision": "19b14cc",
+  "dataset_source": "hf:Rajarshi-Roy-research/Defactify_Image_Dataset",
+  "model_source": "google/siglip2-base-patch16-224 (patches@layer9)",
+  "transfer_mode": "transfer",
+  "run_dir": "outputs/defactify_siglip2_transfer/20261129_111533_defactify_siglip2_transfer",
+  "harvest": {
+    "train_samples": 2400,
+    "eval_samples": 600,
+    "train_tokens": 470400,
+    "eval_tokens": 117600,
+    "hidden_dim": 768,
+    "grid_hw": [
+      14,
+      14
+    ]
+  },
+  "sae": {
+    "latent_dim": 3072,
+    "top_k": 32,
+    "train": {
+      "mse": 0.16326257221282475,
+      "r2": 0.8381613995059431,
+      "l0": 31.872767857142858,
+      "dead_count": 0,
+      "dead_fraction": 0.0
+    },
+    "eval": {
+      "mse": 0.17984872026508358,
+      "r2": 0.8205735895391949,
+      "l0": 32.695578231292515,
+      "dead_count": 0,
+      "dead_fraction": 0.0
+    },
+    "mean_drift": 0.2235310822725296
+  },
+  "binary_probe": {
+    "train_accuracy": 1.0,
+    "eval_accuracy": 0.9683333039283752,
+    "weight_norm": 4.2549662590026855,
+    "bias_norm": 0.004286253824830055,
+    "eval_auroc": 0.9953222222222222,
+    "eval_ap": 0.9953358794510964,
+    "eval_f1": 0.9680672268907563
+  },
+  "attribution_probe": {
+    "train_accuracy": 1.0,
+    "eval_accuracy": 0.8883333206176758,
+    "weight_norm": 14.996840476989746,
+    "bias_norm": 0.04308953881263733,
+    "eval_macro_f1": 0.8299335337889294,
+    "per_class": {
+      "real_coco": {
+        "precision": 0.9609120521172638,
+        "recall": 0.9833333333333333,
+        "f1": 0.9719934102141681,
+        "support": 300
+      },
+      "sd_2_1": {
+        "precision": 0.6825396825396826,
+        "recall": 0.7166666666666667,
+        "f1": 0.6991869918699187,
+        "support": 60
+      },
+      "sdxl": {
+        "precision": 0.8,
+        "recall": 0.7333333333333333,
+        "f1": 0.7652173913043478,
+        "support": 60
+      },
+      "sd_3": {
+        "precision": 0.7647058823529411,
+        "recall": 0.65,
+        "f1": 0.7027027027027027,
+        "support": 60
+      },
+      "dalle_3": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1": 0.9743589743589743,
+        "support": 60
+      },
+      "midjourney_v6": {
+        "precision": 0.8208955223880597,
+        "recall": 0.9166666666666666,
+        "f1": 0.8661417322834646,
+        "support": 60
+      }
+    },
+    "confusion_matrix": [
+      [
+        295,
+        1,
+        0,
+        3,
+        0,
+        1
+      ],
+      [
+        2,
+        43,
+        5,
+        4,
+        0,
+        6
+      ],
+      [
+        0,
+        8,
+        44,
+        4,
+        0,
+        4
+      ],
+      [
+        7,
+        9,
+        5,
+        39,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        57,
+        1
+      ],
+      [
+        2,
+        1,
+        1,
+        1,
+        0,
+        55
+      ]
+    ]
+  },
+  "raw_vs_sae": {
+    "raw_neurons": {
+      "eval_accuracy": 0.9516666531562805,
+      "eval_auroc": 0.9914444444444446,
+      "probe_weight_gini": 0.4440114192809397,
+      "max_single_unit_auroc": 0.7062111111111111
+    },
+    "sae_latents": {
+      "eval_accuracy": 0.9700000286102295,
+      "eval_auroc": 0.9959333333333332,
+      "probe_weight_gini": 0.4614021170852338,
+      "max_single_unit_auroc": 0.9667277777777779
+    },
+    "sparsity_gain_gini": 0.017390697804294142,
+    "single_unit_auroc_gain": 0.26051666666666673
+  },
+  "taxonomy_counts": {
+    "retained_semantic": 2586,
+    "repurposed_forensic": 446,
+    "generator_signature": 40
+  },
+  "superposition_summary": {
+    "mean_pr": 26.70819664001465,
+    "mixed_polysemantic_neurons": 713
+  },
+  "ablation_summary": [
+    {
+      "k_ablated": 1,
+      "targeted_fake_to_real_flip_rate": 0.0,
+      "targeted_auroc": 0.9944666666666666,
+      "targeted_auroc_drop": 0.0008555555555556094,
+      "targeted_accuracy": 0.9666666666666667,
+      "mean_logit_shift": 0.3930211663246155,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.9953288888888888
+    },
+    {
+      "k_ablated": 3,
+      "targeted_fake_to_real_flip_rate": 0.041666666666666664,
+      "targeted_auroc": 0.9909666666666666,
+      "targeted_auroc_drop": 0.004355555555555668,
+      "targeted_accuracy": 0.9533333333333334,
+      "mean_logit_shift": 0.9875969290733337,
+      "random_flip_rate_mean": 0.0020833333333333333,
+      "random_flip_rate_std": 0.004166666666666667,
+      "random_auroc_mean": 0.9953333333333333
+    },
+    {
+      "k_ablated": 5,
+      "targeted_fake_to_real_flip_rate": 0.03125,
+      "targeted_auroc": 0.9886666666666666,
+      "targeted_auroc_drop": 0.006655555555555637,
+      "targeted_accuracy": 0.945,
+      "mean_logit_shift": 1.278711199760437,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.9953422222222222
+    }
+  ],
+  "figures": {
+    "plots": {
+      "superposition_overview": "outputs/defactify_siglip2_transfer/20261129_111533_defactify_siglip2_transfer/figures/superposition_overview.png",
+      "causal_ablation_curve": "outputs/defactify_siglip2_transfer/20261129_111533_defactify_siglip2_transfer/figures/causal_ablation_curve.png",
+      "taxonomy_scatter": "outputs/defactify_siglip2_transfer/20261129_111533_defactify_siglip2_transfer/figures/taxonomy_scatter.png",
+      "generator_confusion": "outputs/defactify_siglip2_transfer/20261129_111533_defactify_siglip2_transfer/figures/generator_confusion.png"
+    },
+    "num_feature_cards": 12
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "base_accuracy": 0.9683333333333334,
+  "base_auroc": 0.9953222222222222,
+  "num_fake_true_positives": 288,
+  "ablation_sweep": [
+    {
+      "k_ablated": 1,
+      "targeted_fake_to_real_flip_rate": 0.0,
+      "targeted_auroc": 0.9944666666666666,
+      "targeted_auroc_drop": 0.0008555555555556094,
+      "targeted_accuracy": 0.9666666666666667,
+      "mean_logit_shift": 0.3930211663246155,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.9953288888888888
+    },
+    {
+      "k_ablated": 3,
+      "targeted_fake_to_real_flip_rate": 0.041666666666666664,
+      "targeted_auroc": 0.9909666666666666,
+      "targeted_auroc_drop": 0.004355555555555668,
+      "targeted_accuracy": 0.9533333333333334,
+      "mean_logit_shift": 0.9875969290733337,
+      "random_flip_rate_mean": 0.0020833333333333333,
+      "random_flip_rate_std": 0.004166666666666667,
+      "random_auroc_mean": 0.9953333333333333
+    },
+    {
+      "k_ablated": 5,
+      "targeted_fake_to_real_flip_rate": 0.03125,
+      "targeted_auroc": 0.9886666666666666,
+      "targeted_auroc_drop": 0.006655555555555637,
+      "targeted_accuracy": 0.945,
+      "mean_logit_shift": 1.278711199760437,
+      "random_flip_rate_mean": 0.0,
+      "random_flip_rate_std": 0.0,
+      "random_auroc_mean": 0.9953422222222222
+    },
+    {
+      "k_ablated": 10,
+      "targeted_fake_to_real_flip_rate": 0.0625,
+      "targeted_auroc": 0.9867222222222223,
+      "targeted_auroc_drop": 0.008599999999999941,
+      "targeted_accuracy": 0.935,
+      "mean_logit_shift": 1.8776757717132568,
+      "random_flip_rate_mean": 0.004166666666666667,
+      "random_flip_rate_std": 0.004049272149198126,
+      "random_auroc_mean": 0.9952177777777778
+    },
+    {
+      "k_ablated": 25,
+      "targeted_fake_to_real_flip_rate": 0.11458333333333333,
+      "targeted_auroc": 0.9729333333333333,
+      "targeted_auroc_drop": 0.022388888888888903,
+      "targeted_accuracy": 0.9033333333333333,
+      "mean_logit_shift": 2.825782537460327,
+      "random_flip_rate_mean": 0.0041666666666666675,
+      "random_flip_rate_std": 0.001388888888888889,
+      "random_auroc_mean": 0.9951655555555556
+    }
+  ],
+  "steering_top10_real_to_fake_flip_rate": 0.24914675767918087
+}

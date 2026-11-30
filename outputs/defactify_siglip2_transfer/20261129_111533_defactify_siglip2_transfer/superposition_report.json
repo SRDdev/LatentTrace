@@ -1,0 +1,3429 @@
+{
+  "num_raw_neurons": 768,
+  "num_sae_latents": 3072,
+  "mean_participation_ratio": 26.70819664001465,
+  "median_participation_ratio": 24.40374755859375,
+  "max_participation_ratio": 120.08821105957031,
+  "mixed_polysemantic_neurons": 713,
+  "all_pr_values": [
+    21.397,
+    25.807,
+    24.148,
+    25.288,
+    17.961,
+    7.831,
+    29.964,
+    24.915,
+    32.014,
+    25.163,
+    4.422,
+    24.514,
+    25.317,
+    27.8,
+    23.157,
+    44.082,
+    28.683,
+    22.136,
+    25.155,
+    28.387,
+    30.986,
+    24.459,
+    21.636,
+    23.023,
+    26.781,
+    29.763,
+    20.02,
+    59.868,
+    26.529,
+    21.032,
+    23.576,
+    23.922,
+    28.769,
+    34.936,
+    16.156,
+    21.308,
+    21.65,
+    42.173,
+    23.387,
+    20.242,
+    23.687,
+    26.278,
+    22.889,
+    20.873,
+    22.241,
+    27.382,
+    24.541,
+    45.777,
+    26.594,
+    21.497,
+    19.583,
+    21.13,
+    27.923,
+    22.96,
+    29.414,
+    27.578,
+    20.086,
+    20.12,
+    21.959,
+    23.079,
+    39.488,
+    41.258,
+    24.672,
+    27.78,
+    22.477,
+    27.875,
+    23.983,
+    4.203,
+    25.448,
+    27.927,
+    40.18,
+    46.254,
+    22.188,
+    20.248,
+    22.245,
+    29.619,
+    23.295,
+    21.146,
+    45.541,
+    27.088,
+    22.355,
+    24.822,
+    4.556,
+    29.889,
+    23.458,
+    57.407,
+    25.485,
+    34.348,
+    24.973,
+    23.735,
+    21.894,
+    24.713,
+    20.117,
+    30.881,
+    24.583,
+    24.354,
+    21.572,
+    22.775,
+    31.06,
+    20.62,
+    24.637,
+    31.033,
+    24.742,
+    26.622,
+    22.555,
+    33.302,
+    22.283,
+    23.518,
+    24.314,
+    24.516,
+    26.155,
+    25.98,
+    25.004,
+    24.301,
+    19.625,
+    25.62,
+    26.965,
+    33.221,
+    24.702,
+    25.012,
+    90.539,
+    39.331,
+    26.948,
+    22.06,
+    17.85,
+    23.138,
+    24.723,
+    25.478,
+    28.165,
+    24.714,
+    35.001,
+    21.825,
+    28.672,
+    46.037,
+    30.097,
+    25.681,
+    22.169,
+    88.865,
+    23.455,
+    25.688,
+    18.746,
+    29.951,
+    28.85,
+    19.414,
+    24.25,
+    7.609,
+    20.683,
+    27.255,
+    95.044,
+    22.016,
+    24.719,
+    20.439,
+    26.603,
+    23.059,
+    28.537,
+    20.388,
+    24.871,
+    24.479,
+    14.268,
+    61.779,
+    17.823,
+    24.577,
+    22.934,
+    27.468,
+    25.727,
+    21.868,
+    22.956,
+    24.352,
+    20.881,
+    11.466,
+    30.549,
+    37.958,
+    25.745,
+    28.101,
+    29.433,
+    23.014,
+    61.263,
+    32.497,
+    19.445,
+    24.586,
+    20.045,
+    22.254,
+    21.002,
+    22.786,
+    23.619,
+    25.375,
+    22.835,
+    19.289,
+    24.242,
+    21.611,
+    24.779,
+    22.05,
+    24.243,
+    18.387,
+    27.323,
+    25.834,
+    23.908,
+    39.535,
+    24.447,
+    21.249,
+    20.647,
+    26.136,
+    37.484,
+    21.858,
+    22.515,
+    20.916,
+    23.176,
+    32.092,
+    27.192,
+    24.087,
+    22.716,
+    21.408,
+    24.253,
+    31.068,
+    29.986,
+    22.043,
+    20.767,
+    25.9,
+    26.552,
+    18.705,
+    23.025,
+    21.394,
+    21.528,
+    20.844,
+    23.725,
+    24.316,
+    28.28,
+    26.223,
+    50.035,
+    30.757,
+    25.164,
+    47.241,
+    86.79,
+    22.116,
+    21.08,
+    44.138,
+    19.883,
+    28.32,
+    22.43,
+    23.118,
+    34.022,
+    22.099,
+    32.854,
+    24.715,
+    24.905,
+    25.044,
+    25.018,
+    22.62,
+    22.14,
+    26.696,
+    25.549,
+    37.32,
+    23.49,
+    22.111,
+    21.221,
+    31.076,
+    57.883,
+    24.522,
+    23.427,
+    24.676,
+    21.38,
+    20.973,
+    27.896,
+    25.755,
+    13.463,
+    19.652,
+    22.896,
+    37.026,
+    23.213,
+    40.863,
+    23.067,
+    22.878,
+    21.228,
+    20.569,
+    15.687,
+    22.392,
+    22.231,
+    20.023,
+    27.993,
+    24.184,
+    37.468,
+    40.114,
+    27.138,
+    23.769,
+    28.131,
+    26.883,
+    26.836,
+    30.402,
+    35.458,
+    27.62,
+    38.431,
+    23.972,
+    25.093,
+    22.664,
+    31.129,
+    29.852,
+    25.716,
+    29.732,
+    30.4,
+    2.117,
+    25.12,
+    3.214,
+    27.143,
+    31.547,
+    23.006,
+    31.062,
+    22.192,
+    26.668,
+    22.401,
+    22.026,
+    22.68,
+    32.002,
+    22.772,
+    21.43,
+    28.586,
+    22.867,
+    27.89,
+    28.996,
+    23.828,
+    19.448,
+    25.933,
+    21.175,
+    22.945,
+    26.133,
+    26.352,
+    24.123,
+    25.854,
+    33.472,
+    20.075,
+    20.281,
+    22.608,
+    23.195,
+    26.322,
+    24.847,
+    21.454,
+    22.282,
+    21.647,
+    25.244,
+    28.192,
+    25.355,
+    21.036,
+    33.581,
+    25.168,
+    25.437,
+    32.706,
+    25.15,
+    6.05,
+    21.467,
+    21.559,
+    15.573,
+    23.608,
+    30.86,
+    52.706,
+    93.16,
+    23.022,
+    23.854,
+    22.264,
+    27.129,
+    21.438,
+    22.442,
+    35.415,
+    23.543,
+    22.136,
+    22.953,
+    21.859,
+    33.671,
+    33.209,
+    20.813,
+    51.738,
+    23.857,
+    28.522,
+    25.467,
+    22.27,
+    24.404,
+    21.078,
+    21.688,
+    25.336,
+    20.883,
+    23.014,
+    31.498,
+    22.721,
+    22.448,
+    23.274,
+    24.779,
+    23.704,
+    22.113,
+    20.897,
+    21.672,
+    23.533,
+    24.84,
+    34.317,
+    23.913,
+    27.317,
+    28.908,
+    21.03,
+    25.592,
+    28.33,
+    31.287,
+    18.462,
+    30.224,
+    23.144,
+    28.425,
+    14.431,
+    25.488,
+    23.619,
+    17.023,
+    23.446,
+    25.8,
+    23.169,
+    19.666,
+    20.206,
+    21.068,
+    30.484,
+    26.656,
+    29.306,
+    30.315,
+    27.753,
+    18.816,
+    30.168,
+    23.457,
+    25.633,
+    25.907,
+    32.422,
+    22.159,
+    21.21,
+    33.086,
+    42.896,
+    23.337,
+    6.989,
+    27.799,
+    22.557,
+    30.227,
+    23.497,
+    21.091,
+    30.149,
+    23.744,
+    27.579,
+    24.537,
+    26.891,
+    25.3,
+    25.444,
+    22.432,
+    24.334,
+    29.725,
+    23.826,
+    26.316,
+    16.061,
+    6.769,
+    23.262,
+    33.276,
+    21.161,
+    24.993,
+    22.739,
+    23.339,
+    25.462,
+    24.258,
+    24.582,
+    24.213,
+    41.314,
+    23.995,
+    23.034,
+    30.658,
+    38.539,
+    27.105,
+    24.463,
+    24.166,
+    25.42,
+    21.355,
+    27.545,
+    35.684,
+    24.357,
+    25.808,
+    20.894,
+    22.494,
+    29.039,
+    22.514,
+    58.446,
+    29.117,
+    23.246,
+    29.363,
+    75.838,
+    21.69,
+    21.956,
+    25.996,
+    79.21,
+    22.181,
+    33.101,
+    19.507,
+    19.268,
+    25.815,
+    24.728,
+    28.574,
+    20.032,
+    30.958,
+    28.438,
+    26.755,
+    23.572,
+    26.214,
+    18.248,
+    37.871,
+    21.135,
+    26.499,
+    24.954,
+    58.584,
+    24.019,
+    26.209,
+    46.968,
+    20.508,
+    21.827,
+    21.011,
+    24.031,
+    27.564,
+    28.259,
+    23.848,
+    34.592,
+    23.497,
+    23.518,
+    24.624,
+    24.834,
+    19.857,
+    22.074,
+    28.055,
+    22.755,
+    63.461,
+    20.758,
+    22.531,
+    23.229,
+    24.845,
+    24.424,
+    27.531,
+    23.858,
+    29.603,
+    23.188,
+    34.413,
+    22.19,
+    24.128,
+    28.683,
+    23.714,
+    31.021,
+    21.639,
+    22.722,
+    2.122,
+    25.512,
+    36.665,
+    60.517,
+    32.358,
+    29.055,
+    20.161,
+    23.027,
+    23.774,
+    30.35,
+    50.237,
+    27.847,
+    22.421,
+    26.081,
+    120.088,
+    23.091,
+    59.17,
+    21.356,
+    24.143,
+    21.664,
+    24.413,
+    26.654,
+    23.843,
+    24.114,
+    20.206,
+    42.099,
+    34.558,
+    21.551,
+    20.554,
+    34.274,
+    22.357,
+    28.714,
+    24.661,
+    21.704,
+    33.46,
+    65.59,
+    43.992,
+    16.993,
+    20.636,
+    22.167,
+    28.705,
+    24.352,
+    29.78,
+    23.466,
+    25.397,
+    30.06,
+    41.181,
+    25.357,
+    24.013,
+    24.286,
+    22.927,
+    18.213,
+    16.485,
+    25.865,
+    23.161,
+    27.839,
+    25.606,
+    17.997,
+    21.609,
+    21.873,
+    25.326,
+    21.825,
+    21.977,
+    26.793,
+    24.8,
+    24.835,
+    41.32,
+    18.987,
+    18.17,
+    21.03,
+    19.021,
+    24.611,
+    19.81,
+    21.013,
+    25.041,
+    65.646,
+    24.326,
+    27.036,
+    23.888,
+    37.017,
+    35.758,
+    25.447,
+    26.297,
+    26.628,
+    29.841,
+    19.844,
+    22.783,
+    25.409,
+    18.909,
+    36.163,
+    67.197,
+    21.101,
+    25.599,
+    19.912,
+    22.391,
+    24.492,
+    22.449,
+    26.454,
+    23.195,
+    21.163,
+    26.329,
+    24.38,
+    34.622,
+    30.321,
+    26.467,
+    25.526,
+    48.256,
+    24.49,
+    23.313,
+    8.637,
+    25.154,
+    32.224,
+    24.861,
+    30.184,
+    24.341,
+    21.922,
+    24.538,
+    31.104,
+    23.907,
+    34.25,
+    22.824,
+    23.824,
+    21.302,
+    24.872,
+    19.439,
+    21.996,
+    23.456,
+    19.439,
+    20.09,
+    21.656,
+    33.903,
+    26.531,
+    22.45,
+    22.54,
+    55.094,
+    30.101,
+    36.16,
+    20.396,
+    22.983,
+    20.018,
+    20.902,
+    20.845,
+    22.314,
+    19.5,
+    23.773,
+    27.714,
+    21.376,
+    21.248,
+    19.622,
+    10.052,
+    24.325,
+    21.126,
+    25.539,
+    26.11,
+    21.328,
+    29.168,
+    23.568,
+    23.502,
+    19.755,
+    24.135,
+    27.887,
+    24.142,
+    62.933,
+    28.792,
+    21.173,
+    33.964,
+    22.124,
+    27.518,
+    23.194,
+    90.492,
+    29.129,
+    25.309,
+    30.414,
+    22.754,
+    29.97,
+    28.106,
+    25.283,
+    26.128,
+    22.467,
+    12.914,
+    27.542,
+    22.087,
+    22.3,
+    21.338,
+    23.775,
+    22.263,
+    26.73,
+    22.755,
+    13.931,
+    23.345,
+    46.632,
+    26.187,
+    27.157,
+    21.535,
+    22.135,
+    23.01,
+    24.781,
+    20.877,
+    23.163,
+    25.947,
+    18.217,
+    21.004,
+    22.719,
+    26.556,
+    21.788,
+    21.995,
+    27.049,
+    25.988,
+    26.384,
+    27.764,
+    32.944,
+    19.683,
+    34.784,
+    17.696,
+    21.966,
+    31.056,
+    22.459,
+    24.886,
+    22.93,
+    23.443,
+    21.881,
+    27.468,
+    31.249,
+    58.753,
+    5.875,
+    25.744,
+    26.158
+  ],
+  "top_polysemantic_neurons": [
+    {
+      "neuron_index": 555,
+      "participation_ratio": 120.08821105957031,
+      "semantic_energy_share": 0.7614428997039795,
+      "forensic_energy_share": 0.2385571002960205,
+      "semantic_forensic_entropy": 0.7926325426887977,
+      "score": 3.801877286448213,
+      "decomposes_into": [
+        {
+          "feature_index": 2179,
+          "energy_share": 0.04613596200942993,
+          "decoder_weight": -0.016289547085762024,
+          "encoder_weight": -0.01616610400378704,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.034017521888017654,
+          "decoder_weight": 0.011578163132071495,
+          "encoder_weight": 0.013581626117229462,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 147,
+          "energy_share": 0.02857937105000019,
+          "decoder_weight": 0.06251654028892517,
+          "encoder_weight": 0.029986662790179253,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.024216143414378166,
+          "decoder_weight": 0.03565175086259842,
+          "encoder_weight": 0.02922842837870121,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.02322647161781788,
+          "decoder_weight": 0.034528911113739014,
+          "encoder_weight": 0.042378559708595276,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 239,
+          "energy_share": 0.021927054971456528,
+          "decoder_weight": -0.08647151291370392,
+          "encoder_weight": -0.15622298419475555,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 483,
+          "energy_share": 0.017268188297748566,
+          "decoder_weight": 0.206475630402565,
+          "encoder_weight": 0.17870573699474335,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2711,
+          "energy_share": 0.016623474657535553,
+          "decoder_weight": 0.16708610951900482,
+          "encoder_weight": 0.17314372956752777,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 353,
+      "participation_ratio": 93.15988159179688,
+      "semantic_energy_share": 0.7343928813934326,
+      "forensic_energy_share": 0.26560714840888977,
+      "semantic_forensic_entropy": 0.8350902734075782,
+      "score": 3.795480453648361,
+      "decomposes_into": [
+        {
+          "feature_index": 147,
+          "energy_share": 0.05691906437277794,
+          "decoder_weight": 0.07988572120666504,
+          "encoder_weight": 0.023921867832541466,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.05003185197710991,
+          "decoder_weight": 0.012714032083749771,
+          "encoder_weight": 0.010342245921492577,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1339,
+          "energy_share": 0.027924124151468277,
+          "decoder_weight": 0.09801628440618515,
+          "encoder_weight": 0.0838671624660492,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.023178711533546448,
+          "decoder_weight": -0.010454555042088032,
+          "encoder_weight": -0.01105012372136116,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.01886528730392456,
+          "decoder_weight": 0.0361880324780941,
+          "encoder_weight": -0.0005823727115057409,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 432,
+          "energy_share": 0.017543945461511612,
+          "decoder_weight": 0.1064847931265831,
+          "encoder_weight": 0.13264557719230652,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2374,
+          "energy_share": 0.015638448297977448,
+          "decoder_weight": 0.1490117758512497,
+          "encoder_weight": 0.042126573622226715,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 689,
+          "energy_share": 0.013129676692187786,
+          "decoder_weight": 0.12612858414649963,
+          "encoder_weight": 0.17164012789726257,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 480,
+      "participation_ratio": 75.8377914428711,
+      "semantic_energy_share": 0.7093906402587891,
+      "forensic_energy_share": 0.29060935974121094,
+      "semantic_forensic_entropy": 0.86950709627349,
+      "score": 3.775135999395411,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.07648056000471115,
+          "decoder_weight": 0.01709051802754402,
+          "encoder_weight": 0.01810423843562603,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.05167100206017494,
+          "decoder_weight": -0.016970867291092873,
+          "encoder_weight": -0.017638349905610085,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.032223813235759735,
+          "decoder_weight": 0.05142110213637352,
+          "encoder_weight": -0.008809100836515427,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.025694120675325394,
+          "decoder_weight": 0.07786499708890915,
+          "encoder_weight": 0.15922202169895172,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 35,
+          "energy_share": 0.025166550651192665,
+          "decoder_weight": -0.06446314603090286,
+          "encoder_weight": -0.07907596230506897,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.017652826383709908,
+          "decoder_weight": 0.029633965343236923,
+          "encoder_weight": 0.012035221792757511,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.014517131261527538,
+          "decoder_weight": 0.027174411341547966,
+          "encoder_weight": 0.012261833995580673,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2295,
+          "energy_share": 0.010568123310804367,
+          "decoder_weight": 0.04912547394633293,
+          "encoder_weight": 0.12137134373188019,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 148,
+      "participation_ratio": 95.0444107055664,
+      "semantic_energy_share": 0.7545192241668701,
+      "forensic_energy_share": 0.2454807460308075,
+      "semantic_forensic_entropy": 0.8040364146482046,
+      "score": 3.6702740255696136,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.07534190267324448,
+          "decoder_weight": 0.023628398776054382,
+          "encoder_weight": 0.02142133004963398,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.044942088425159454,
+          "decoder_weight": -0.02204669639468193,
+          "encoder_weight": -0.021290134638547897,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.0166073739528656,
+          "decoder_weight": 0.04299570247530937,
+          "encoder_weight": -0.006225393619388342,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.013770149089396,
+          "decoder_weight": -0.036457616835832596,
+          "encoder_weight": 0.02489912323653698,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2810,
+          "energy_share": 0.013564961031079292,
+          "decoder_weight": -0.17159786820411682,
+          "encoder_weight": -0.1575133055448532,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.011439187452197075,
+          "decoder_weight": -0.07237011939287186,
+          "encoder_weight": -0.03174201771616936,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1370,
+          "energy_share": 0.011107100173830986,
+          "decoder_weight": -0.11556548625230789,
+          "encoder_weight": -0.12945187091827393,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 837,
+          "energy_share": 0.010898033156991005,
+          "decoder_weight": -0.14483734965324402,
+          "encoder_weight": -0.1146935224533081,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 710,
+      "participation_ratio": 90.49211120605469,
+      "semantic_energy_share": 0.7628466486930847,
+      "forensic_energy_share": 0.23715335130691528,
+      "semantic_forensic_entropy": 0.7902742679137221,
+      "score": 3.5690783374877153,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08056037873029709,
+          "decoder_weight": 0.019978253170847893,
+          "encoder_weight": 0.018497422337532043,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.03520521521568298,
+          "decoder_weight": -0.015955159440636635,
+          "encoder_weight": -0.017708569765090942,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 147,
+          "energy_share": 0.027527064085006714,
+          "decoder_weight": -0.06879501789808273,
+          "encoder_weight": -0.021891338750720024,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2934,
+          "energy_share": 0.016842622309923172,
+          "decoder_weight": 0.06864398717880249,
+          "encoder_weight": 0.13569192588329315,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2086,
+          "energy_share": 0.01639409549534321,
+          "decoder_weight": -0.044219329953193665,
+          "encoder_weight": -0.018022293224930763,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 41,
+          "energy_share": 0.014425761066377163,
+          "decoder_weight": 0.05676167458295822,
+          "encoder_weight": 0.09541410952806473,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 564,
+          "energy_share": 0.01283066812902689,
+          "decoder_weight": 0.05267190560698509,
+          "encoder_weight": 0.10879974812269211,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.011911162175238132,
+          "decoder_weight": 0.027725335210561752,
+          "encoder_weight": -0.019107913598418236,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 27,
+      "participation_ratio": 59.86845016479492,
+      "semantic_energy_share": 0.7210564613342285,
+      "forensic_energy_share": 0.2789435088634491,
+      "semantic_forensic_entropy": 0.8540072994112174,
+      "score": 3.5088725847907676,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.09140443801879883,
+          "decoder_weight": 0.018758831545710564,
+          "encoder_weight": 0.02320980466902256,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.05762933939695358,
+          "decoder_weight": -0.01799471117556095,
+          "encoder_weight": -0.020192427560687065,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 147,
+          "energy_share": 0.0449705645442009,
+          "decoder_weight": -0.07751157879829407,
+          "encoder_weight": -0.009270846843719482,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.02800111472606659,
+          "decoder_weight": -0.04812636226415634,
+          "encoder_weight": -0.005477140191942453,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.022140292450785637,
+          "decoder_weight": -0.03332090377807617,
+          "encoder_weight": -0.02076643891632557,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.017992660403251648,
+          "decoder_weight": -0.032257329672575,
+          "encoder_weight": -0.03075382485985756,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2047,
+          "energy_share": 0.013801268301904202,
+          "decoder_weight": -0.04910203069448471,
+          "encoder_weight": -0.031161321327090263,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1625,
+          "energy_share": 0.008783601224422455,
+          "decoder_weight": 0.03924274444580078,
+          "encoder_weight": 0.09413018822669983,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 137,
+      "participation_ratio": 88.86490631103516,
+      "semantic_energy_share": 0.7761560678482056,
+      "forensic_energy_share": 0.22384394705295563,
+      "semantic_forensic_entropy": 0.7671245655109691,
+      "score": 3.450762187738854,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.0666082352399826,
+          "decoder_weight": 0.021488133817911148,
+          "encoder_weight": 0.02111884579062462,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.06247942894697189,
+          "decoder_weight": -0.025142250582575798,
+          "encoder_weight": -0.024004612118005753,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.025301022455096245,
+          "decoder_weight": -0.05132894217967987,
+          "encoder_weight": -0.015343300998210907,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 35,
+          "energy_share": 0.01618749275803566,
+          "decoder_weight": -0.06965374946594238,
+          "encoder_weight": -0.03970526158809662,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 41,
+          "energy_share": 0.012980223633348942,
+          "decoder_weight": -0.06368906795978546,
+          "encoder_weight": -0.045526567846536636,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2279,
+          "energy_share": 0.01133807748556137,
+          "decoder_weight": -0.13120317459106445,
+          "encoder_weight": -0.09720265865325928,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 263,
+          "energy_share": 0.00954894907772541,
+          "decoder_weight": 0.05514146760106087,
+          "encoder_weight": 0.04976717382669449,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 236,
+          "energy_share": 0.00916643813252449,
+          "decoder_weight": -0.07676400989294052,
+          "encoder_weight": -0.06461391597986221,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 544,
+      "participation_ratio": 60.51669692993164,
+      "semantic_energy_share": 0.7376900911331177,
+      "forensic_energy_share": 0.26230987906455994,
+      "semantic_forensic_entropy": 0.8302120756123246,
+      "score": 3.4198997700915013,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08824115246534348,
+          "decoder_weight": 0.022978391498327255,
+          "encoder_weight": 0.021458208560943604,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.06071298569440842,
+          "decoder_weight": -0.02302638255059719,
+          "encoder_weight": -0.02082926221191883,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.03502374514937401,
+          "decoder_weight": 0.06710247695446014,
+          "encoder_weight": 0.01888890378177166,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.0326581634581089,
+          "decoder_weight": 0.05417993664741516,
+          "encoder_weight": -0.01691853441298008,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 423,
+          "energy_share": 0.025254318490624428,
+          "decoder_weight": -0.08895259350538254,
+          "encoder_weight": -0.05964858457446098,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2972,
+          "energy_share": 0.016573963686823845,
+          "decoder_weight": -0.060210391879081726,
+          "encoder_weight": -0.09397894889116287,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2086,
+          "energy_share": 0.011256225407123566,
+          "decoder_weight": 0.04026725888252258,
+          "encoder_weight": 0.014855798333883286,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2993,
+          "energy_share": 0.009440054185688496,
+          "decoder_weight": -0.1026875376701355,
+          "encoder_weight": -0.15344542264938354,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 85,
+      "participation_ratio": 57.40666580200195,
+      "semantic_energy_share": 0.7339541912078857,
+      "forensic_energy_share": 0.26604580879211426,
+      "semantic_forensic_entropy": 0.8357332197588304,
+      "score": 3.3992863899056074,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.06873926520347595,
+          "decoder_weight": 0.01898534782230854,
+          "encoder_weight": 0.019692955538630486,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.04698793962597847,
+          "decoder_weight": 0.12338292598724365,
+          "encoder_weight": 0.18552276492118835,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.04511405527591705,
+          "decoder_weight": -0.018581165000796318,
+          "encoder_weight": -0.01833772286772728,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.04390771687030792,
+          "decoder_weight": 0.05476328358054161,
+          "encoder_weight": 0.014840378426015377,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.03969293087720871,
+          "decoder_weight": 0.052651744335889816,
+          "encoder_weight": 0.0431651771068573,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1083,
+          "energy_share": 0.03802628070116043,
+          "decoder_weight": 0.10917332023382187,
+          "encoder_weight": 0.041747137904167175,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 534,
+          "energy_share": 0.034575801342725754,
+          "decoder_weight": -0.23025478422641754,
+          "encoder_weight": -0.22759932279586792,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 888,
+          "energy_share": 0.02462739683687687,
+          "decoder_weight": 0.14900651574134827,
+          "encoder_weight": 0.12290745228528976,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 232,
+      "participation_ratio": 86.79022979736328,
+      "semantic_energy_share": 0.7806878685951233,
+      "forensic_energy_share": 0.2193121314048767,
+      "semantic_forensic_entropy": 0.7589094846237958,
+      "score": 3.3960821625324384,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.06986534595489502,
+          "decoder_weight": 0.01940958760678768,
+          "encoder_weight": 0.02468053810298443,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.056903570890426636,
+          "decoder_weight": -0.021161967888474464,
+          "encoder_weight": -0.02551012486219406,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2118,
+          "energy_share": 0.02810930833220482,
+          "decoder_weight": 0.21209299564361572,
+          "encoder_weight": 0.222198486328125,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": [
+            "bus",
+            "parked",
+            "motorcycle"
+          ]
+        },
+        {
+          "feature_index": 2218,
+          "energy_share": 0.025321487337350845,
+          "decoder_weight": -0.14518946409225464,
+          "encoder_weight": -0.19211292266845703,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.011053832247853279,
+          "decoder_weight": -0.027864083647727966,
+          "encoder_weight": 0.025055622681975365,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2047,
+          "energy_share": 0.010169386863708496,
+          "decoder_weight": -0.04988277330994606,
+          "encoder_weight": 0.021045183762907982,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 564,
+          "energy_share": 0.009677460417151451,
+          "decoder_weight": 0.04772255942225456,
+          "encoder_weight": 0.06342224031686783,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2482,
+          "energy_share": 0.00956776924431324,
+          "decoder_weight": 0.12721508741378784,
+          "encoder_weight": 0.11342214792966843,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 426,
+      "participation_ratio": 42.89555358886719,
+      "semantic_energy_share": 0.6899274587631226,
+      "forensic_energy_share": 0.31007257103919983,
+      "semantic_forensic_entropy": 0.8932571843740538,
+      "score": 3.3781316589710166,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.12928490340709686,
+          "decoder_weight": 0.031239869073033333,
+          "encoder_weight": 0.03300566226243973,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1001,
+          "energy_share": 0.037861403077840805,
+          "decoder_weight": 0.18739444017410278,
+          "encoder_weight": 0.17664089798927307,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.03778459131717682,
+          "decoder_weight": -0.020402979105710983,
+          "encoder_weight": -0.029400164261460304,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2969,
+          "energy_share": 0.02405322715640068,
+          "decoder_weight": -0.18521438539028168,
+          "encoder_weight": -0.19636039435863495,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2557,
+          "energy_share": 0.022177880629897118,
+          "decoder_weight": 0.18010678887367249,
+          "encoder_weight": 0.20872174203395844,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.01984715834259987,
+          "decoder_weight": 0.05673586577177048,
+          "encoder_weight": 0.04498011991381645,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 615,
+          "energy_share": 0.01699264533817768,
+          "decoder_weight": -0.14250919222831726,
+          "encoder_weight": -0.16684915125370026,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2034,
+          "energy_share": 0.015077641233801842,
+          "decoder_weight": 0.13572750985622406,
+          "encoder_weight": 0.125278040766716,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 523,
+      "participation_ratio": 63.46085739135742,
+      "semantic_energy_share": 0.7520511746406555,
+      "forensic_energy_share": 0.24794884026050568,
+      "semantic_forensic_entropy": 0.8080108820630635,
+      "score": 3.366220342676798,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.09532333165407181,
+          "decoder_weight": 0.025019565597176552,
+          "encoder_weight": 0.02688673697412014,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.05620212480425835,
+          "decoder_weight": -0.02320905402302742,
+          "encoder_weight": -0.027135495096445084,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.02308037132024765,
+          "decoder_weight": -0.05706565082073212,
+          "encoder_weight": -0.013085149228572845,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2969,
+          "energy_share": 0.020747128874063492,
+          "decoder_weight": -0.16043971478939056,
+          "encoder_weight": -0.17160427570343018,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 239,
+          "energy_share": 0.01812708005309105,
+          "decoder_weight": -0.10149360448122025,
+          "encoder_weight": -0.13301575183868408,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2376,
+          "energy_share": 0.014097423292696476,
+          "decoder_weight": 0.15160635113716125,
+          "encoder_weight": 0.16585364937782288,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1104,
+          "energy_share": 0.013874145224690437,
+          "decoder_weight": 0.13923022150993347,
+          "encoder_weight": 0.15738029778003693,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2578,
+          "energy_share": 0.013028666377067566,
+          "decoder_weight": 0.16633467376232147,
+          "encoder_weight": 0.1357714682817459,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 731,
+      "participation_ratio": 46.63190841674805,
+      "semantic_energy_share": 0.7136963605880737,
+      "forensic_energy_share": 0.28630363941192627,
+      "semantic_forensic_entropy": 0.8638984245820815,
+      "score": 3.337674052736148,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.11367419362068176,
+          "decoder_weight": 0.03164723142981529,
+          "encoder_weight": 0.025952929630875587,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.07266241312026978,
+          "decoder_weight": -0.03056754544377327,
+          "encoder_weight": -0.027402540668845177,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.022240962833166122,
+          "decoder_weight": -0.05108831822872162,
+          "encoder_weight": 0.019999591633677483,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2969,
+          "energy_share": 0.017427828162908554,
+          "decoder_weight": 0.17032527923583984,
+          "encoder_weight": 0.181920126080513,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2034,
+          "energy_share": 0.016039183363318443,
+          "decoder_weight": -0.1512383073568344,
+          "encoder_weight": -0.1580483764410019,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2557,
+          "energy_share": 0.013788530603051186,
+          "decoder_weight": -0.15342584252357483,
+          "encoder_weight": -0.16665230691432953,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.011767648160457611,
+          "decoder_weight": 0.039464641362428665,
+          "encoder_weight": 0.017298785969614983,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1625,
+          "energy_share": 0.011079080402851105,
+          "decoder_weight": -0.06667415797710419,
+          "encoder_weight": -0.023864293470978737,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 616,
+      "participation_ratio": 65.6458969116211,
+      "semantic_energy_share": 0.7603640556335449,
+      "forensic_energy_share": 0.23963597416877747,
+      "semantic_forensic_entropy": 0.7944343617016234,
+      "score": 3.33614248121187,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.06556670367717743,
+          "decoder_weight": 0.01929003931581974,
+          "encoder_weight": 0.019235624000430107,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2699,
+          "energy_share": 0.05006982386112213,
+          "decoder_weight": 0.1013086587190628,
+          "encoder_weight": 0.1661924421787262,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 603,
+          "energy_share": 0.041248906403779984,
+          "decoder_weight": 0.22624702751636505,
+          "encoder_weight": 0.16650420427322388,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 888,
+          "energy_share": 0.028616255149245262,
+          "decoder_weight": 0.16710048913955688,
+          "encoder_weight": 0.032564789056777954,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.028360426425933838,
+          "decoder_weight": -0.015326702035963535,
+          "encoder_weight": -0.016682995483279228,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.028325535356998444,
+          "decoder_weight": 0.04914044216275215,
+          "encoder_weight": -0.018726006150245667,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.02697044424712658,
+          "decoder_weight": 0.04515184834599495,
+          "encoder_weight": -0.015341825783252716,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1494,
+          "energy_share": 0.024028873071074486,
+          "decoder_weight": 0.1323574334383011,
+          "encoder_weight": 0.10233665257692337,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 576,
+      "participation_ratio": 65.5902099609375,
+      "semantic_energy_share": 0.7604301571846008,
+      "forensic_energy_share": 0.23956984281539917,
+      "semantic_forensic_entropy": 0.794324210968016,
+      "score": 3.335015928324917,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.09185158461332321,
+          "decoder_weight": 0.0219020526856184,
+          "encoder_weight": 0.025354167446494102,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.05052972584962845,
+          "decoder_weight": -0.019625280052423477,
+          "encoder_weight": -0.02523070015013218,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 179,
+          "energy_share": 0.03051099181175232,
+          "decoder_weight": -0.2502383589744568,
+          "encoder_weight": -0.26635438203811646,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 615,
+          "energy_share": 0.02281995303928852,
+          "decoder_weight": 0.1373649537563324,
+          "encoder_weight": 0.13214708864688873,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2376,
+          "energy_share": 0.01980157010257244,
+          "decoder_weight": 0.1602354645729065,
+          "encoder_weight": 0.20645149052143097,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.01630178466439247,
+          "decoder_weight": -0.033674340695142746,
+          "encoder_weight": -0.0078273368999362,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 3022,
+          "energy_share": 0.013301646336913109,
+          "decoder_weight": 0.10899718850851059,
+          "encoder_weight": 0.09293320775032043,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 3039,
+          "energy_share": 0.011708629317581654,
+          "decoder_weight": 0.1821071207523346,
+          "encoder_weight": 0.21319985389709473,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 269,
+      "participation_ratio": 40.86333465576172,
+      "semantic_energy_share": 0.6934243440628052,
+      "forensic_energy_share": 0.3065756559371948,
+      "semantic_forensic_entropy": 0.8891810161211076,
+      "score": 3.320566812701411,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.07274789363145828,
+          "decoder_weight": 0.018879268318414688,
+          "encoder_weight": 0.021875841543078423,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2034,
+          "energy_share": 0.0664840117096901,
+          "decoder_weight": -0.22961458563804626,
+          "encoder_weight": -0.25957703590393066,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.05696411803364754,
+          "decoder_weight": -0.020182572305202484,
+          "encoder_weight": -0.02394171804189682,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2420,
+          "energy_share": 0.05690088868141174,
+          "decoder_weight": -0.16987071931362152,
+          "encoder_weight": -0.17001967132091522,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2993,
+          "energy_share": 0.03739155828952789,
+          "decoder_weight": -0.18493035435676575,
+          "encoder_weight": -0.19676005840301514,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2712,
+          "energy_share": 0.03707831725478172,
+          "decoder_weight": 0.1707967072725296,
+          "encoder_weight": 0.3405960202217102,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2557,
+          "energy_share": 0.034985560923814774,
+          "decoder_weight": 0.18224437534809113,
+          "encoder_weight": 0.2608552575111389,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2969,
+          "energy_share": 0.026216750964522362,
+          "decoder_weight": -0.15578193962574005,
+          "encoder_weight": -0.18783630430698395,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 176,
+      "participation_ratio": 61.262847900390625,
+      "semantic_energy_share": 0.7576198577880859,
+      "forensic_energy_share": 0.24238015711307526,
+      "semantic_forensic_entropy": 0.7989760279680957,
+      "score": 3.300861522701098,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08897332847118378,
+          "decoder_weight": 0.023601196706295013,
+          "encoder_weight": 0.024951215833425522,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.06509366631507874,
+          "decoder_weight": -0.024387899786233902,
+          "encoder_weight": -0.025379953905940056,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1848,
+          "energy_share": 0.026134073734283447,
+          "decoder_weight": 0.10392820090055466,
+          "encoder_weight": 0.06182298809289932,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 35,
+          "energy_share": 0.02211012691259384,
+          "decoder_weight": 0.07736057788133621,
+          "encoder_weight": 0.08680155128240585,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2159,
+          "energy_share": 0.020481351763010025,
+          "decoder_weight": -0.0978211760520935,
+          "encoder_weight": -0.09606733918190002,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.01676870509982109,
+          "decoder_weight": -0.08053777366876602,
+          "encoder_weight": -0.10831919312477112,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2699,
+          "energy_share": 0.015967629849910736,
+          "decoder_weight": 0.060088515281677246,
+          "encoder_weight": 0.06702595204114914,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.015956293791532516,
+          "decoder_weight": 0.04632798209786415,
+          "encoder_weight": 0.008243582211434841,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 476,
+      "participation_ratio": 58.44640350341797,
+      "semantic_energy_share": 0.759835958480835,
+      "forensic_energy_share": 0.24016405642032623,
+      "semantic_forensic_entropy": 0.7953129774545116,
+      "score": 3.2489132609076212,
+      "decomposes_into": [
+        {
+          "feature_index": 2179,
+          "energy_share": 0.08146905153989792,
+          "decoder_weight": -0.02634657360613346,
+          "encoder_weight": -0.03186028078198433,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.07743152230978012,
+          "decoder_weight": 0.021261103451251984,
+          "encoder_weight": 0.027460480108857155,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 239,
+          "energy_share": 0.03807169198989868,
+          "decoder_weight": 0.1386827975511551,
+          "encoder_weight": 0.06595704704523087,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2342,
+          "energy_share": 0.022528043016791344,
+          "decoder_weight": 0.1038491502404213,
+          "encoder_weight": 0.11728823184967041,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 60,
+          "energy_share": 0.01884598843753338,
+          "decoder_weight": -0.058810196816921234,
+          "encoder_weight": -0.07513836026191711,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.015024567022919655,
+          "decoder_weight": 0.07361623644828796,
+          "encoder_weight": 0.1092391088604927,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 564,
+          "energy_share": 0.012012040242552757,
+          "decoder_weight": -0.05532137304544449,
+          "encoder_weight": -0.03412014991044998,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1848,
+          "energy_share": 0.009246664121747017,
+          "decoder_weight": -0.05969599261879921,
+          "encoder_weight": -0.07427921891212463,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 159,
+      "participation_ratio": 61.77931594848633,
+      "semantic_energy_share": 0.7711281776428223,
+      "forensic_energy_share": 0.22887180745601654,
+      "semantic_forensic_entropy": 0.7760394361894672,
+      "score": 3.2125127596088845,
+      "decomposes_into": [
+        {
+          "feature_index": 239,
+          "energy_share": 0.09859421849250793,
+          "decoder_weight": -0.2110108584165573,
+          "encoder_weight": -0.20400670170783997,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.04958956688642502,
+          "decoder_weight": 0.01608717069029808,
+          "encoder_weight": 0.016997041180729866,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.02535095252096653,
+          "decoder_weight": -0.04151304438710213,
+          "encoder_weight": 0.0010176521027460694,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1001,
+          "energy_share": 0.025256656110286713,
+          "decoder_weight": 0.12726105749607086,
+          "encoder_weight": 0.13232062757015228,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2624,
+          "energy_share": 0.022127168253064156,
+          "decoder_weight": 0.09019382297992706,
+          "encoder_weight": 0.08810237795114517,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.016554614529013634,
+          "decoder_weight": -0.03602488711476326,
+          "encoder_weight": -0.014591922052204609,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2993,
+          "energy_share": 0.014079730957746506,
+          "decoder_weight": 0.1171192154288292,
+          "encoder_weight": 0.10516298562288284,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 615,
+          "energy_share": 0.01366681419312954,
+          "decoder_weight": 0.10626621544361115,
+          "encoder_weight": 0.13407951593399048,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 352,
+      "participation_ratio": 52.70642852783203,
+      "semantic_energy_share": 0.7635430097579956,
+      "forensic_energy_share": 0.2364570051431656,
+      "semantic_forensic_entropy": 0.7890985753179611,
+      "score": 3.1433999832167134,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.12045805901288986,
+          "decoder_weight": 0.025498731061816216,
+          "encoder_weight": 0.025489695370197296,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.03817751258611679,
+          "decoder_weight": -0.01734224520623684,
+          "encoder_weight": -0.019857726991176605,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 263,
+          "energy_share": 0.016084721311926842,
+          "decoder_weight": 0.06314997375011444,
+          "encoder_weight": 0.09418520331382751,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2279,
+          "energy_share": 0.013651377521455288,
+          "decoder_weight": 0.12703657150268555,
+          "encoder_weight": 0.11671516299247742,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.012392621487379074,
+          "decoder_weight": -0.0642877072095871,
+          "encoder_weight": -0.042644042521715164,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.011845686472952366,
+          "decoder_weight": 0.030991265550255775,
+          "encoder_weight": 0.028218811377882957,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1001,
+          "energy_share": 0.01160769909620285,
+          "decoder_weight": -0.08773982524871826,
+          "encoder_weight": -0.06256226450204849,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2420,
+          "energy_share": 0.01087205857038498,
+          "decoder_weight": 0.07793644070625305,
+          "encoder_weight": 0.08533351123332977,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 280,
+      "participation_ratio": 37.467647552490234,
+      "semantic_energy_share": 0.7191227674484253,
+      "forensic_energy_share": 0.2808772027492523,
+      "semantic_forensic_entropy": 0.8566433380496317,
+      "score": 3.126591901907272,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08959747105836868,
+          "decoder_weight": 0.024407032877206802,
+          "encoder_weight": 0.027842296287417412,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 423,
+          "energy_share": 0.08905355632305145,
+          "decoder_weight": 0.17607571184635162,
+          "encoder_weight": 0.06195300817489624,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.07670017331838608,
+          "decoder_weight": -0.027281370013952255,
+          "encoder_weight": -0.0293617881834507,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.033132992684841156,
+          "decoder_weight": -0.05416733771562576,
+          "encoder_weight": -0.03712613880634308,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2864,
+          "energy_share": 0.02658511884510517,
+          "decoder_weight": -0.105421282351017,
+          "encoder_weight": -0.08104488253593445,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2699,
+          "energy_share": 0.021831149235367775,
+          "decoder_weight": -0.07240565866231918,
+          "encoder_weight": -0.08566614985466003,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 147,
+          "energy_share": 0.019258243963122368,
+          "decoder_weight": 0.06665852665901184,
+          "encoder_weight": 0.011881714686751366,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.017575781792402267,
+          "decoder_weight": -0.03901461884379387,
+          "encoder_weight": -0.00422270642593503,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 120,
+      "participation_ratio": 90.53911590576172,
+      "semantic_energy_share": 0.8148806691169739,
+      "forensic_energy_share": 0.18511934578418732,
+      "semantic_forensic_entropy": 0.6911490996323949,
+      "score": 3.121759014830108,
+      "decomposes_into": [
+        {
+          "feature_index": 1597,
+          "energy_share": 0.05975906550884247,
+          "decoder_weight": -0.050669051706790924,
+          "encoder_weight": -0.0014841556549072266,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.04588819667696953,
+          "decoder_weight": 0.012166098691523075,
+          "encoder_weight": 0.019159693270921707,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 239,
+          "energy_share": 0.044734906405210495,
+          "decoder_weight": -0.11174257844686508,
+          "encoder_weight": -0.22439374029636383,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.037953805178403854,
+          "decoder_weight": -0.013366859406232834,
+          "encoder_weight": -0.020453738048672676,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2810,
+          "energy_share": 0.011699901893734932,
+          "decoder_weight": -0.10514255613088608,
+          "encoder_weight": -0.12943674623966217,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 237,
+          "energy_share": 0.011683964170515537,
+          "decoder_weight": -0.12880423665046692,
+          "encoder_weight": -0.1355370134115219,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2446,
+          "energy_share": 0.008807944133877754,
+          "decoder_weight": -0.05588609725236893,
+          "encoder_weight": -0.05739889666438103,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sdxl",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2005,
+          "energy_share": 0.008157982490956783,
+          "decoder_weight": -0.08835822343826294,
+          "encoder_weight": -0.13874295353889465,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 360,
+      "participation_ratio": 35.41510009765625,
+      "semantic_energy_share": 0.712977409362793,
+      "forensic_energy_share": 0.28702259063720703,
+      "semantic_forensic_entropy": 0.8648440090810285,
+      "score": 3.1090999656116725,
+      "decomposes_into": [
+        {
+          "feature_index": 1491,
+          "energy_share": 0.09515483677387238,
+          "decoder_weight": -0.0950096845626831,
+          "encoder_weight": -0.002863906091079116,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 363,
+          "energy_share": 0.0848463624715805,
+          "decoder_weight": 0.01935511827468872,
+          "encoder_weight": 0.019251123070716858,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.06457243859767914,
+          "decoder_weight": -0.020398758351802826,
+          "encoder_weight": -0.017647909000515938,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.05686077103018761,
+          "decoder_weight": -0.06141071394085884,
+          "encoder_weight": -0.02545294165611267,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.03422825038433075,
+          "decoder_weight": 0.09663118422031403,
+          "encoder_weight": 0.20297978818416595,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.028725020587444305,
+          "decoder_weight": -0.041100721806287766,
+          "encoder_weight": -0.03642616420984268,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1083,
+          "energy_share": 0.028503092005848885,
+          "decoder_weight": -0.08673285692930222,
+          "encoder_weight": -0.005699074361473322,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2295,
+          "energy_share": 0.01493816077709198,
+          "decoder_weight": 0.06279946118593216,
+          "encoder_weight": 0.0937359631061554,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 256,
+      "participation_ratio": 57.88294982910156,
+      "semantic_energy_share": 0.7809345722198486,
+      "forensic_energy_share": 0.21906539797782898,
+      "semantic_forensic_entropy": 0.7584573039549767,
+      "score": 3.091131857554032,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.10260669142007828,
+          "decoder_weight": 0.023491399362683296,
+          "encoder_weight": 0.019161991775035858,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.0598205141723156,
+          "decoder_weight": -0.021669406443834305,
+          "encoder_weight": -0.020711366087198257,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.027886182069778442,
+          "decoder_weight": 0.05676606670022011,
+          "encoder_weight": -0.0085664764046669,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.019179634749889374,
+          "decoder_weight": 0.0393640510737896,
+          "encoder_weight": -0.0019580028019845486,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.01619878225028515,
+          "decoder_weight": 0.03368721902370453,
+          "encoder_weight": -0.003782472340390086,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2029,
+          "energy_share": 0.01582789421081543,
+          "decoder_weight": -0.11813157796859741,
+          "encoder_weight": -0.05098647624254227,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 888,
+          "energy_share": 0.011504177935421467,
+          "decoder_weight": 0.10314038395881653,
+          "encoder_weight": 0.06591002643108368,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2086,
+          "energy_share": 0.009060589596629143,
+          "decoder_weight": -0.03425081446766853,
+          "encoder_weight": -0.09057776629924774,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 503,
+      "participation_ratio": 58.58387756347656,
+      "semantic_energy_share": 0.7826865911483765,
+      "forensic_energy_share": 0.21731339395046234,
+      "semantic_forensic_entropy": 0.7552314248798169,
+      "score": 3.086921617820151,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08357437700033188,
+          "decoder_weight": 0.020980197936296463,
+          "encoder_weight": 0.01929038017988205,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.0540795624256134,
+          "decoder_weight": -0.02038874477148056,
+          "encoder_weight": -0.02032405696809292,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2086,
+          "energy_share": 0.04339603707194328,
+          "decoder_weight": -0.07417707145214081,
+          "encoder_weight": -0.12762050330638885,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.03354330360889435,
+          "decoder_weight": 0.04850829020142555,
+          "encoder_weight": 0.019043829292058945,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.03143514320254326,
+          "decoder_weight": 0.0596422404050827,
+          "encoder_weight": 0.021882090717554092,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1984,
+          "energy_share": 0.02772667445242405,
+          "decoder_weight": 0.043613892048597336,
+          "encoder_weight": 0.01623496226966381,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2047,
+          "energy_share": 0.02355794422328472,
+          "decoder_weight": 0.0750342383980751,
+          "encoder_weight": -0.0022401807364076376,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1625,
+          "energy_share": 0.014423990622162819,
+          "decoder_weight": -0.058818865567445755,
+          "encoder_weight": -0.07356252521276474,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 484,
+      "participation_ratio": 79.20964813232422,
+      "semantic_energy_share": 0.8092905282974243,
+      "forensic_energy_share": 0.1907094419002533,
+      "semantic_forensic_entropy": 0.7029532344275472,
+      "score": 3.0821995470249943,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.07733151316642761,
+          "decoder_weight": 0.019993774592876434,
+          "encoder_weight": 0.021642358973622322,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2673,
+          "energy_share": 0.04840698838233948,
+          "decoder_weight": -0.06130969151854515,
+          "encoder_weight": -0.009893721900880337,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.04805927351117134,
+          "decoder_weight": -0.01904171332716942,
+          "encoder_weight": -0.01954556070268154,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.01477723103016615,
+          "decoder_weight": -0.03189724311232567,
+          "encoder_weight": -0.001141812652349472,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 2549,
+          "energy_share": 0.011547151952981949,
+          "decoder_weight": -0.2101014107465744,
+          "encoder_weight": -0.18941475450992584,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 3015,
+          "energy_share": 0.010933899320662022,
+          "decoder_weight": -0.10624277591705322,
+          "encoder_weight": -0.019176509231328964,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.009274334646761417,
+          "decoder_weight": -0.05442565307021141,
+          "encoder_weight": -0.05502655357122421,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2868,
+          "energy_share": 0.009020238183438778,
+          "decoder_weight": 0.09530604630708694,
+          "encoder_weight": 0.11061204969882965,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 551,
+      "participation_ratio": 50.2368278503418,
+      "semantic_energy_share": 0.7688837051391602,
+      "forensic_energy_share": 0.23111629486083984,
+      "semantic_forensic_entropy": 0.7799521863761052,
+      "score": 3.07024946624562,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.10109418630599976,
+          "decoder_weight": 0.026741255074739456,
+          "encoder_weight": 0.030957359820604324,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.0817672610282898,
+          "decoder_weight": -0.029054226353764534,
+          "encoder_weight": -0.029578393325209618,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1104,
+          "energy_share": 0.019657963886857033,
+          "decoder_weight": -0.1720038503408432,
+          "encoder_weight": -0.16634158790111542,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2086,
+          "energy_share": 0.01740504801273346,
+          "decoder_weight": 0.05444123223423958,
+          "encoder_weight": 0.07670950144529343,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 239,
+          "energy_share": 0.014942392706871033,
+          "decoder_weight": 0.09563642740249634,
+          "encoder_weight": 0.1303313672542572,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 615,
+          "energy_share": 0.014474529772996902,
+          "decoder_weight": 0.12732039391994476,
+          "encoder_weight": 0.108942411839962,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2972,
+          "energy_share": 0.010108319111168385,
+          "decoder_weight": -0.05112488940358162,
+          "encoder_weight": -0.0396200492978096,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 263,
+          "energy_share": 0.009864754974842072,
+          "decoder_weight": -0.05661449581384659,
+          "encoder_weight": -0.04092458263039589,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        }
+      ]
+    },
+    {
+      "neuron_index": 557,
+      "participation_ratio": 59.16962432861328,
+      "semantic_energy_share": 0.7870777249336243,
+      "forensic_energy_share": 0.21292227506637573,
+      "semantic_forensic_entropy": 0.7470315557254683,
+      "score": 3.0607135204449674,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.08761262893676758,
+          "decoder_weight": 0.02447623573243618,
+          "encoder_weight": 0.02617517113685608,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.059579651802778244,
+          "decoder_weight": -0.024384349584579468,
+          "encoder_weight": -0.02619735151529312,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2699,
+          "energy_share": 0.03357646241784096,
+          "decoder_weight": -0.09106381982564926,
+          "encoder_weight": -0.0868544727563858,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1848,
+          "energy_share": 0.029928669333457947,
+          "decoder_weight": -0.11623334139585495,
+          "encoder_weight": -0.08951953053474426,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.025110717862844467,
+          "decoder_weight": 0.06073850393295288,
+          "encoder_weight": 0.01678025908768177,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.02464071474969387,
+          "decoder_weight": -0.04737268388271332,
+          "encoder_weight": -0.01604011282324791,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 263,
+          "energy_share": 0.01747165061533451,
+          "decoder_weight": -0.07407882064580917,
+          "encoder_weight": -0.047165945172309875,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 1001,
+          "energy_share": 0.013663637451827526,
+          "decoder_weight": 0.10714391618967056,
+          "encoder_weight": 0.12593817710876465,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 15,
+      "participation_ratio": 44.082122802734375,
+      "semantic_energy_share": 0.7589054107666016,
+      "forensic_energy_share": 0.24109455943107605,
+      "semantic_forensic_entropy": 0.7968557914357597,
+      "score": 3.0348139485944388,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.11105165630578995,
+          "decoder_weight": 0.024321358650922775,
+          "encoder_weight": 0.022660190239548683,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.08124615252017975,
+          "decoder_weight": -0.025132032111287117,
+          "encoder_weight": -0.02498372085392475,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2557,
+          "energy_share": 0.031631890684366226,
+          "decoder_weight": 0.18068523705005646,
+          "encoder_weight": 0.18409812450408936,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1597,
+          "energy_share": 0.01892920397222042,
+          "decoder_weight": 0.036646418273448944,
+          "encoder_weight": -0.0029123283457010984,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": [
+            "zoo",
+            "zebras",
+            "young"
+          ]
+        },
+        {
+          "feature_index": 147,
+          "energy_share": 0.018046611919999123,
+          "decoder_weight": 0.05775684118270874,
+          "encoder_weight": -0.0005100585985928774,
+          "category": "repurposed_forensic",
+          "dominant_generator": "dalle_3",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 564,
+          "energy_share": 0.015101210214197636,
+          "decoder_weight": 0.05925006791949272,
+          "encoder_weight": 0.03967469930648804,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 1491,
+          "energy_share": 0.013853469863533974,
+          "decoder_weight": 0.03981785103678703,
+          "encoder_weight": 0.019375208765268326,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_2_1",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2578,
+          "energy_share": 0.012751404196023941,
+          "decoder_weight": -0.14820300042629242,
+          "encoder_weight": -0.13251268863677979,
+          "category": "repurposed_forensic",
+          "dominant_generator": "sd_3",
+          "top_concepts": []
+        }
+      ]
+    },
+    {
+      "neuron_index": 368,
+      "participation_ratio": 51.73796081542969,
+      "semantic_energy_share": 0.7771999835968018,
+      "forensic_energy_share": 0.22279998660087585,
+      "semantic_forensic_entropy": 0.7652473716550279,
+      "score": 3.034462580829276,
+      "decomposes_into": [
+        {
+          "feature_index": 363,
+          "energy_share": 0.10447495430707932,
+          "decoder_weight": 0.02534220740199089,
+          "encoder_weight": 0.021181238815188408,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2179,
+          "energy_share": 0.07311294227838516,
+          "decoder_weight": -0.025611579418182373,
+          "encoder_weight": -0.02129153534770012,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 564,
+          "energy_share": 0.02675251103937626,
+          "decoder_weight": 0.0847184956073761,
+          "encoder_weight": 0.07440917193889618,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 60,
+          "energy_share": 0.01383260078728199,
+          "decoder_weight": -0.051701899617910385,
+          "encoder_weight": -0.09848430752754211,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2414,
+          "energy_share": 0.012371216900646687,
+          "decoder_weight": -0.06854728609323502,
+          "encoder_weight": -0.09499482810497284,
+          "category": "repurposed_forensic",
+          "dominant_generator": "midjourney_v6",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2872,
+          "energy_share": 0.01161242090165615,
+          "decoder_weight": 0.06479070335626602,
+          "encoder_weight": 0.04689621925354004,
+          "category": "retained_semantic",
+          "dominant_generator": "real_coco",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 380,
+          "energy_share": 0.01010596752166748,
+          "decoder_weight": 0.06841886043548584,
+          "encoder_weight": 0.05014435201883316,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        },
+        {
+          "feature_index": 2098,
+          "energy_share": 0.009570940397679806,
+          "decoder_weight": 0.05854355916380882,
+          "encoder_weight": 0.05023425072431564,
+          "category": "retained_semantic",
+          "dominant_generator": "shared_semantic",
+          "top_concepts": []
+        }
+      ]
+    }
+  ],
+  "dictionary_geometry": {
+    "mean_nearest_neighbor_abs_cos": 0.17502082884311676,
+    "max_nearest_neighbor_abs_cos": 0.9980747103691101,
+    "antipodal_pairs": [
+      {
+        "feature_a": 363,
+        "feature_b": 2179,
+        "cosine": -0.9980747103691101
+      },
+      {
+        "feature_a": 597,
+        "feature_b": 1584,
+        "cosine": -0.7574328780174255
+      }
+    ],
+    "feature_splits_count": 6,
+    "top_feature_splits": [
+      {
+        "seed_feature": 1940,
+        "split_children": [
+          {
+            "feature_index": 1940,
+            "cosine": 0.9675928950309753
+          },
+          {
+            "feature_index": 1909,
+            "cosine": 0.6281046867370605
+          },
+          {
+            "feature_index": 2151,
+            "cosine": 0.5532435178756714
+          }
+        ]
+      },
+      {
+        "seed_feature": 2151,
+        "split_children": [
+          {
+            "feature_index": 2151,
+            "cosine": 0.9610905647277832
+          },
+          {
+            "feature_index": 1170,
+            "cosine": 0.5781538486480713
+          },
+          {
+            "feature_index": 1940,
+            "cosine": 0.5513072609901428
+          }
+        ]
+      },
+      {
+        "seed_feature": 1170,
+        "split_children": [
+          {
+            "feature_index": 1170,
+            "cosine": 0.9440336227416992
+          },
+          {
+            "feature_index": 2151,
+            "cosine": 0.6023765802383423
+          }
+        ]
+      },
+      {
+        "seed_feature": 1544,
+        "split_children": [
+          {
+            "feature_index": 1544,
+            "cosine": 0.7751159071922302
+          },
+          {
+            "feature_index": 1940,
+            "cosine": 0.5604320764541626
+          }
+        ]
+      },
+      {
+        "seed_feature": 1909,
+        "split_children": [
+          {
+            "feature_index": 1909,
+            "cosine": 0.9638534784317017
+          },
+          {
+            "feature_index": 1940,
+            "cosine": 0.611457109451294
+          }
+        ]
+      },
+      {
+        "seed_feature": 2868,
+        "split_children": [
+          {
+            "feature_index": 2868,
+            "cosine": 0.832230806350708
+          },
+          {
+            "feature_index": 985,
+            "cosine": 0.5520131587982178
+          }
+        ]
+      }
+    ]
+  }
+}

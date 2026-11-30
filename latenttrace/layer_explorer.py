@@ -550,23 +550,54 @@ def run_2000_stress_test(
     allow_hf_download: bool = True,
     out_dir: str | Path = "outputs/stress_test_2000",
 ) -> Dict[str, Any]:
-    """Run a 2,000-image controlled stress test across diagnostic buckets (Animals, Unrelated, Irregular Traps),
-    train a 4-neuron special probe, render failure-gallery heatmaps, and scan all 12 layers for subject-invariant neurons.
+    """Run a 2,000-image controlled stress test by streaming images in small batches (low RAM),
+    training a 4-neuron special probe, rendering failure-gallery heatmaps, and scanning all 12 layers.
     """
+    import gc
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import accuracy_score
-    from .data import load_vision_samples
+    from .data import load_synthetic_forensic_samples
     from .utils import save_json
 
-    samples, _, src = load_vision_samples(
-        {
-            "source": "hf_defactify" if allow_hf_download else "synthetic_forensic",
-            "max_train_samples": n_real + n_fake,
-            "max_eval_samples": 16,
-            "allow_hf_download": allow_hf_download,
-        },
-        seed=seed,
-    )
+    def _iter_image_batches():
+        if allow_hf_download:
+            try:
+                from datasets import load_dataset
+
+                ds = load_dataset("Rajarshi-Roy-research/Defactify_Image_Dataset", split="train", streaming=True)
+                ds = ds.shuffle(seed=seed, buffer_size=2000)
+                per_gen = max(1, n_fake // 5)
+                quotas = {0: n_real, 1: per_gen, 2: per_gen, 3: per_gen, 4: per_gen, 5: max(1, n_fake - 4 * per_gen)}
+                counts = {k: 0 for k in quotas}
+                buf: List[VisionSample] = []
+                sid = 0
+                for row in ds:
+                    lb = int(row["Label_B"])
+                    la = int(row["Label_A"])
+                    if lb not in quotas or counts[lb] >= quotas[lb]:
+                        if sum(counts.values()) >= sum(quotas.values()):
+                            break
+                        continue
+                    img = row["Image"]
+                    if not isinstance(img, Image.Image):
+                        img = Image.open(img)
+                    buf.append(VisionSample(sample_id=sid, image=img.convert("RGB"), label_a=la, label_b=lb, caption=str(row.get("Caption") or "")))
+                    counts[lb] += 1
+                    sid += 1
+                    if len(buf) >= batch_size:
+                        yield buf, "hf:Rajarshi-Roy-research/Defactify_Image_Dataset"
+                        buf = []
+                    if sum(counts.values()) >= sum(quotas.values()):
+                        break
+                if buf:
+                    yield buf, "hf:Rajarshi-Roy-research/Defactify_Image_Dataset"
+                return
+            except Exception as exc:
+                print(f"[warn] HF streaming failed ({exc}); falling back to synthetic_forensic.")
+
+        synth, _, src_name = load_synthetic_forensic_samples(max_train_samples=n_real + n_fake, max_eval_samples=4, seed=seed)
+        for i in range(0, len(synth), batch_size):
+            yield synth[i : i + batch_size], src_name
 
     encoder_layers = (
         backbone.vision_model.vision_model.encoder.layers
@@ -586,7 +617,7 @@ def run_2000_stress_test(
         def _hook(_mod, _inp, out):
             layer_peaks[l_idx].append(out.max(dim=1).values.detach().to(dtype=torch.float16, device="cpu"))
             for li, ni in t_in_layer:
-                target_patch_maps[(li, ni)].append(out[:, :, ni].detach().float().cpu())
+                target_patch_maps[(li, ni)].append(out[:, :, ni].detach().to(dtype=torch.float16, device="cpu"))
 
         return _hook
 
@@ -595,26 +626,36 @@ def run_2000_stress_test(
 
     model_dtype = next(backbone.vision_model.parameters()).dtype
     buckets: List[str] = []
+    labels_a_list: List[int] = []
+    labels_b_list: List[int] = []
+    thumbs: List[Image.Image] = []
+    src = "unknown"
+
     try:
-        for start in range(0, len(samples), batch_size):
-            batch = samples[start : start + batch_size]
+        for batch, batch_src in _iter_image_batches():
+            src = batch_src
             for s in batch:
                 buckets.append(_tag_diagnostic_bucket(s.caption, s.image))
+                labels_a_list.append(int(s.label_a))
+                labels_b_list.append(int(s.label_b))
+                thumbs.append(s.image.resize((128, 128), Image.Resampling.BILINEAR))
             inputs = backbone.processor(images=[s.image for s in batch], return_tensors="pt")
             pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
             backbone.vision_model(pixel_values=pixel_values)
+            del batch, inputs, pixel_values
     finally:
         for h in handles:
             h.remove()
+        gc.collect()
 
     all_peaks = [torch.cat(chunks, dim=0).float() for chunks in layer_peaks]  # each (N, D_mlp)
-    y_a = np.asarray([s.label_a for s in samples])
-    y_b = np.asarray([s.label_b for s in samples])
+    y_a = np.asarray(labels_a_list)
+    y_b = np.asarray(labels_b_list)
     buckets_arr = np.asarray(buckets)
 
     # 1. Special 4-neuron probe (70/30 stratified split)
     rng = np.random.default_rng(seed)
-    idx_all = np.arange(len(samples))
+    idx_all = np.arange(len(y_a))
     rng.shuffle(idx_all)
     split = int(0.7 * len(idx_all))
     tr_idx, ev_idx = idx_all[:split], idx_all[split:]
@@ -630,7 +671,7 @@ def run_2000_stress_test(
     else:
         ev_probs = np.full(len(ev_idx), 0.5)
         ev_preds = np.zeros(len(ev_idx), dtype=int)
-        all_probs = np.full(len(samples), 0.5)
+        all_probs = np.full(len(y_a), 0.5)
 
     overall_auc = float(roc_auc_score(y_a[ev_idx], ev_probs)) if len(np.unique(y_a[ev_idx])) > 1 else 0.5
     overall_acc = float(accuracy_score(y_a[ev_idx], ev_preds))
@@ -709,7 +750,7 @@ def run_2000_stress_test(
 
     # Failure gallery using the primary AI-spiking neuron (last target neuron, e.g. L9 #2077)
     vis_pair = target_neurons[-1]
-    vis_maps = torch.cat(target_patch_maps[vis_pair], dim=0).numpy()  # (N, N_patches)
+    vis_maps = torch.cat(target_patch_maps[vis_pair], dim=0).float().numpy()  # (N, N_patches)
     n_patches = vis_maps.shape[1]
     side = int(math.isqrt(n_patches))
     grid_hw = (side, side) if side * side == n_patches else (1, n_patches)
@@ -724,11 +765,11 @@ def run_2000_stress_test(
     for ax in axes.ravel():
         ax.axis("off")
     for c_i, s_idx in enumerate(fp_order):
-        _overlay_patch_map(axes[0, c_i], samples[s_idx].image, vis_maps[s_idx], grid_hw)
+        _overlay_patch_map(axes[0, c_i], thumbs[s_idx], vis_maps[s_idx], grid_hw)
         axes[0, c_i].set_title(f"FP (Real->AI p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
     for c_i, s_idx in enumerate(fn_order):
-        _overlay_patch_map(axes[1, c_i], samples[s_idx].image, vis_maps[s_idx], grid_hw)
-        g_name = DEFACTIFY_GENERATOR_NAMES[samples[s_idx].label_b] if samples[s_idx].label_b < len(DEFACTIFY_GENERATOR_NAMES) else str(samples[s_idx].label_b)
+        _overlay_patch_map(axes[1, c_i], thumbs[s_idx], vis_maps[s_idx], grid_hw)
+        g_name = DEFACTIFY_GENERATOR_NAMES[y_b[s_idx]] if y_b[s_idx] < len(DEFACTIFY_GENERATOR_NAMES) else str(y_b[s_idx])
         axes[1, c_i].set_title(f"FN ({g_name} p={all_probs[s_idx]:.2f})\n{buckets[s_idx]}", fontsize=8)
     fig.suptitle(f"Failure Gallery on L{vis_pair[0]} MLP #{vis_pair[1]}: Top False Positives (Top) vs False Negatives (Bottom)", fontsize=11)
     plt.tight_layout()
@@ -762,7 +803,7 @@ def run_2000_stress_test(
 
     report = {
         "dataset_source": src,
-        "num_images": len(samples),
+        "num_images": int(len(y_a)),
         "target_neurons": [{"layer": li, "neuron": ni} for li, ni in target_neurons],
         "probe_4_neurons": {
             "eval_accuracy": round(overall_acc, 4),
