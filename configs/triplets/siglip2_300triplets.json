@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "runtime": {
+    "device": "auto"
+  },
+  "model": {
+    "model_name": "google/siglip2-base-patch16-224",
+    "load_mode": "auto",
+    "allow_hf_download": true,
+    "dtype": "float32"
+  },
+  "dataset": {
+    "root": "data/triplets_300",
+    "manifest": null,
+    "expected_triplets": 300
+  },
+  "extraction": {
+    "hook_points": ["mlp_act", "residual"],
+    "storage_dtype": "float16",
+    "batch_triplets": 4
+  },
+  "analysis": {
+    "n_boot": 500,
+    "fdr_alpha": 0.05,
+    "top_k": 50
+  },
+  "output": {
+    "experiment_dir": "outputs/triplet_experiments/siglip2_base_300triplets"
+  }
+}

@@ -1,0 +1,278 @@
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("USE_TF", "0")
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from ..utils import ensure_dir, load_json, save_json, set_seed
+
+
+def _assert_no_sae_imports() -> None:
+    forbidden = [m for m in sys.modules if m.startswith(("latenttrace.sae", "latenttrace.superposition", "latenttrace.bundle"))]
+    if forbidden:
+        raise RuntimeError(f"SAE modules must not be imported in triplet pipeline: {forbidden}")
+
+
+def _load_config(config_path: Optional[str]) -> Dict[str, Any]:
+    if not config_path:
+        return {}
+    return load_json(config_path)
+
+
+def cmd_validate_dataset(args: argparse.Namespace) -> int:
+    from .dataset import validate_triplet_dataset
+
+    records, report = validate_triplet_dataset(
+        dataset_root=args.dataset_root,
+        manifest_path=args.manifest,
+        expected_triplets=args.expected_triplets,
+    )
+    if args.out:
+        out_path = Path(args.out)
+        ensure_dir(out_path.parent)
+        save_json(report.to_dict(), out_path)
+    print(json.dumps(report.to_dict(), indent=2))
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    return 0 if report.valid else 1
+
+
+def _run_extraction(args: argparse.Namespace, resume: bool) -> int:
+    import torch
+    from .dataset import validate_triplet_dataset
+    from .extractor import extract_triplet_activations
+    from .model import load_and_verify_siglip2
+
+    cfg = _load_config(args.config)
+    set_seed(int(cfg.get("seed", 42)))
+
+    dataset_root = args.dataset_root or cfg.get("dataset", {}).get("root")
+    manifest = args.manifest or cfg.get("dataset", {}).get("manifest")
+    if not dataset_root:
+        raise ValueError("--dataset-root (or config dataset.root) is required")
+
+    records, val_report = validate_triplet_dataset(
+        dataset_root=dataset_root,
+        manifest_path=manifest,
+        expected_triplets=cfg.get("dataset", {}).get("expected_triplets"),
+    )
+    if not val_report.valid:
+        print(json.dumps(val_report.to_dict(), indent=2), file=sys.stderr)
+        return 1
+
+    model_cfg = dict(cfg.get("model", {}))
+    if args.model_name:
+        model_cfg["model_name"] = args.model_name
+    if args.local_tiny:
+        model_cfg["load_mode"] = "local_tiny"
+        model_cfg["model_name"] = "local_tiny_siglip"
+        model_cfg["allow_hf_download"] = False
+
+    device_str = args.device or cfg.get("runtime", {}).get("device", "auto")
+    device = torch.device("cuda" if (device_str == "auto" and torch.cuda.is_available()) else ("cpu" if device_str == "auto" else device_str))
+
+    hook_points = tuple(args.hooks.split(",")) if args.hooks else tuple(cfg.get("extraction", {}).get("hook_points", ["mlp_act", "residual"]))
+    verified = load_and_verify_siglip2(model_cfg=model_cfg, device=device, hook_points=hook_points)
+
+    exp_dir = args.experiment_dir or cfg.get("output", {}).get("experiment_dir")
+    if not exp_dir:
+        raise ValueError("--experiment-dir (or config output.experiment_dir) is required")
+
+    summary = extract_triplet_activations(
+        records=records,
+        verified=verified,
+        experiment_dir=exp_dir,
+        hook_points=hook_points,
+        storage_dtype=args.storage_dtype or cfg.get("extraction", {}).get("storage_dtype", "float16"),
+        batch_triplets=args.batch_triplets or int(cfg.get("extraction", {}).get("batch_triplets", 4)),
+        resume=resume,
+        dataset_manifest_sha256=val_report.manifest_sha256,
+        config_snapshot=cfg,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(summary, indent=2))
+    return 0 if summary["failed_now"] == 0 else 1
+
+
+def cmd_analyze_triplets(args: argparse.Namespace) -> int:
+    from .baselines import run_simple_baselines
+    from .dataset import discover_triplets
+    from .report import generate_experiment_report
+    from .spatial import compute_spatial_localization
+    from .stats import compute_paired_statistics
+    from .viz import render_triplet_figures
+
+    cfg = _load_config(args.config)
+    exp_dir = Path(args.experiment_dir or cfg.get("output", {}).get("experiment_dir", ""))
+    if not exp_dir.exists():
+        raise FileNotFoundError(f"Experiment directory not found: {exp_dir}")
+
+    meta = load_json(exp_dir / "experiment_meta.json")
+    manifest = load_json(exp_dir / "extraction_manifest.json")
+    completed_ids = sorted(
+        tid for tid, info in manifest.get("triplets", {}).items() if info.get("status") == "completed"
+    )
+    if not completed_ids:
+        raise RuntimeError(f"No completed triplets found in {exp_dir}")
+
+    dataset_root = args.dataset_root or cfg.get("dataset", {}).get("root")
+    manifest_file = args.manifest or cfg.get("dataset", {}).get("manifest")
+    records_by_id = {}
+    if dataset_root:
+        for r in discover_triplets(dataset_root, manifest_path=manifest_file):
+            records_by_id[r.triplet_id] = r
+    completed_records = [records_by_id[tid] for tid in completed_ids if tid in records_by_id]
+
+    act_dir = exp_dir / "activations"
+    analysis_dir = ensure_dir(exp_dir / "analysis")
+    figures_dir = ensure_dir(exp_dir / "figures")
+    arch = meta["architecture"]
+    grid_hw = (int(arch["grid_hw"][0]), int(arch["grid_hw"][1]))
+    image_size = int(arch["image_size"])
+    seed = int(cfg.get("seed", 42))
+    n_boot = int(args.n_boot or cfg.get("analysis", {}).get("n_boot", 500))
+
+    hook_points = tuple(args.hooks.split(",")) if args.hooks else tuple(meta.get("hook_points", ["mlp_act"]))
+    hook_results: Dict[str, Dict[str, Any]] = {}
+    all_figures: List[str] = []
+
+    for hp in hook_points:
+        paired = compute_paired_statistics(
+            triplet_ids=completed_ids,
+            activations_dir=act_dir,
+            hook_point=hp,
+            out_dir=analysis_dir,
+            n_boot=n_boot,
+            seed=seed,
+        )
+        if completed_records:
+            spatial = compute_spatial_localization(
+                records=completed_records,
+                activations_dir=act_dir,
+                hook_point=hp,
+                grid_hw=grid_hw,
+                image_size=image_size,
+                out_dir=analysis_dir,
+                seed=seed,
+            )
+        else:
+            spatial = {
+                "hook_point": hp,
+                "num_triplets": len(completed_ids),
+                "num_triplets_with_spatial_mask": 0,
+                "grid_hw": list(grid_hw),
+                "entropy_local_edit_mean": [0.0] * int(arch["num_layers"]),
+                "entropy_full_gen_mean": [0.0] * int(arch["num_layers"]),
+            }
+        baselines = run_simple_baselines(
+            triplet_ids=completed_ids,
+            activations_dir=act_dir,
+            hook_point=hp,
+            out_dir=analysis_dir,
+            seed=seed,
+        )
+        figs = render_triplet_figures(
+            hook_point=hp,
+            paired_summary=paired,
+            spatial_summary=spatial,
+            baselines_summary=baselines,
+            spatial_maps_npz=analysis_dir / f"spatial_maps_{hp}.npz",
+            figures_dir=figures_dir,
+        )
+        all_figures.extend(figs)
+        hook_results[hp] = {"paired": paired, "spatial": spatial, "baselines": baselines}
+
+    report_paths = generate_experiment_report(
+        experiment_meta=meta,
+        hook_results=hook_results,
+        figures=all_figures,
+        out_dir=analysis_dir,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps({"analysis_dir": str(analysis_dir), "report_md": str(report_paths["markdown"]), "figures": len(all_figures)}, indent=2))
+    return 0
+
+
+def cmd_inspect_experiment(args: argparse.Namespace) -> int:
+    from .extractor import inspect_experiment_status
+
+    info = inspect_experiment_status(args.experiment_dir)
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(info, indent=2))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="LatentTrace SigLIP 2 Triplet Raw-Activation Pipeline")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_val = sub.add_parser("validate-dataset", help="Validate triplet dataset without loading model/GPU")
+    p_val.add_argument("--dataset-root", required=True)
+    p_val.add_argument("--manifest", default=None)
+    p_val.add_argument("--expected-triplets", type=int, default=None)
+    p_val.add_argument("--out", default=None)
+    p_val.add_argument("--verify-no-sae", action="store_true")
+
+    for name in ("extract-activations", "resume-extraction", "run-all"):
+        p = sub.add_parser(name, help=f"Run {name}")
+        p.add_argument("--config", default=None)
+        p.add_argument("--dataset-root", default=None)
+        p.add_argument("--manifest", default=None)
+        p.add_argument("--experiment-dir", default=None)
+        p.add_argument("--model-name", default=None)
+        p.add_argument("--local-tiny", action="store_true")
+        p.add_argument("--device", default=None)
+        p.add_argument("--hooks", default=None, help="Comma-separated hook points (e.g. mlp_act,residual)")
+        p.add_argument("--storage-dtype", choices=["float16", "float32"], default=None)
+        p.add_argument("--batch-triplets", type=int, default=None)
+        p.add_argument("--n-boot", type=int, default=None)
+        p.add_argument("--verify-no-sae", action="store_true")
+
+    p_an = sub.add_parser("analyze-triplets", help="Run paired stats, spatial localization, baselines, and plots")
+    p_an.add_argument("--config", default=None)
+    p_an.add_argument("--experiment-dir", required=True)
+    p_an.add_argument("--dataset-root", default=None)
+    p_an.add_argument("--manifest", default=None)
+    p_an.add_argument("--hooks", default=None)
+    p_an.add_argument("--n-boot", type=int, default=None)
+    p_an.add_argument("--verify-no-sae", action="store_true")
+
+    p_ins = sub.add_parser("inspect-experiment", help="Inspect extraction manifest and artifacts")
+    p_ins.add_argument("--experiment-dir", required=True)
+    p_ins.add_argument("--verify-no-sae", action="store_true")
+
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "validate-dataset":
+        return cmd_validate_dataset(args)
+    if args.command == "extract-activations":
+        return _run_extraction(args, resume=False)
+    if args.command == "resume-extraction":
+        return _run_extraction(args, resume=True)
+    if args.command == "analyze-triplets":
+        return cmd_analyze_triplets(args)
+    if args.command == "inspect-experiment":
+        return cmd_inspect_experiment(args)
+    if args.command == "run-all":
+        rc = _run_extraction(args, resume=False)
+        if rc != 0:
+            return rc
+        return cmd_analyze_triplets(args)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

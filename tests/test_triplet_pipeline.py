@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from latenttrace.triplets.cli import main as triplet_cli_main
+from latenttrace.triplets.dataset import validate_triplet_dataset
+from latenttrace.triplets.extractor import extract_triplet_activations, inspect_experiment_status
+from latenttrace.triplets.model import load_and_verify_siglip2
+from latenttrace.triplets.spatial import compute_spatial_localization
+from latenttrace.triplets.stats import benjamini_hochberg, compute_paired_statistics
+
+
+def _make_synthetic_triplet_dataset(root: Path, n_triplets: int = 4, size: int = 64) -> Path:
+    rng = np.random.default_rng(123)
+    raw = root / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    for i in range(n_triplets):
+        tdir = raw / f"triplet_{i:04d}"
+        tdir.mkdir(parents=True, exist_ok=True)
+        base = rng.integers(30, 180, size=(size, size, 3), dtype=np.uint8)
+        orig_img = Image.fromarray(base, mode="RGB")
+
+        # Local edit: strongly perturb top-left quadrant (0:32, 0:32)
+        loc_arr = base.copy()
+        loc_arr[: size // 2, : size // 2, :] = (255 - loc_arr[: size // 2, : size // 2, :])
+        loc_img = Image.fromarray(loc_arr, mode="RGB")
+
+        # Full generation: completely different texture
+        full_arr = rng.integers(0, 255, size=(size, size, 3), dtype=np.uint8)
+        full_img = Image.fromarray(full_arr, mode="RGB")
+
+        # Mask covering top-left quadrant
+        mask_arr = np.zeros((size, size), dtype=np.uint8)
+        mask_arr[: size // 2, : size // 2] = 255
+        mask_img = Image.fromarray(mask_arr, mode="L")
+
+        orig_img.save(tdir / "original.png")
+        loc_img.save(tdir / "local_edit.png")
+        full_img.save(tdir / "full_generation.png")
+        mask_img.save(tdir / "mask.png")
+        (tdir / "meta.json").write_text(
+            json.dumps({"edit_type": "replacement", "bbox": [0.0, 0.0, 0.5, 0.5], "bbox_format": "normalized"}),
+            encoding="utf-8",
+        )
+    return root
+
+
+def test_dataset_validation_and_leakage_checks(tmp_path: Path) -> None:
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds_valid", n_triplets=3)
+    records, report = validate_triplet_dataset(ds_root, expected_triplets=3)
+    assert report.valid is True
+    assert report.num_triplets == 3
+    assert report.num_images == 9
+    assert report.num_with_mask == 3
+    assert report.num_with_bbox == 3
+    assert len(report.manifest_sha256) == 64
+
+    # Missing condition should fail validation
+    (ds_root / "raw" / "triplet_0001" / "full_generation.png").unlink()
+    _, bad_report = validate_triplet_dataset(ds_root)
+    assert bad_report.valid is False
+    assert any("Missing full_generation" in e for e in bad_report.errors)
+
+    # Cross-triplet duplicate leakage via CSV manifest should fail
+    csv_root = tmp_path / "ds_leak"
+    _make_synthetic_triplet_dataset(csv_root, n_triplets=2)
+    csv_path = csv_root / "triplets.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["triplet_id", "original_path", "local_edit_path", "full_generation_path"])
+        w.writerow(["t0", "raw/triplet_0000/original.png", "raw/triplet_0000/local_edit.png", "raw/triplet_0000/full_generation.png"])
+        w.writerow(["t1", "raw/triplet_0000/original.png", "raw/triplet_0001/local_edit.png", "raw/triplet_0001/full_generation.png"])
+    _, leak_report = validate_triplet_dataset(csv_root, manifest_path=csv_path)
+    assert leak_report.valid is False
+    assert any("Cross-triplet identical image leakage" in e for e in leak_report.errors)
+
+
+def test_bh_fdr_properties() -> None:
+    p = np.array([[0.001, 0.04, 0.5], [0.002, 0.8, 0.01]], dtype=np.float64)
+    q = benjamini_hochberg(p)
+    assert q.shape == p.shape
+    assert np.all((q >= 0.0) & (q <= 1.0))
+    assert np.all(q >= p)
+    # Smallest p-value should have smallest q-value
+    assert q[0, 0] <= q[1, 0] <= q[1, 2] <= q[0, 1] <= q[0, 2] <= q[1, 1]
+
+
+def test_offline_extraction_resume_and_analysis(tmp_path: Path) -> None:
+    import torch
+
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds", n_triplets=4, size=64)
+    records, val_report = validate_triplet_dataset(ds_root)
+    assert val_report.valid
+
+    model_cfg = {
+        "model_name": "local_tiny_siglip",
+        "load_mode": "local_tiny",
+        "allow_hf_download": False,
+        "local_image_size": 64,
+        "local_hidden_dim": 128,
+        "local_num_layers": 3,
+        "patch_size": 16,
+        "dtype": "float32",
+    }
+    verified = load_and_verify_siglip2(model_cfg=model_cfg, device=torch.device("cpu"), hook_points=("mlp_act", "residual"))
+    assert verified.spec.trainable_params == 0
+    assert verified.spec.num_layers == 3
+    assert verified.spec.hidden_size == 128
+    assert verified.spec.intermediate_size == 256
+    assert verified.spec.num_patches == 16
+    assert verified.spec.grid_hw == (4, 4)
+    assert verified.spec.has_cls_token is False
+
+    exp_dir = tmp_path / "exp"
+    ext_res = extract_triplet_activations(
+        records=records,
+        verified=verified,
+        experiment_dir=exp_dir,
+        hook_points=("mlp_act", "residual"),
+        storage_dtype="float16",
+        batch_triplets=2,
+        resume=False,
+        dataset_manifest_sha256=val_report.manifest_sha256,
+    )
+    assert ext_res["processed_now"] == 4
+    assert ext_res["failed_now"] == 0
+
+    with np.load(exp_dir / "activations" / "triplet_0000.npz") as z:
+        assert z["original__mlp_act"].shape == (3, 16, 256)
+        assert z["local_edit__residual"].shape == (3, 16, 128)
+        assert z["original__mlp_act"].dtype == np.float16
+
+    # Simulate partial crash & resume
+    (exp_dir / "activations" / "triplet_0003.npz").unlink()
+    resumed = extract_triplet_activations(
+        records=records,
+        verified=verified,
+        experiment_dir=exp_dir,
+        hook_points=("mlp_act", "residual"),
+        storage_dtype="float16",
+        batch_triplets=2,
+        resume=True,
+    )
+    assert resumed["skipped_completed"] == 3
+    assert resumed["processed_now"] == 1
+
+    status = inspect_experiment_status(exp_dir)
+    assert status["status_counts"]["completed"] == 4
+
+    # Paired stats + spatial localization
+    tids = [r.triplet_id for r in records]
+    paired = compute_paired_statistics(
+        triplet_ids=tids,
+        activations_dir=exp_dir / "activations",
+        hook_point="mlp_act",
+        out_dir=exp_dir / "analysis",
+        top_k=10,
+        n_boot=20,
+    )
+    assert set(paired["comparisons"].keys()) == {
+        "local_edit_vs_original",
+        "full_generation_vs_original",
+        "full_generation_vs_local_edit",
+    }
+
+    spatial = compute_spatial_localization(
+        records=records,
+        activations_dir=exp_dir / "activations",
+        hook_point="mlp_act",
+        grid_hw=verified.spec.grid_hw,
+        image_size=verified.spec.image_size,
+        out_dir=exp_dir / "analysis",
+    )
+    assert spatial["num_triplets_with_spatial_mask"] == 4
+    # Layer 0 should localize strongly inside the edited quadrant
+    assert spatial["inside_outside_ratio_mean"][0] > 1.5
+
+
+def test_cli_end_to_end_and_no_sae_imports(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds_cli", n_triplets=3, size=64)
+    exp_dir = tmp_path / "exp_cli"
+    repo_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    env["USE_TF"] = "0"
+
+    # Run in a fresh subprocess to prove zero SAE module imports
+    res_val = subprocess.run(
+        [sys.executable, str(repo_root / "run_triplet_pipeline.py"), "validate-dataset", "--dataset-root", str(ds_root), "--verify-no-sae"],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert res_val.returncode == 0, res_val.stderr
+
+    res_all = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "run_triplet_pipeline.py"),
+            "run-all",
+            "--dataset-root",
+            str(ds_root),
+            "--experiment-dir",
+            str(exp_dir),
+            "--local-tiny",
+            "--device",
+            "cpu",
+            "--hooks",
+            "mlp_act,residual",
+            "--batch-triplets",
+            "2",
+            "--n-boot",
+            "20",
+            "--verify-no-sae",
+        ],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert res_all.returncode == 0, res_all.stderr
+    assert (exp_dir / "analysis" / "summary_report.md").exists()
+    assert (exp_dir / "analysis" / "summary_report.json").exists()
+    assert (exp_dir / "figures" / "layer_divergence_mlp_act.png").exists()
+    assert (exp_dir / "figures" / "layer_divergence_mlp_act.svg").exists()

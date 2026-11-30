@@ -1,0 +1,34 @@
+{
+  "seed": 42,
+  "runtime": {
+    "device": "cpu"
+  },
+  "model": {
+    "model_name": "local_tiny_siglip",
+    "load_mode": "local_tiny",
+    "allow_hf_download": false,
+    "local_image_size": 64,
+    "local_hidden_dim": 128,
+    "local_num_layers": 3,
+    "patch_size": 16,
+    "dtype": "float32"
+  },
+  "dataset": {
+    "root": "data/triplets_smoke",
+    "manifest": null,
+    "expected_triplets": 3
+  },
+  "extraction": {
+    "hook_points": ["mlp_act", "residual"],
+    "storage_dtype": "float16",
+    "batch_triplets": 2
+  },
+  "analysis": {
+    "n_boot": 50,
+    "fdr_alpha": 0.05,
+    "top_k": 20
+  },
+  "output": {
+    "experiment_dir": "outputs/triplet_experiments/tiny_offline_smoke"
+  }
+}

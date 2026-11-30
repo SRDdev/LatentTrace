@@ -1,5 +1,22 @@
 # LatentTrace: Mechanistic Interpretability for AI-Generated Images
 
+> **Active Branch (`research/raw-activation-triplet-pipeline`):**  
+> This branch introduces the **300-Triplet SigLIP 2 Raw-Activation Pipeline** (`latenttrace/triplets/`, `run_triplet_pipeline.py`) for studying localized AI image edits (`ORIGINAL` vs `LOCAL_EDIT` vs `FULL_GENERATION`) using raw patch-level activations only (strictly isolated from SAE dependencies).  
+> - **Audit & Design:** [`docs/AUDIT_AND_DESIGN.md`](docs/AUDIT_AND_DESIGN.md)  
+> - **Methodology:** [`docs/TRIPLET_METHODOLOGY.md`](docs/TRIPLET_METHODOLOGY.md)  
+> - **Dataset & Reproduction Guide:** [`docs/DATASET_AND_REPRODUCTION.md`](docs/DATASET_AND_REPRODUCTION.md)  
+> - **Results Template:** [`docs/RESULTS_TEMPLATE.md`](docs/RESULTS_TEMPLATE.md)  
+>
+> Quick start:
+> ```bash
+> python run_triplet_pipeline.py validate-dataset --dataset-root data/triplets_300 --expected-triplets 300 --verify-no-sae
+> python run_triplet_pipeline.py run-all --config configs/triplets/siglip2_300triplets.json --verify-no-sae
+> ```
+
+---
+
+## Legacy / `master` Overview: Vision SAE & Colab Pipeline
+
 **LatentTrace** is a mechanistic interpretability research framework for deepfake and AI-generated image forensics. Using **BatchTopK Sparse Autoencoders (SAEs)** and **Sparse Transfer Learning** on frozen **SigLIP v2** vision representations, LatentTrace disentangles polysemantic backbone neurons into interpretable semantic concepts, repurposed forensic features, and generator-specific signatures across **Defactify** (`real_coco`, `sd_2_1`, `sdxl`, `sd_3`, `dalle_3`, `midjourney_v6`).
 
 ---
