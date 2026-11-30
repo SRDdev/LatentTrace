@@ -13,6 +13,7 @@ from latenttrace.layer_explorer import (
     evaluate_top_neurons_on_mixed_images,
     run_2000_stress_test,
     run_10k_benchmark,
+    run_fragfake_benchmark,
 )
 from latenttrace.models import load_vision_backbone
 
@@ -72,3 +73,23 @@ def test_capture_all_layers_and_plots(tmp_path):
     assert bench["num_images"] == 20
     assert (tmp_path / "bench10k" / "benchmark_10k_bundle.zip").exists()
     assert (tmp_path / "bench10k" / "full_10k_neuron_stats.npz").exists()
+
+    # Build a synthetic FragFake folder layout (original + Gemini-IG easy addition & replacement)
+    from PIL import Image
+    import numpy as np
+    ff_root = tmp_path / "FragFake_images"
+    orig_dir = ff_root / "Image" / "original"
+    add_dir = ff_root / "Image" / "Gemini-IG" / "easy" / "addition"
+    rep_dir = ff_root / "Image" / "Gemini-IG" / "easy" / "replacement"
+    for d in [orig_dir, add_dir, rep_dir]:
+        d.mkdir(parents=True, exist_ok=True)
+    for i in range(4):
+        arr = np.full((64, 64, 3), 100 + i * 20, dtype=np.uint8)
+        Image.fromarray(arr).save(orig_dir / f"dog_{i:03d}.jpg")
+        Image.fromarray(np.clip(arr + 40, 0, 255).astype(np.uint8)).save(add_dir / f"dog_{i:03d}_addition.png")
+        Image.fromarray(np.clip(arr - 40, 0, 255).astype(np.uint8)).save(rep_dir / f"dog_{i:03d}_replacement.png")
+
+    ff = run_fragfake_benchmark(backbone, device=device, fragfake_dir=ff_root, batch_size=4, out_dir=tmp_path / "ff_out")
+    assert ff["num_images"] == 12
+    assert ff["edit_type_counts"] == {"addition": 4, "replacement": 4}
+    assert (tmp_path / "ff_out" / "fragfake_benchmark_bundle.zip").exists()

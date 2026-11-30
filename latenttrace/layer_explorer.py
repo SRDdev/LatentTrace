@@ -1182,3 +1182,304 @@ def run_10k_benchmark(
 
     print(f"[10k_benchmark] Saved report + full 36,864-neuron NPZ + zip in: {out_root}")
     return report
+
+
+@torch.no_grad()
+def run_fragfake_benchmark(
+    backbone: VisionBackboneWrapper,
+    device: torch.device,
+    fragfake_dir: str | Path = "./FragFake_images",
+    batch_size: int = 64,
+    seed: int = 42,
+    out_dir: str | Path = "/content/drive/MyDrive/LatentTrace_FragFake_Benchmark",
+) -> Dict[str, Any]:
+    """Run GPU-optimized benchmark on all original + Gemini-IG (addition/replacement) images in FragFake."""
+    import gc
+    import zipfile
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import accuracy_score, roc_auc_score
+    from .utils import save_json
+
+    root = Path(fragfake_dir)
+    orig_dir = root / "Image" / "original"
+    edit_dir = root / "Image" / "Gemini-IG"
+    if not orig_dir.exists() or not edit_dir.exists():
+        raise FileNotFoundError(f"Expected '{orig_dir}' and '{edit_dir}' inside '{root}'")
+
+    exts = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+    orig_by_stem: Dict[str, Path] = {
+        p.stem: p for p in sorted(orig_dir.rglob("*")) if p.is_file() and p.suffix.lower() in exts
+    }
+
+    records_meta: List[Dict[str, Any]] = []
+    for stem, p in orig_by_stem.items():
+        records_meta.append(
+            {
+                "path": p,
+                "label_a": 0,
+                "edit_type": "original",
+                "difficulty": "original",
+                "orig_stem": stem,
+            }
+        )
+
+    edit_types_found = set()
+    for p in sorted(edit_dir.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in exts:
+            continue
+        rel_parts = p.relative_to(edit_dir).parts
+        difficulty = rel_parts[0] if len(rel_parts) >= 3 else "unknown"
+        edit_type = rel_parts[1] if len(rel_parts) >= 3 else (rel_parts[0] if len(rel_parts) >= 2 else "edited")
+        edit_types_found.add(edit_type)
+        # Match <stem>_<edit_type> back to original stem
+        orig_stem = p.stem[: -(len(edit_type) + 1)] if p.stem.endswith(f"_{edit_type}") else p.stem.rsplit("_", 1)[0]
+        records_meta.append(
+            {
+                "path": p,
+                "label_a": 1,
+                "edit_type": edit_type,
+                "difficulty": difficulty,
+                "orig_stem": orig_stem,
+            }
+        )
+
+    orig_4 = [(6, 1875), (7, 441), (8, 467), (9, 2077)]
+    univ_4 = [(5, 1493), (7, 1077), (10, 275), (10, 2323)]
+    new_8 = [(11, 2715), (11, 2357), (9, 1697), (4, 1167), (0, 1339), (10, 300), (11, 1054), (0, 2702)]
+    all_16 = orig_4 + univ_4 + new_8
+
+    encoder_layers = (
+        backbone.vision_model.vision_model.encoder.layers
+        if hasattr(backbone.vision_model, "vision_model")
+        else backbone.vision_model.encoder.layers
+    )
+    num_layers = len(encoder_layers)
+    d_mlp = int(encoder_layers[0].mlp.fc1.out_features)
+    valid_16 = [(li, ni) for li, ni in all_16 if li < num_layers and ni < d_mlp]
+
+    layer_peaks: List[List[torch.Tensor]] = [[] for _ in range(num_layers)]
+    tracked_active_counts: Dict[Tuple[int, int], List[torch.Tensor]] = {p: [] for p in valid_16}
+    handles = []
+
+    def _make_hook(l_idx: int):
+        t_in = [(li, ni) for li, ni in valid_16 if li == l_idx]
+
+        def _hook(_mod, _inp, out):
+            layer_peaks[l_idx].append(out.max(dim=1).values.detach().to(dtype=torch.float16, device="cpu"))
+            for li, ni in t_in:
+                tracked_active_counts[(li, ni)].append((out[:, :, ni] > 0).sum(dim=1).detach().to(dtype=torch.int16, device="cpu"))
+
+        return _hook
+
+    for l_idx in range(num_layers):
+        handles.append(encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_hook(l_idx)))
+
+    model_dtype = next(backbone.vision_model.parameters()).dtype
+    n_total = len(records_meta)
+    try:
+        for start in range(0, n_total, batch_size):
+            batch_meta = records_meta[start : start + batch_size]
+            imgs = [Image.open(m["path"]).convert("RGB") for m in batch_meta]
+            inputs = backbone.processor(images=imgs, return_tensors="pt")
+            pixel_values = inputs["pixel_values"].to(device=device, dtype=model_dtype)
+            backbone.vision_model(pixel_values=pixel_values)
+            if (start + len(batch_meta)) % 1000 < batch_size or (start + len(batch_meta)) == n_total:
+                print(f"[fragfake] processed {start + len(batch_meta)}/{n_total} images...")
+            del imgs, inputs, pixel_values
+    finally:
+        for h in handles:
+            h.remove()
+        gc.collect()
+
+    y_a = np.asarray([m["label_a"] for m in records_meta], dtype=np.int32)
+    edit_arr = np.asarray([m["edit_type"] for m in records_meta])
+    diff_arr = np.asarray([m["difficulty"] for m in records_meta])
+    stems_arr = [m["orig_stem"] for m in records_meta]
+
+    # Map original stem -> row index for exact paired delta computation
+    orig_row_by_stem = {stems_arr[i]: i for i in range(n_total) if y_a[i] == 0}
+
+    auroc_overall = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    direction_mat = np.zeros((num_layers, d_mlp), dtype=np.int8)
+    real_mean_pk = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    ai_mean_pk = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    real_fire_rate = np.zeros((num_layers, d_mlp), dtype=np.float32)
+    ai_fire_rate = np.zeros((num_layers, d_mlp), dtype=np.float32)
+
+    sorted_edit_types = sorted(edit_types_found)
+    auroc_by_edit: Dict[str, np.ndarray] = {et: np.zeros((num_layers, d_mlp), dtype=np.float32) for et in sorted_edit_types}
+    paired_delta_by_edit: Dict[str, np.ndarray] = {et: np.zeros((num_layers, d_mlp), dtype=np.float32) for et in sorted_edit_types}
+
+    m_real = y_a == 0
+    m_ai = y_a == 1
+    tracked_vectors: Dict[Tuple[int, int], np.ndarray] = {}
+    tracked_set = set(valid_16)
+
+    for l_idx in range(num_layers):
+        mat = torch.cat(layer_peaks[l_idx], dim=0).float().numpy()
+        layer_peaks[l_idx] = []
+        for li, ni in [p for p in tracked_set if p[0] == l_idx]:
+            tracked_vectors[(li, ni)] = mat[:, ni].copy()
+
+        raw_auc = _fast_auroc_matrix(mat, y_a)
+        direction_mat[l_idx] = np.where(raw_auc >= 0.5, 1, -1).astype(np.int8)
+        auroc_overall[l_idx] = np.maximum(raw_auc, 1.0 - raw_auc)
+
+        if m_real.any():
+            real_mean_pk[l_idx] = mat[m_real].mean(axis=0)
+            real_fire_rate[l_idx] = (mat[m_real] > 0).mean(axis=0)
+        if m_ai.any():
+            ai_mean_pk[l_idx] = mat[m_ai].mean(axis=0)
+            ai_fire_rate[l_idx] = (mat[m_ai] > 0).mean(axis=0)
+
+        for et in sorted_edit_types:
+            m_et = m_real | (edit_arr == et)
+            if m_et.any() and len(np.unique(y_a[m_et])) > 1:
+                a_et = _fast_auroc_matrix(mat[m_et], y_a[m_et])
+                auroc_by_edit[et][l_idx] = np.maximum(a_et, 1.0 - a_et)
+            # Paired delta on matched original->edited pairs
+            edit_indices = np.where(edit_arr == et)[0]
+            paired_orig = [orig_row_by_stem[stems_arr[i]] for i in edit_indices if stems_arr[i] in orig_row_by_stem]
+            paired_edit = [i for i in edit_indices if stems_arr[i] in orig_row_by_stem]
+            if paired_orig:
+                paired_delta_by_edit[et][l_idx] = (mat[paired_edit] - mat[paired_orig]).mean(axis=0)
+
+    tracked_stats: List[Dict[str, Any]] = []
+    for li, ni in valid_16:
+        act_cnt = torch.cat(tracked_active_counts[(li, ni)], dim=0).numpy() if tracked_active_counts[(li, ni)] else np.zeros(n_total)
+        group = "orig_4" if (li, ni) in orig_4 else ("univ_4" if (li, ni) in univ_4 else "new_8")
+        tracked_stats.append(
+            {
+                "id": f"L{li} #{ni}",
+                "layer": li,
+                "neuron": ni,
+                "group": group,
+                "auroc_overall": round(float(auroc_overall[li, ni]), 4),
+                "auroc_by_edit": {et: round(float(auroc_by_edit[et][li, ni]), 4) for et in sorted_edit_types},
+                "paired_mean_delta_by_edit": {et: round(float(paired_delta_by_edit[et][li, ni]), 4) for et in sorted_edit_types},
+                "direction": "higher_on_ai" if direction_mat[li, ni] > 0 else "higher_on_real",
+                "real_mean_peak": round(float(real_mean_pk[li, ni]), 4),
+                "ai_mean_peak": round(float(ai_mean_pk[li, ni]), 4),
+                "real_mean_active_patches": round(float(act_cnt[m_real].mean()), 2) if m_real.any() else 0.0,
+                "ai_mean_active_patches": round(float(act_cnt[m_ai].mean()), 2) if m_ai.any() else 0.0,
+            }
+        )
+
+    # Joint probes (70/30 split)
+    rng = np.random.default_rng(seed)
+    perm = np.arange(n_total)
+    rng.shuffle(perm)
+    sp = int(0.7 * n_total)
+    tr_idx, ev_idx = perm[:sp], perm[sp:]
+
+    def _eval_probe(pairs: List[Tuple[int, int]]) -> Dict[str, Any]:
+        pairs_ok = [p for p in pairs if p in tracked_vectors]
+        if not pairs_ok or len(np.unique(y_a[tr_idx])) < 2:
+            return {"eval_accuracy": 0.5, "eval_auroc": 0.5}
+        x = np.stack([tracked_vectors[p] for p in pairs_ok], axis=1)
+        clf = LogisticRegression(max_iter=500, C=1.0).fit(x[tr_idx], y_a[tr_idx])
+        probs = clf.predict_proba(x[ev_idx])[:, 1]
+        preds = clf.predict(x[ev_idx])
+        res: Dict[str, Any] = {
+            "neurons": [f"L{li}#{ni}" for li, ni in pairs_ok],
+            "eval_accuracy": round(float(accuracy_score(y_a[ev_idx], preds)), 4),
+            "eval_auroc": round(float(roc_auc_score(y_a[ev_idx], probs)), 4) if len(np.unique(y_a[ev_idx])) > 1 else 0.5,
+            "weights": [round(float(w), 4) for w in clf.coef_[0]],
+            "bias": round(float(clf.intercept_[0]), 4),
+            "by_edit_type_accuracy": {
+                et: round(float((preds[edit_arr[ev_idx] == et] == (0 if et == "original" else 1)).mean()), 4)
+                for et in ["original"] + sorted_edit_types
+                if (edit_arr[ev_idx] == et).any()
+            },
+        }
+        return res
+
+    probe_comparison = {
+        "orig_4": _eval_probe(orig_4),
+        "univ_4": _eval_probe(univ_4),
+        "new_8": _eval_probe(new_8),
+        "combined_16": _eval_probe(valid_16),
+    }
+
+    # Top-50 overall neurons on FragFake
+    flat_top = np.argsort(-auroc_overall.ravel())[:50]
+    top_50 = []
+    for fi in flat_top:
+        li, ni = divmod(int(fi), d_mlp)
+        top_50.append(
+            {
+                "layer": li,
+                "neuron": ni,
+                "auroc_overall": round(float(auroc_overall[li, ni]), 4),
+                "auroc_by_edit": {et: round(float(auroc_by_edit[et][li, ni]), 4) for et in sorted_edit_types},
+                "paired_mean_delta_by_edit": {et: round(float(paired_delta_by_edit[et][li, ni]), 4) for et in sorted_edit_types},
+                "direction": "higher_on_ai" if direction_mat[li, ni] > 0 else "higher_on_real",
+                "real_mean_peak": round(float(real_mean_pk[li, ni]), 4),
+                "ai_mean_peak": round(float(ai_mean_pk[li, ni]), 4),
+            }
+        )
+
+    out_root = Path(out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    plot_path = out_root / "fragfake_benchmark_summary.png"
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
+    p_names = list(probe_comparison.keys())
+    xp = np.arange(len(p_names))
+    ax1.bar(xp - 0.18, [probe_comparison[k]["eval_accuracy"] for k in p_names], width=0.35, label="Accuracy", color="#3b82f6")
+    ax1.bar(xp + 0.18, [probe_comparison[k]["eval_auroc"] for k in p_names], width=0.35, label="AUROC", color="#f97316")
+    ax1.set_xticks(xp)
+    ax1.set_xticklabels(p_names)
+    ax1.set_ylim(0.4, 1.02)
+    ax1.set_title(f"FragFake ({n_total} imgs): Neuron Group Probes")
+    ax1.legend()
+
+    ax2.plot(range(num_layers), auroc_overall.max(axis=1), marker="o", color="#dc2626", label="Overall Max AUROC")
+    for et in sorted_edit_types:
+        ax2.plot(range(num_layers), auroc_by_edit[et].max(axis=1), marker="s", linestyle="--", label=f"{et} Max AUROC")
+    ax2.set_title("Best Single Native Neuron AUROC by Layer (FragFake)")
+    ax2.set_xlabel("SigLIP Layer")
+    ax2.set_ylim(0.45, 1.02)
+    ax2.legend()
+    plt.tight_layout()
+    fig.savefig(plot_path, dpi=140)
+    plt.close(fig)
+
+    report = {
+        "dataset": "Vincent-HKUSTGZ/FragFake (original + Gemini-IG)",
+        "num_images": n_total,
+        "original_count": int(m_real.sum()),
+        "edited_count": int(m_ai.sum()),
+        "edit_type_counts": {et: int((edit_arr == et).sum()) for et in sorted_edit_types},
+        "difficulty_counts": {df: int((diff_arr == df).sum()) for df in sorted(set(diff_arr.tolist())) if df != "original"},
+        "probe_comparison": probe_comparison,
+        "tracked_16_neurons": tracked_stats,
+        "top_50_neurons": top_50,
+        "figure": str(plot_path),
+    }
+
+    json_path = out_root / "fragfake_benchmark_report.json"
+    npz_path = out_root / "fragfake_full_neuron_stats.npz"
+    save_json(report, json_path)
+
+    npz_payload: Dict[str, Any] = {
+        "auroc_overall": auroc_overall,
+        "direction": direction_mat,
+        "real_mean_peak": real_mean_pk,
+        "ai_mean_peak": ai_mean_pk,
+        "real_fire_rate": real_fire_rate,
+        "ai_fire_rate": ai_fire_rate,
+    }
+    for et in sorted_edit_types:
+        npz_payload[f"auroc_{et}"] = auroc_by_edit[et]
+        npz_payload[f"paired_delta_{et}"] = paired_delta_by_edit[et]
+    np.savez_compressed(npz_path, **npz_payload)
+
+    zip_path = out_root / "fragfake_benchmark_bundle.zip"
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for p in [json_path, npz_path, plot_path]:
+            if p.exists():
+                zf.write(p, arcname=p.name)
+
+    print(f"[fragfake] Saved report + full 36,864-neuron NPZ + zip in: {out_root}")
+    return report
