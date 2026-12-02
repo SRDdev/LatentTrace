@@ -34,7 +34,23 @@ Inspection of `spatial_localization_mlp_act.png` (Layer 11 mean patch L2 heatmap
 
 ---
 
-## 3. Next Step: Move Away from DALL-E 2 to Realistic Gemini / GPT Edits
-To isolate **true localized AI-edit representations** without DALL-E 2 watermark or resolution shortcuts:
-1. Switch to a realistic **Gemini / GPT** localized-edit dataset (e.g., `Vincent-HKUSTGZ/FragFake` `Image/Gemini-IG` + `Image/original`, or a GPT-Image-1 edit dataset) paired with an independent `FULL_GENERATION` condition.
-2. Standardize image resolution before encoding and include ground-truth edit masks (`mask.png`) to measure the **Inside/Outside Edit-Region L2 Ratio** across all 12 layers.
+## 3. Run 2: FragFake Gemini-IG (300 Matched `(ORIGINAL, LOCAL_EDIT)` Pairs)
+
+**Dataset:** `Vincent-HKUSTGZ/FragFake` (`Image/original` + `Image/Gemini-IG`), 300 pairs (`168` replacement, `132` addition).  
+**Model:** `google/siglip2-base-patch16-224` (frozen, `mlp_act` + `residual`, `float16`).
+
+### A. Watermark Shortcut Eliminated & Depth Shift
+- The DALL-E 2 bottom-right corner hotspot from Run 1 is **completely gone** in `summary_mlp_act.png` and `summary_residual.png`; Layer 11 patch L2 differences now concentrate naturally across the center/lower-center of scenes.
+- Top `mlp_act` neurons shift earlier to **Layers 1–5** (e.g., `L3:N1687` $d=-1.89$, `98.0%` consistency; `L3:N902` $d=-1.89$, `95.7%` consistency; `L5:N2420` $d=+1.78$, `96.3%` consistency; `L2:N1156` $d=+1.66$, `97.7%` consistency across all 300 pairs).
+- Persistent residual-stream dimensions (`N555` across L2–L9, `93%–96%` consistency; `N148` across L2–L6, `90%–93%` consistency) track the edit across network depth.
+- **Resolution note:** `0 / 300` pairs share identical native dimensions (`original` ~`640x480`/`640x427` vs. `Gemini-IG` ~`1024x766`/`1024x682`), because Gemini re-renders the full canvas at ~1024px.
+
+### B. Raw `.npz` Deep-Dive: True Positive-Firing Real vs. Fake Neurons (19 Pairs + `pair_0001` Spatial Split)
+Inspecting raw `mlp_act` tensors (`(12, 196, 3072)`) revealed that `GELUTanh` produces a negative "off" tail (`[-0.17, 0]`), which caused some inactive neurons (`max = 0.00`) to rank highly when unfiltered. Filtering for **genuinely positive-firing (`> 0`) neurons** on `pair_0000`–`pair_0022` (`19` pairs) and cross-checking against Run 1 (`DALL-E 2`, `SD 1.5`) identified:
+- **Fake-Image Neurons** (higher on AI-edited images across Gemini, DALL-E 2, and SD 1.5): `L3:N1937` (`0.119 -> 0.176`, `100%` of 19 pairs), `L6:N2290` (`0.077 -> 0.119`, `94.7%`), `L5:N982` (`0.049 -> 0.076`, `100%`), `L3:N537` (localized spot-spike, `0.295 -> 0.490` on top-10 patches), `L9:N2071` (`0.021 -> 0.041`).
+- **Real-Image Neurons** (fire on real camera photos, drop on AI): `L5:N2485` (`0.399 -> 0.298`, drops in `95.7%` of all 300 pairs), `L2:N1576` (`0.182 -> 0.134`, `100%` of 19 pairs), `L3:N902` (`1.395 -> 1.054`, drops in `95.7%` of all 300 pairs), `L6:N61` (`0.075 -> 0.032`).
+- **Edited-Object vs. Untouched-Background (`pair_0001`):** At Layer 0, patch L2 divergence is **`9.70x` higher** on the edited object (`31.19`) than on the untouched background (`3.22`), and Real-Image neurons collapse by **64%–78%** right on the edited object (`L5:N2485`: `0.255 -> 0.093`; `L2:N1576`: `0.068 -> 0.015`), while still shifting modestly on the untouched background (`L5:N2485`: `0.255 -> 0.181`) due to full-canvas Gemini re-rendering.
+
+### C. Next Methodology Improvements
+1. Rank **positive-only (`ReLU(act)`)** activations separately from GELU's negative tail in `stats.py`.
+2. Run a resolution-matched control (`640x480` / `512x512`) and/or paste-back control to separate global AI re-encoding from pure localized object edits.
