@@ -306,4 +306,29 @@ def test_attention_diffusion_and_causal_ablation(tmp_path: Path) -> None:
     )
     assert abl_res["num_pairs"] == 4
     assert abl_res["num_target_neurons"] == 3
+    assert abl_res["frozen_probe"] is True
     assert (tmp_path / "abl_out" / "causal_ablation.json").exists()
+
+    from latenttrace.triplets.ablation import run_layer_and_neuron_patching
+    from latenttrace.triplets.attention import run_head_patching
+
+    cp_res = run_layer_and_neuron_patching(
+        pairs=pairs,
+        verified=verified,
+        out_dir=tmp_path / "cp_out",
+        k_list=(5, 20),
+        n_random_trials=1,
+    )
+    assert len(cp_res["layer_patching"]) == 3
+    assert len(cp_res["neuron_patching_sweep"]) == 2
+    assert (tmp_path / "cp_out" / "causal_patching.json").exists()
+
+    hp_res = run_head_patching(
+        pairs=pairs,
+        verified=verified,
+        target_heads=[(2, 0), (2, 1)],
+        out_dir=tmp_path / "hp_out",
+        n_random_trials=1,
+    )
+    assert hp_res["num_pairs"] == 4
+    assert (tmp_path / "hp_out" / "head_patching.json").exists()

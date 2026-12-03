@@ -277,6 +277,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_abl.add_argument("--n-random-trials", type=int, default=3)
     p_abl.add_argument("--verify-no-sae", action="store_true")
 
+    p_cp = sub.add_parser("causal-patching", help="Experiment 2: Frozen-probe layer + top-k ReLU neuron patching")
+    p_cp.add_argument("--pairs-csv", required=True)
+    p_cp.add_argument("--out-dir", required=True)
+    p_cp.add_argument("--k-list", default="10,50,150,300")
+    p_cp.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_cp.add_argument("--local-tiny", action="store_true")
+    p_cp.add_argument("--device", default="auto")
+    p_cp.add_argument("--n-random-trials", type=int, default=2)
+    p_cp.add_argument("--batch-pairs", type=int, default=4)
+    p_cp.add_argument("--verify-no-sae", action="store_true")
+
+    p_hp = sub.add_parser("head-patching", help="Experiment 3: Patch target diffuser attention heads vs random heads")
+    p_hp.add_argument("--pairs-csv", required=True)
+    p_hp.add_argument("--out-dir", required=True)
+    p_hp.add_argument("--heads", required=True, help="Comma-separated L:H pairs, e.g. '11:2,11:0,11:7,2:8'")
+    p_hp.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_hp.add_argument("--local-tiny", action="store_true")
+    p_hp.add_argument("--device", default="auto")
+    p_hp.add_argument("--diff-threshold", type=float, default=20.0)
+    p_hp.add_argument("--n-random-trials", type=int, default=3)
+    p_hp.add_argument("--verify-no-sae", action="store_true")
+
     return parser
 
 
@@ -351,6 +373,47 @@ def cmd_prepare_controls(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_causal_patching(args: argparse.Namespace) -> int:
+    from .ablation import run_layer_and_neuron_patching
+
+    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
+    verified = _load_model_for_cli(args)
+    res = run_layer_and_neuron_patching(
+        pairs=_load_pairs_tuples(args.pairs_csv),
+        verified=verified,
+        out_dir=args.out_dir,
+        k_list=k_list,
+        n_random_trials=args.n_random_trials,
+        batch_pairs=args.batch_pairs,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def cmd_head_patching(args: argparse.Namespace) -> int:
+    from .attention import run_head_patching
+
+    heads = []
+    for tok in args.heads.split(","):
+        l_s, h_s = tok.strip().split(":")
+        heads.append((int(l_s), int(h_s)))
+    verified = _load_model_for_cli(args)
+    res = run_head_patching(
+        pairs=_load_pairs_tuples(args.pairs_csv),
+        verified=verified,
+        target_heads=heads,
+        out_dir=args.out_dir,
+        diff_threshold=args.diff_threshold,
+        n_random_trials=args.n_random_trials,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -370,6 +433,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_attention_diffusion(args)
     if args.command == "causal-ablation":
         return cmd_causal_ablation(args)
+    if args.command == "causal-patching":
+        return cmd_causal_patching(args)
+    if args.command == "head-patching":
+        return cmd_head_patching(args)
     if args.command == "run-all":
         rc = _run_extraction(args, resume=False)
         if rc != 0:
