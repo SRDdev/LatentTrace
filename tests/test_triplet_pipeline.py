@@ -264,3 +264,46 @@ def test_prepare_pair_controls(tmp_path: Path) -> None:
     pasted = np.asarray(Image.open(tmp_path / "out_pb" / "raw" / "pair_0000" / "local_edit.png"))
     # Untouched bottom-right quadrant must match original exactly
     assert np.array_equal(pasted[40:, 40:], orig[40:, 40:])
+
+
+def test_attention_diffusion_and_causal_ablation(tmp_path: Path) -> None:
+    import torch
+    from latenttrace.triplets.ablation import run_causal_ablation
+    from latenttrace.triplets.attention import analyze_attention_diffusion
+
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds_attn_abl", n_triplets=4, size=64)
+    records, _ = validate_triplet_dataset(ds_root)
+    pairs = [(r.triplet_id, r.original_path, r.local_edit_path) for r in records]
+
+    verified = load_and_verify_siglip2(
+        model_cfg={
+            "model_name": "local_tiny_siglip",
+            "load_mode": "local_tiny",
+            "allow_hf_download": False,
+            "local_image_size": 64,
+            "local_hidden_dim": 128,
+            "local_num_layers": 3,
+            "patch_size": 16,
+            "dtype": "float32",
+        },
+        device=torch.device("cpu"),
+        hook_points=("mlp_act",),
+    )
+
+    attn_res = analyze_attention_diffusion(pairs=pairs, verified=verified, out_dir=tmp_path / "attn_out")
+    assert attn_res["num_pairs"] == 4
+    assert len(attn_res["layer_mean_bg_to_edit_orig"]) == 3
+    assert len(attn_res["top_diffuser_heads"]) > 0
+    assert (tmp_path / "attn_out" / "attention_diffusion.json").exists()
+
+    abl_res = run_causal_ablation(
+        pairs=pairs,
+        verified=verified,
+        target_neurons=[(0, 5), (1, 10), (2, 20)],
+        out_dir=tmp_path / "abl_out",
+        ablate_mode="zero",
+        n_random_trials=2,
+    )
+    assert abl_res["num_pairs"] == 4
+    assert abl_res["num_target_neurons"] == 3
+    assert (tmp_path / "abl_out" / "causal_ablation.json").exists()

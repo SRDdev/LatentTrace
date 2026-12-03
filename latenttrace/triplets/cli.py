@@ -257,7 +257,83 @@ def build_parser() -> argparse.ArgumentParser:
     p_ctrl.add_argument("--diff-threshold", type=float, default=20.0)
     p_ctrl.add_argument("--verify-no-sae", action="store_true")
 
+    p_att = sub.add_parser("attention-diffusion", help="Measure background->edited attention leakage across heads")
+    p_att.add_argument("--pairs-csv", required=True)
+    p_att.add_argument("--out-dir", required=True)
+    p_att.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_att.add_argument("--local-tiny", action="store_true")
+    p_att.add_argument("--device", default="auto")
+    p_att.add_argument("--diff-threshold", type=float, default=20.0)
+    p_att.add_argument("--verify-no-sae", action="store_true")
+
+    p_abl = sub.add_parser("causal-ablation", help="Compare target-neuron vs random-neuron ablation on pairs")
+    p_abl.add_argument("--pairs-csv", required=True)
+    p_abl.add_argument("--out-dir", required=True)
+    p_abl.add_argument("--neurons", required=True, help="Comma-separated L:N pairs, e.g. '3:1937,5:2485'")
+    p_abl.add_argument("--ablate-mode", choices=["zero", "mean"], default="zero")
+    p_abl.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_abl.add_argument("--local-tiny", action="store_true")
+    p_abl.add_argument("--device", default="auto")
+    p_abl.add_argument("--n-random-trials", type=int, default=3)
+    p_abl.add_argument("--verify-no-sae", action="store_true")
+
     return parser
+
+
+def _load_pairs_tuples(pairs_csv: str | Path) -> List[tuple]:
+    import csv
+
+    with Path(pairs_csv).open("r", encoding="utf-8", newline="") as f:
+        return [(r["pair_id"], Path(r["original_path"]), Path(r["local_edit_path"])) for r in csv.DictReader(f)]
+
+
+def _load_model_for_cli(args: argparse.Namespace):
+    import torch
+    from .model import load_and_verify_siglip2
+
+    model_cfg: Dict[str, Any] = {"model_name": args.model_name, "load_mode": "auto", "allow_hf_download": True}
+    if args.local_tiny:
+        model_cfg = {"model_name": "local_tiny_siglip", "load_mode": "local_tiny", "allow_hf_download": False}
+    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
+    return load_and_verify_siglip2(model_cfg=model_cfg, device=device, hook_points=("mlp_act",))
+
+
+def cmd_attention_diffusion(args: argparse.Namespace) -> int:
+    from .attention import analyze_attention_diffusion
+
+    verified = _load_model_for_cli(args)
+    res = analyze_attention_diffusion(
+        pairs=_load_pairs_tuples(args.pairs_csv),
+        verified=verified,
+        out_dir=args.out_dir,
+        diff_threshold=args.diff_threshold,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def cmd_causal_ablation(args: argparse.Namespace) -> int:
+    from .ablation import run_causal_ablation
+
+    targets = []
+    for tok in args.neurons.split(","):
+        l_s, n_s = tok.strip().split(":")
+        targets.append((int(l_s), int(n_s)))
+    verified = _load_model_for_cli(args)
+    res = run_causal_ablation(
+        pairs=_load_pairs_tuples(args.pairs_csv),
+        verified=verified,
+        target_neurons=targets,
+        out_dir=args.out_dir,
+        ablate_mode=args.ablate_mode,
+        n_random_trials=args.n_random_trials,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
 
 
 def cmd_prepare_controls(args: argparse.Namespace) -> int:
@@ -290,6 +366,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_inspect_experiment(args)
     if args.command == "prepare-controls":
         return cmd_prepare_controls(args)
+    if args.command == "attention-diffusion":
+        return cmd_attention_diffusion(args)
+    if args.command == "causal-ablation":
+        return cmd_causal_ablation(args)
     if args.command == "run-all":
         rc = _run_extraction(args, resume=False)
         if rc != 0:
