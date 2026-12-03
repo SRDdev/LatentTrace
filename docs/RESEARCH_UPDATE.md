@@ -51,6 +51,24 @@ Inspecting raw `mlp_act` tensors (`(12, 196, 3072)`) revealed that `GELUTanh` pr
 - **Real-Image Neurons** (fire on real camera photos, drop on AI): `L5:N2485` (`0.399 -> 0.298`, drops in `95.7%` of all 300 pairs), `L2:N1576` (`0.182 -> 0.134`, `100%` of 19 pairs), `L3:N902` (`1.395 -> 1.054`, drops in `95.7%` of all 300 pairs), `L6:N61` (`0.075 -> 0.032`).
 - **Edited-Object vs. Untouched-Background (`pair_0001`):** At Layer 0, patch L2 divergence is **`9.70x` higher** on the edited object (`31.19`) than on the untouched background (`3.22`), and Real-Image neurons collapse by **64%–78%** right on the edited object (`L5:N2485`: `0.255 -> 0.093`; `L2:N1576`: `0.068 -> 0.015`), while still shifting modestly on the untouched background (`L5:N2485`: `0.255 -> 0.181`) due to full-canvas Gemini re-rendering.
 
-### C. Next Methodology Improvements
-1. Rank **positive-only (`ReLU(act)`)** activations separately from GELU's negative tail in `stats.py`.
-2. Run a resolution-matched control (`640x480` / `512x512`) and/or paste-back control to separate global AI re-encoding from pure localized object edits.
+## 4. Controls & Frozen-Probe Causal Patching (300 FragFake Gemini-IG Pairs)
+
+### A. Clean Signal Decomposition (`size_matched` vs. `paste_back`)
+- **`size_matched` (exact `(W, H)` resolution matched):** Frozen 5-fold linear probe ROC-AUC = **`0.8162`** (`logit = 2.589`, `final L2 = 29.95`).
+- **`paste_back` (100% untouched original background pixels + edited object only):** Frozen 5-fold linear probe ROC-AUC = **`0.6665`** (`logit = 1.177`, `final L2 = 27.09`).
+- **Interpretation:** Roughly half the gap (`0.6665 -> 0.8162`) stems from Gemini's full-canvas re-rendering, while **`0.6665`** comes purely from the localized fake object.
+
+### B. Coarse-to-Fine Layer MLP Patching (`ORIGINAL -> LOCAL_EDIT`, Frozen Probe)
+- **Layer 0** is the primary causal bottleneck (`size_matched`: AUC drops `0.8162 -> 0.6331`, edit logit drops `-3.348`, **`46.9%`** of fakes flip to Real; `paste_back`: **`22.8%`** flip).
+- **Layer 11** is the second bottleneck (`size_matched`: **`13.3%`** flip; `paste_back`: **`13.9%`** flip).
+
+### C. Top-$k$ Positive `ReLU(act)` Neuron Patching Dose-Response (`size_matched`)
+- Top 5 `ReLU(act)` neurons on `size_matched`: `L3:N278`, `L3:N1191`, `L3:N902`, `L3:N1767`, `L5:N2485`.
+- Transplanting `ORIGINAL -> LOCAL_EDIT` values produces a monotonic causal drop while random-$k$ neurons stay at `~0.000`:
+  - `k = 10`: AUC drop **`-0.0113`** (rand `-0.0001`), flip **`4.0%`**
+  - `k = 50`: AUC drop **`-0.0234`** (rand `-0.0001`), flip **`5.3%`**
+  - `k = 150`: AUC drop **`-0.0239`** (rand `+0.0039`), flip **`6.2%`**
+  - `k = 300`: AUC drop **`-0.0379`** (rand `+0.0017`), flip **`12.4%`**
+
+### D. Causal Attention-Head Patching (`paste_back`)
+- Patching the 5 diffuser heads (`L11:H2, L11:H0, L11:H7, L11:H4, L2:H8`) reduces untouched-background L2 spillover by **`0.485`** (`23.605 -> 23.120`), **`1.65x`** larger than 5 random heads (`0.294`).

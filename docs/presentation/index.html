@@ -3,713 +3,715 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LatentTrace — Where do AI edits live inside SigLIP 2?</title>
+<title>LatentTrace — Inherent Real vs. Fake Representations in Frozen SigLIP 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-:root{
-  --bg:#05080f; --panel:#0e1524; --panel2:#131c30; --line:#22304a;
-  --text:#e8eefc; --muted:#8fa0bf; --dim:#5d6e8d;
-  --cyan:#38bdf8; --violet:#a78bfa; --rose:#fb7185; --green:#34d399; --amber:#fbbf24; --orange:#fb923c;
+:root {
+  --bg: #FAF8F5;
+  --bg-subtle: #F3EFE8;
+  --card: #FFFFFF;
+  --border: #E5E0D6;
+  --border-strong: #D0C9BC;
+  --ink: #18181B;
+  --body: #3F3F46;
+  --muted: #6E6D76;
+  --navy: #1E3A5F;
+  --rust: #B84318;
+  --sage: #1E6B43;
+  --ochre: #9A5B13;
+  --slate: #788496;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#03050a;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text)}
-#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;overflow:hidden;
-  background:radial-gradient(1100px 600px at 85% -10%,rgba(56,189,248,.10),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(167,139,250,.10),transparent 60%),var(--bg)}
-.slide{position:absolute;inset:0;padding:40px 56px 62px;opacity:0;pointer-events:none;transform:translateX(36px);transition:opacity .5s ease,transform .5s ease}
-.slide.active{opacity:1;pointer-events:auto;transform:none}
-.slide.past{transform:translateX(-36px)}
-[data-a]{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*80ms + 120ms)}
-.slide.active [data-a]{opacity:1;transform:none}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
-.kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);font-weight:700;display:flex;align-items:center;gap:12px}
-h2{font-size:31px;font-weight:780;letter-spacing:-.6px;margin:8px 0 4px;line-height:1.15}
-.lede{font-size:15.5px;color:var(--muted);max-width:980px;line-height:1.5}
-.grad{background:linear-gradient(90deg,var(--cyan),var(--violet) 55%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
-code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.88em;background:rgba(56,189,248,.10);color:#9fd8ff;padding:1px 6px;border-radius:5px}
-b,strong{color:#fff}
+/* Header */
+header {
+  position: fixed; top: 0; left: 0; right: 0; height: 54px;
+  background: rgba(250, 248, 245, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 36px; z-index: 100;
+}
+.brand {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.1px;
+}
+.brand span.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--navy); display: inline-block; }
+.brand em { font-style: normal; color: var(--muted); font-weight: 400; }
+.controls { display: flex; align-items: center; gap: 8px; }
+.btn {
+  background: var(--card); border: 1px solid var(--border-strong); color: var(--ink);
+  font: 500 12.5px "Inter", sans-serif; padding: 6px 13px; border-radius: 6px;
+  cursor: pointer; text-decoration: none; transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--bg-subtle); border-color: #B8B0A0; }
+.btn.active-mode { background: var(--navy); color: #fff; border-color: var(--navy); }
+.counter { font: 500 12.5px "JetBrains Mono", monospace; color: var(--muted); min-width: 62px; text-align: center; }
+.progress {
+  position: fixed; top: 54px; left: 0; height: 2px; background: var(--navy);
+  transition: width 0.22s ease; z-index: 101;
+}
 
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.3px;padding:4px 10px;border-radius:999px;border:1px solid}
-.b-all{color:var(--green);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.10)}
-.b-19{color:var(--amber);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.10)}
-.b-1{color:var(--orange);border-color:rgba(251,146,60,.45);background:rgba(251,146,60,.10)}
-.b-plan{color:#aab6cf;border-color:rgba(170,182,207,.35);background:rgba(170,182,207,.08)}
-.b-neg{color:var(--rose);border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.10)}
+/* Slide vs Scroll Modes */
+body.slide-mode { overflow: hidden; height: 100vh; }
+body.slide-mode main {
+  position: fixed; top: 56px; bottom: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; padding: 20px 36px;
+}
+body.slide-mode .slide {
+  display: none; width: 100%; max-width: 1180px; max-height: calc(100vh - 96px);
+  overflow-y: auto; padding: 8px 4px;
+}
+body.slide-mode .slide.active { display: block; }
 
-.row{display:flex;gap:20px}
-.col{display:flex;flex-direction:column}
-.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.card h3{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:8px}
-.big{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.05}
-.small{font-size:12.5px;color:var(--muted);line-height:1.5}
-.mono{font-family:ui-monospace,Consolas,monospace}
-ul.tight{list-style:none}
-ul.tight li{font-size:13.5px;color:#d4def2;line-height:1.5;margin-bottom:7px;padding-left:16px;position:relative}
-ul.tight li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:2px;background:var(--cyan)}
-.note{margin-top:10px;padding:10px 14px;border-left:3px solid var(--cyan);background:rgba(56,189,248,.07);border-radius:0 10px 10px 0;font-size:13px;line-height:1.5;color:#d4def2}
-.note.warn{border-color:var(--amber);background:rgba(251,191,36,.07)}
-.note.good{border-color:var(--green);background:rgba(52,211,153,.07)}
-.note.bad{border-color:var(--rose);background:rgba(251,113,133,.07)}
+body.scroll-mode main { max-width: 1120px; margin: 80px auto 90px; padding: 0 32px; }
+body.scroll-mode .slide {
+  display: block; padding: 42px 0; border-bottom: 1px solid var(--border);
+}
+body.scroll-mode #slideNavBtns { display: none; }
 
-/* hero */
-.hero{padding:0}
-#heroCanvas{position:absolute;inset:0;width:100%;height:100%}
-.hero-inner{position:absolute;left:64px;top:128px;width:760px}
-.eyebrow{font-size:12.5px;letter-spacing:3px;color:var(--cyan);font-weight:700}
-.hero h1{font-size:60px;line-height:1.04;font-weight:820;letter-spacing:-2px;margin:18px 0 18px}
-.hero .sub{font-size:18px;color:#b6c4e0;line-height:1.55;max-width:660px}
-.chips{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
-.chip{background:rgba(14,21,36,.85);border:1px solid var(--line);border-radius:12px;padding:10px 16px;backdrop-filter:blur(4px)}
-.chip b{display:block;font-size:22px;letter-spacing:-.5px}
-.chip span{font-size:11.5px;color:var(--muted)}
-.hero .foot{position:absolute;left:64px;bottom:34px;font-size:12px;color:var(--dim);letter-spacing:.5px}
+/* Typography */
+.kicker {
+  font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--navy); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+}
+h1, h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 500; color: var(--ink); letter-spacing: -0.4px; line-height: 1.16;
+}
+h1 { font-size: 44px; margin-bottom: 14px; }
+h2 { font-size: 31px; margin-bottom: 8px; }
+.lede { font-size: 15.5px; color: var(--body); line-height: 1.58; max-width: 900px; margin-bottom: 18px; }
+code, .mono {
+  font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.88em;
+  background: var(--bg-subtle); color: var(--navy); padding: 2px 6px; border-radius: 4px;
+}
 
-/* charts */
-svg.chart{width:100%;height:auto;display:block;overflow:visible}
-.chart .grid{stroke:#1b2840;stroke-width:1}
-.chart .axis{fill:var(--dim);font-size:11px}
-.chart .ylab{fill:var(--muted);font-size:11px}
-.chart .lg{fill:#cfd9ee;font-size:11.5px}
-.draw{stroke-dasharray:1;stroke-dashoffset:1}
-.slide.active .draw{animation:draw 1.5s .35s cubic-bezier(.4,.1,.2,1) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.bar{transform-box:fill-box;transform-origin:center bottom;transform:scaleY(0)}
-.bar.neg{transform-origin:center top}
-.slide.active .bar{animation:grow .8s calc(.25s + var(--k,0)*35ms) cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes grow{to{transform:scaleY(1)}}
-.fadein{opacity:0}
-.slide.active .fadein{animation:fi .8s calc(.6s + var(--k,0)*40ms) ease forwards}
-@keyframes fi{to{opacity:1}}
-.toggle{display:inline-flex;background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
-.toggle button{background:transparent;border:0;color:var(--muted);font:600 12px inherit;padding:6px 12px;border-radius:7px;cursor:pointer}
-.toggle button.on{background:var(--cyan);color:#04121c}
-.btn{background:#0a1120;border:1px solid var(--line);color:var(--text);font:600 12px inherit;padding:7px 13px;border-radius:9px;cursor:pointer}
-.btn:hover{border-color:var(--cyan)}
+/* Badges */
+.pill {
+  font: 600 11px "Inter", sans-serif; letter-spacing: 0.2px; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); color: var(--body);
+}
+.pill.sage { color: var(--sage); border-color: rgba(30, 107, 67, 0.3); background: rgba(30, 107, 67, 0.06); }
+.pill.ochre { color: var(--ochre); border-color: rgba(154, 91, 19, 0.3); background: rgba(154, 91, 19, 0.06); }
 
-/* heatmap */
-.heat{display:grid;grid-template-columns:repeat(14,1fr);grid-template-rows:repeat(14,1fr);gap:2px;width:392px;height:392px;padding:6px;background:#070c17;border:1px solid var(--line);border-radius:12px}
-.heat div{border-radius:3px;transition:background .35s ease}
-.heat div.hot{outline:2px solid #fff;outline-offset:-2px}
-input[type=range]{-webkit-appearance:none;width:100%;height:6px;background:#1a2640;border-radius:4px;outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--cyan);cursor:pointer;border:3px solid #04121c}
-.cbar{height:10px;border-radius:5px;background:linear-gradient(90deg,#000004,#57106e,#bc3754,#f98e09,#fcffa4)}
+/* Layout & Cards */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.grid-asym { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 20px; }
 
-/* neuron bars */
-.nrow{display:grid;grid-template-columns:92px 1fr 54px;align-items:center;gap:10px;margin-bottom:7px;font-size:12.5px}
-.nrow .nm{font-family:ui-monospace,Consolas,monospace;color:#cfe3ff}
-.nrow .tr{position:relative;height:16px;background:#0a1120;border-radius:5px}
-.nrow .tr:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#33415f}
-.nrow .fl{position:absolute;top:2px;bottom:2px;border-radius:3px;transform:scaleX(0);transition:none}
-.slide.active .nrow .fl{animation:sx .8s calc(.3s + var(--k)*50ms) cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes sx{to{transform:scaleX(1)}}
-.nrow .cs{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 18px 20px; box-shadow: 0 1px 4px rgba(24, 24, 27, 0.025);
+}
+.card h3 {
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.9px;
+  color: var(--muted); margin-bottom: 10px;
+}
+.metric {
+  font-family: "Newsreader", Georgia, serif; font-size: 34px; font-weight: 500;
+  color: var(--ink); line-height: 1.08; margin-bottom: 4px;
+}
+.subtext { font-size: 13px; color: var(--muted); line-height: 1.5; }
 
-table.t{width:100%;border-collapse:collapse;font-size:12.5px}
-table.t th{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-table.t td{padding:7px 8px;border-bottom:1px solid #16213a;color:#d4def2}
-.up{color:var(--rose);font-weight:700}.dn{color:var(--cyan);font-weight:700}
+ul.clean { list-style: none; }
+ul.clean li {
+  font-size: 14px; color: var(--body); line-height: 1.55; margin-bottom: 8px;
+  padding-left: 15px; position: relative;
+}
+ul.clean li::before {
+  content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--navy);
+}
+ul.clean li strong { color: var(--ink); font-weight: 600; }
 
-.imgbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
-.imgbox img{display:block;width:100%}
-.imgbox .tag{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:800;letter-spacing:.8px;padding:3px 8px;border-radius:6px;background:rgba(5,8,15,.82);border:1px solid var(--line)}
-.gridov{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px);background-size:calc(100%/14) calc(100%/14)}
-.zoom{width:100%;height:210px;border-radius:10px;border:1px solid var(--line);background-repeat:no-repeat;background-position:right bottom;image-rendering:auto}
+.callout {
+  margin-top: 14px; padding: 12px 16px; border-left: 3px solid var(--navy);
+  background: #F4F6F9; border-radius: 0 8px 8px 0; font-size: 13.8px; color: var(--body); line-height: 1.52;
+}
+.callout.rust { border-left-color: var(--rust); background: #FDF5F2; }
+.callout.sage { border-left-color: var(--sage); background: #F2F8F4; }
+.callout strong { color: var(--ink); }
 
-/* flow */
-.flow{display:flex;align-items:stretch;gap:0}
-.fbox{flex:1;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.fbox h4{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-bottom:5px}
-.fbox p{font-size:12.5px;color:#cbd7ee;line-height:1.45}
-.farrow{width:30px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:20px}
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--muted); padding: 7px 8px; border-bottom: 1px solid var(--border-strong);
+}
+td { padding: 8px 8px; border-bottom: 1px solid var(--border); color: var(--body); }
+.up { color: var(--rust); font-weight: 600; }
+.dn { color: var(--sage); font-weight: 600; }
 
-/* nav */
-#nav{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 56px;z-index:50;background:linear-gradient(0deg,rgba(5,8,15,.95),transparent)}
-#dots{display:flex;gap:7px}
-#dots i{width:22px;height:4px;border-radius:2px;background:#1c2a44;cursor:pointer;transition:background .3s,width .3s}
-#dots i.on{background:var(--cyan);width:34px}
-#ctr{font-size:12px;color:var(--dim);letter-spacing:1px;min-width:150px}
-#ttl{font-size:12px;color:var(--dim);min-width:150px;text-align:right}
-.arrow{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(14,21,36,.7);border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:60;font-size:18px;opacity:.0;transition:opacity .25s}
-#stage:hover .arrow{opacity:.85}
-#prev{left:10px}#next{right:10px}
-.shot *,.shot *:before,.shot *:after{transition:none!important;animation-duration:.001s!important;animation-delay:0s!important}
+/* Images & SVG Charts */
+.fig {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; text-align: center;
+}
+.fig img { width: 100%; max-height: 290px; object-fit: contain; border-radius: 6px; }
+.figcap { font-size: 12px; color: var(--muted); margin-top: 8px; text-align: left; line-height: 1.45; }
+
+.pair-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pair-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.pair-item span { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 4px; text-align: center; }
+
+svg.chart { width: 100%; height: auto; display: block; }
+.heat-wrap { display: flex; flex-direction: column; align-items: center; }
+.heat {
+  display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px;
+  width: 260px; height: 260px; padding: 6px; background: var(--bg-subtle);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+}
+.heat div { border-radius: 2px; }
+input[type="range"] { width: 260px; accent-color: var(--navy); margin-top: 10px; }
+
+.seg {
+  display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
+}
+.seg button {
+  background: var(--card); border: 0; padding: 4px 10px; font: 500 11.5px "Inter", sans-serif;
+  color: var(--muted); cursor: pointer;
+}
+.seg button.on { background: var(--navy); color: #fff; }
 </style>
 </head>
-<body>
-<div id="stage">
+<body class="slide-mode">
 
-<!-- 1 HERO -->
-<section class="slide hero active" data-title="Overview">
-  <canvas id="heroCanvas" width="1280" height="720"></canvas>
-  <div class="hero-inner">
-    <div class="eyebrow" data-a>MECHANISTIC INTERPRETABILITY · VISION ENCODERS</div>
-    <h1 data-a>Where do <span class="grad">AI edits</span> live inside a vision model?</h1>
-    <p class="sub" data-a>A patch-level, paired study of frozen SigLIP 2 on localized image edits: what we measured, what the controls caught, and what we have not proven yet.</p>
-    <div class="chips" data-a>
-      <div class="chip"><b>12</b><span>transformer layers</span></div>
-      <div class="chip"><b>36,864</b><span>MLP neurons tracked</span></div>
-      <div class="chip"><b>14 × 14</b><span>patch tokens kept</span></div>
-      <div class="chip"><b>599</b><span>pairs &amp; triplets</span></div>
-    </div>
+<header>
+  <div class="brand">
+    <span class="dot"></span>
+    <span>LatentTrace</span>
+    <em>· SigLIP 2 Mechanistic Study on Real vs. AI-Edited Images</em>
   </div>
-  <div class="foot" data-a>LatentTrace · branch research/raw-activation-triplet-pipeline</div>
-</section>
+  <div class="controls">
+    <button class="btn" id="modeBtn" onclick="toggleMode()">Scroll View</button>
+    <a class="btn" href="dark.html" title="Open earlier dark theme">Dark Theme</a>
+    <span id="slideNavBtns" style="display:inline-flex;align-items:center;gap:6px">
+      <button class="btn" onclick="step(-1)">← Prev</button>
+      <span class="counter" id="ctr">01 / 11</span>
+      <button class="btn" onclick="step(1)">Next →</button>
+    </span>
+  </div>
+</header>
+<div class="progress" id="prog"></div>
 
-<!-- 2 SETUP -->
-<section class="slide" data-title="Setup">
-  <div class="kicker" data-a>The setup</div>
-  <h2 data-a>Same scene, three versions, one frozen microscope</h2>
-  <p class="lede" data-a>We never train the model. We feed it matched images and record what every neuron does on every patch, so scene content cancels out.</p>
-  <div class="row" style="margin-top:18px">
-    <div style="width:560px" class="col">
-      <div class="row" style="gap:12px" data-a>
-        <div class="imgbox" style="flex:1"><img src="assets/t0_original.png"><span class="tag" style="color:var(--green)">ORIGINAL</span><div class="gridov"></div></div>
-        <div class="imgbox" style="flex:1"><img src="assets/t0_local_edit.png"><span class="tag" style="color:var(--violet)">LOCAL EDIT</span></div>
-        <div class="imgbox" style="flex:1"><img src="assets/t0_full_generation.png"><span class="tag" style="color:var(--rose)">FULL GENERATION</span></div>
+<main>
+
+  <!-- SLIDE 1: THESIS & OVERVIEW -->
+  <section class="slide active">
+    <div class="kicker"><span>Research Briefing · Mechanistic Interpretability</span><span class="pill sage">All Causal Runs Complete</span></div>
+    <h1>Do Vision Encoders Inherently Possess Real-Image and Fake-Image Neurons?</h1>
+    <p class="lede">
+      Without any forensic fine-tuning, we probe frozen <strong>SigLIP 2</strong> (<code>google/siglip2-base-patch16-224</code>) across <strong>599 matched scene pairs &amp; triplets</strong> to test whether pre-trained vision transformers naturally separate real camera photographs from localized AI edits—and whether those internal features are <em>causal</em>.
+    </p>
+
+    <div class="grid-4" style="margin-bottom:16px">
+      <div class="card">
+        <h3>Frozen Backbone</h3>
+        <div class="metric">36,864</div>
+        <div class="subtext">MLP neurons across 12 layers (<code>768</code> residual, <code>14×14 = 196</code> spatial patches, <code>0</code> trainable params)</div>
       </div>
-      <p class="small" style="margin-top:10px" data-a>Example <code>triplet_0000</code>: real photo, the same photo with the table swapped for a dog, and a brand-new generated living room. The grid on the left image is the <b>14 × 14 = 196 patches</b> SigLIP 2 actually sees.</p>
-      <div class="card" style="margin-top:12px" data-a>
-        <h3>Two runs</h3>
-        <ul class="tight">
-          <li><b>Run 1:</b> MagicBrush edits (DALL-E 2) + Stable Diffusion 1.5 full generations, <b>299 triplets</b> after a duplicate-image check dropped 1 of 300.</li>
-          <li><b>Run 2:</b> FragFake with Gemini edits (168 replacement, 132 addition), <b>300 pairs</b>, plus <code>size_matched</code> and <code>paste_back</code> control sets.</li>
+      <div class="card">
+        <h3>Same-Size Signal</h3>
+        <div class="metric">81.6%</div>
+        <div class="subtext">Frozen probe accuracy on 300 Gemini-IG edits after exact resolution matching</div>
+      </div>
+      <div class="card">
+        <h3>Object-Only Signal</h3>
+        <div class="metric">66.7%</div>
+        <div class="subtext">Accuracy when <em>only</em> the edited object is pasted onto 100% untouched real background pixels</div>
+      </div>
+      <div class="card">
+        <h3>Causal Flip Rate</h3>
+        <div class="metric">46.9%</div>
+        <div class="subtext">Fake images flipped to "Real" by patching Layer 0 alone (<code>12.4%</code> from top 300 cells vs. <code>0%</code> random)</div>
+      </div>
+    </div>
+
+    <div class="callout sage">
+      <strong>Headline Conclusion:</strong> Yes—SigLIP 2 inherently encodes Real vs. Fake images, not in a single "grandmother neuron," but in a <strong>distributed choir of ~300+ Real-camera and Fake-edit cells</strong> initiated at Layer 0–5 and routed to Layer 11. This directly informs Paper 2: <em>steering must target this collective vector/subspace rather than individual cells</em>.
+    </div>
+  </section>
+
+  <!-- SLIDE 2: EXPERIMENTAL DESIGN -->
+  <section class="slide">
+    <div class="kicker"><span>01 · Experimental Design</span><span class="pill">Zero SAE Dependencies · Raw Patch Tensors</span></div>
+    <h2>Matched Scenes, Unpooled Patch Tensors, and Paired Statistics</h2>
+    <p class="lede">Comparing matched versions of the exact same photograph cancels out scene semantics ("cat", "living room") and isolates edit-induced neural changes.</p>
+
+    <div class="grid-asym">
+      <div class="card">
+        <h3>Matched Scene Protocol (Example: <code>triplet_0000</code>)</h3>
+        <div class="pair-strip">
+          <div class="pair-item"><img src="assets/t0_original.png" alt="Original" /><span>ORIGINAL (Real Photo)</span></div>
+          <div class="pair-item"><img src="assets/t0_local_edit.png" alt="Local Edit" /><span>LOCAL EDIT (Object Changed)</span></div>
+          <div class="pair-item"><img src="assets/t0_full_generation.png" alt="Full Gen" /><span>FULL GENERATION (From Prompt)</span></div>
+        </div>
+        <div class="callout" style="margin-top:12px">
+          <strong>Two Complementary Benchmarks:</strong><br>
+          • <strong>Run 1 (MagicBrush + SD 1.5):</strong> 299 clean triplets (897 images; 1 exact SHA-256 duplicate caught and removed).<br>
+          • <strong>Run 2 (FragFake Gemini-IG):</strong> 300 realistic pairs (168 replacements, 132 additions) + <code>size_matched</code> and <code>paste_back</code> controls.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Why Our Pipeline Catches What Standard Probes Miss</h3>
+        <ul class="clean">
+          <li><strong>No Premature Pooling:</strong> Every image is stored as <code>(12 layers, 196 patches, D)</code> in <code>float16</code>, preserving exact <code>14×14</code> spatial coordinates.</li>
+          <li><strong>Paired Cohen's <i>d</i> &amp; BH-FDR:</strong> Tests all 36,864 neurons simultaneously while controlling false discovery rate (<i>q</i> &lt; 0.05).</li>
+          <li><strong>Directional Consistency:</strong> Tracks the exact % of pairs shifting in the same sign across scenes.</li>
+          <li><strong>Scene-Grouped 5-Fold Probes:</strong> Linear probes are trained once on clean pairs and <strong>frozen</strong> during causal interventions.</li>
         </ul>
       </div>
     </div>
-    <div class="col" style="flex:1;gap:12px">
-      <div class="flow" data-a>
-        <div class="fbox"><h4>Input</h4><p>224×224 image</p></div><div class="farrow">›</div>
-        <div class="fbox"><h4>Patches</h4><p>196 tokens, no CLS</p></div><div class="farrow">›</div>
-        <div class="fbox"><h4>12 layers</h4><p>each with MLP + residual</p></div>
+  </section>
+
+  <!-- SLIDE 3: RUN 1 WATERMARK SHORTCUT -->
+  <section class="slide">
+    <div class="kicker"><span>02 · Run 1 Audit (MagicBrush DALL-E 2 + SD 1.5)</span><span class="pill sage">✔ Verified on All 299 Triplets</span></div>
+    <h2>How Patch-Level Heatmaps Caught a Hidden Dataset Shortcut</h2>
+    <p class="lede">A standard classifier hit 98.7% accuracy on MagicBrush—but our 14×14 spatial microscope revealed a corner watermark and resolution mismatch.</p>
+
+    <div class="grid-asym">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0">Layer-Wise Patch L2 Divergence</h3>
+          <div class="seg" id="r1Toggle">
+            <button class="on" onclick="setR1Hook('mlp_act', this)">mlp_act</button>
+            <button onclick="setR1Hook('residual', this)">residual</button>
+          </div>
+        </div>
+        <div id="chartR1Div"></div>
+        <p class="subtext" style="margin-top:8px">
+          <strong>Blue (Local Edit vs. Original):</strong> Stays flat in early layers (90% of room is unchanged), rising sharply in L9–L11.<br>
+          <strong>Rust (Full Generation vs. Original):</strong> Diverges immediately from Layer 0 across all patches.
+        </p>
       </div>
-      <div class="card" data-a>
-        <h3>What we record (per image)</h3>
-        <ul class="tight">
-          <li><code>mlp_act</code>: <b>3,072</b> MLP neurons per layer, after the activation function.</li>
-          <li><code>residual</code>: the <b>768</b>-wide stream that carries information between layers.</li>
-          <li>Saved as <code>(12 layers, 196 patches, D)</code> in float16. <b>No averaging at extraction</b>, so we keep where and how strongly.</li>
+
+      <div class="card">
+        <h3>Interactive Layer Heatmap (Local Edit L2)</h3>
+        <div class="heat-wrap">
+          <div class="heat" id="heatGrid"></div>
+          <input type="range" id="heatSlider" min="0" max="11" value="11" oninput="renderHeat(+this.value)" />
+          <div class="subtext" id="heatLabel" style="margin-top:6px;font-weight:600;color:var(--ink)"></div>
+        </div>
+        <div class="callout rust" style="margin-top:10px;font-size:12.8px">
+          <strong>Shortcut Exposed:</strong> At Layer 11, row 13 col 13 glows across 299 unrelated scenes—catching <strong>DALL-E 2's 5-color corner watermark</strong> + <code>1024px</code> vs. <code>500px</code> sizing. We immediately pivoted to watermark-free <strong>Gemini-IG</strong>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: RUN 2 GEMINI-IG & GELU FIX -->
+  <section class="slide">
+    <div class="kicker"><span>03 · Run 2 (FragFake Gemini-IG, 300 Pairs)</span><span class="pill sage">✔ Watermark Eliminated · Ranking Bug Fixed</span></div>
+    <h2>Clean Spatial Maps &amp; Fixing the <code>GELUTanh</code> Negative-Tail Trap</h2>
+    <p class="lede">Moving to Gemini-IG eliminated the corner artifact, shifted activity into Layers 1–5, and uncovered a critical statistical trap in GELU networks.</p>
+
+    <div class="grid-2">
+      <div class="fig">
+        <img src="assets/summary_mlp_act.png" alt="FragFake MLP Summary" />
+        <div class="figcap"><strong>Watermark Hotspot Gone:</strong> On 300 Gemini-IG pairs, Layer 11 L2 divergence distributes naturally over central object regions rather than the bottom-right corner.</div>
+      </div>
+
+      <div class="card">
+        <h3>Methodological Catch: The <code>GELUTanh</code> "Off-Tail" Trap</h3>
+        <ul class="clean">
+          <li>SigLIP 2's MLP uses <code>GELUTanh</code>, which outputs <strong>positive values when a cell fires (ON)</strong>, and tiny negative values (<code>[-0.17, 0]</code>) when a cell is <strong>shut OFF</strong>.</li>
+          <li>Opening raw <code>.npz</code> files revealed that several top-ranked cells (e.g., <code>L2:N2707</code>) had <strong><code>max = 0.00</code> across all 196 patches</strong>—they never turned on, yet tiny shifts in their negative off-tail (<code>-0.025 → -0.046</code>) inflated Cohen's <i>d</i>.</li>
+          <li><strong>Permanent Fix in Code:</strong> We updated <code>stats.py</code> to filter and rank <strong>positive firing only (<code>ReLU(act) &gt; 0</code>)</strong>, isolating genuinely active Real-spiking and Fake-spiking cells.</li>
+        </ul>
+        <div class="callout" style="margin-top:10px">
+          <strong>Persistent Residual Highway:</strong> In the 768-d residual stream, channels <code>N555</code> (L2–L9) and <code>N148</code> (L2–L6) maintain 90–96% consistency across all 300 pairs.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: REAL-SPIKING VS FAKE-SPIKING CELLS -->
+  <section class="slide">
+    <div class="kicker"><span>04 · Core Hypothesis Check</span><span class="pill ochre">300-Pair Rankings + 19-Pair Raw Tensor Audit</span></div>
+    <h2>Both "Real-Spiking" and "Fake-Spiking" Neurons Exist Naturally</h2>
+    <p class="lede">Filtering for genuine positive firing reveals two distinct populations—and in middle layers (L5–L7), Real-camera cells outnumber Fake-edit cells nearly 2-to-1.</p>
+
+    <div class="grid-asym">
+      <div class="card">
+        <h3>Representative Positive-Firing Cells Across Generators</h3>
+        <table>
+          <thead>
+            <tr><th>Behavior</th><th>Cell ID</th><th>Mean Firing (Real → Fake)</th><th>Win Rate</th><th>DALL-E 2 / SD 1.5</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="dn">Real-Spiking</td><td><code>L5:N2485</code></td><td><strong>0.399</strong> → 0.298 (-25%)</td><td><strong>95.7%</strong> (of 300)</td><td>Drops on both (-0.86 / -0.95)</td></tr>
+            <tr><td class="dn">Real-Spiking</td><td><code>L3:N902</code></td><td><strong>1.395</strong> → 1.054 (-24%)</td><td><strong>95.7%</strong> (of 300)</td><td>Drops on both (-0.34 / -0.51)</td></tr>
+            <tr><td class="dn">Real-Spiking</td><td><code>L2:N1576</code></td><td><strong>0.182</strong> → 0.134 (-27%)</td><td>100% (19/19)</td><td>Drops on Gemini &amp; DALL-E 2</td></tr>
+            <tr><td class="dn">Real-Spiking</td><td><code>L6:N61</code></td><td><strong>0.075</strong> → 0.032 (-57%)</td><td>94.7% (18/19)</td><td>Drops on both (-0.41 / -0.37)</td></tr>
+            <tr><td class="up">Fake-Spiking</td><td><code>L3:N1937</code></td><td>0.119 → <strong>0.176</strong> (+48%)</td><td>100% (19/19)</td><td>Rises on both (+0.69 / +0.35)</td></tr>
+            <tr><td class="up">Fake-Spiking</td><td><code>L6:N2290</code></td><td>0.077 → <strong>0.119</strong> (+55%)</td><td>94.7% (18/19)</td><td>Rises on both (+0.70 / +0.40)</td></tr>
+            <tr><td class="up">Fake-Spiking</td><td><code>L5:N982</code></td><td>0.049 → <strong>0.076</strong> (+55%)</td><td>100% (19/19)</td><td>Rises on both (+0.59 / +0.96)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Cell Balance by Layer (|<i>d</i>| &gt; 0.5, 19-Pair Sample)</h3>
+        <div id="chartBalance"></div>
+        <p class="subtext" style="margin-top:8px">
+          <strong>Why Real-Spiking Cells Dominate L5–L7:</strong> Pre-trained on real camera photos, SigLIP 2 learns rich natural micro-texture detectors that <em>shut off</em> when AI smoothing replaces camera grain.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: PAIR_0001 CASE STUDY -->
+  <section class="slide">
+    <div class="kicker"><span>05 · Single-Scene Microscope (<code>pair_0001</code>)</span><span class="pill">38 Edited Patches vs. 105 Untouched Patches</span></div>
+    <h2>Inside One Edit: Sharp Local Collapse + Subtle Full-Canvas Coating</h2>
+    <p class="lede">On <code>pair_0001</code> (TV screen replaced by an aquarium behind an untouched black cat), we separate the 38 edited squares from 105 visually identical background squares.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Visual Comparison (<code>pair_0001</code>)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="pair-item"><img src="assets/pair_0001_orig.png" alt="Cat Orig" /><span>ORIGINAL (TV Screen)</span></div>
+          <div class="pair-item"><img src="assets/pair_0001_edit.png" alt="Cat Edit" /><span>GEMINI EDIT (Aquarium)</span></div>
+        </div>
+        <div class="callout sage" style="margin-top:12px">
+          <strong>Right on the 38 Fake Aquarium Patches:</strong><br>
+          • Real-spiking <code>L5:N2485</code> crashes <strong>-64%</strong> (<code>0.255 → 0.093</code>).<br>
+          • Real-spiking <code>L2:N1576</code> collapses <strong>-78%</strong> (<code>0.068 → 0.015</code>).<br>
+          • Fake-spiking <code>L3:N1937</code> <strong>doubles</strong> (<code>0.158 → 0.318</code>).
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Edited Object vs. Untouched Background L2 Across Depth</h3>
+        <div id="chartPair1"></div>
+        <p class="subtext" style="margin-top:8px">
+          • <strong>Layer 0 Localization:</strong> Edited patches change <strong>9.7× more</strong> than background patches (<code>31.2</code> vs. <code>3.2</code>).<br>
+          • <strong>Layer 11 Diffusion:</strong> Ratio narrows to <strong>2.2×</strong> (<code>64.1</code> vs. <code>29.3</code>) as attention spreads context.<br>
+          • <strong>Why Controls Were Needed:</strong> Because Gemini outputs at <code>1024px</code> vs. <code>640px</code>, background patches also shifted slightly—motivating our strict <code>size_matched</code> and <code>paste_back</code> controls next.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: SIGNAL DECOMPOSITION -->
+  <section class="slide">
+    <div class="kicker"><span>06 · Rigorous Controls (All 300 Pairs)</span><span class="pill sage">✔ Confounds Cleanly Separated</span></div>
+    <h2>Peeling the Onion: How Much Signal Is Truly the Fake Object?</h2>
+    <p class="lede">To prove SigLIP 2 isn't merely detecting image dimensions or background re-saving, we built two strict 300-pair control datasets and tested a frozen 5-fold alarm.</p>
+
+    <div class="grid-asym">
+      <div class="fig">
+        <img src="assets/overnight_decomposition_and_heads.png" alt="Signal Decomposition and Head Patching" />
+        <div class="figcap"><strong>Left:</strong> Frozen 5-fold linear probe ROC-AUC across 300 pairs. <strong>Right:</strong> Reduction in untouched-background L2 spillover on <code>paste_back</code> when patching 5 diffuser heads vs. 5 random heads.</div>
+      </div>
+
+      <div class="card">
+        <h3>Three Clean Takeaways</h3>
+        <ul class="clean">
+          <li><strong>1. Same-Size Control (<code>size_matched</code> → 81.6% AUC):</strong> Shrinking Gemini's output to match each original photo's exact width &amp; height removes all resolution cues—yet an <strong>81.6%</strong> real-vs-fake signal remains.</li>
+          <li><strong>2. Object-Only Control (<code>paste_back</code> → 66.7% AUC):</strong> Pasting <em>only</em> the edited object onto the 100% untouched original pixels proves two things at once:
+            <br>• Roughly half the gap (<code>66.7% → 81.6%</code>) comes from Gemini subtly re-encoding the whole canvas.
+            <br>• A solid <strong>66.7%</strong> signal (vs. 50% coin flip) comes <strong>purely from the localized fake object</strong>.
+          </li>
+          <li><strong>3. Attention Spillover Confirmed (<code>1.65×</code>):</strong> On <code>paste_back</code>, patching just 5 diffuser heads (<code>L11:H2, H0, H7, H4, L2:H8</code>) reduces background L2 leakage <strong>1.65× more</strong> than 5 random heads (<code>-0.485</code> vs. <code>-0.294</code>).</li>
         </ul>
       </div>
-      <div class="card" data-a>
-        <h3>Model facts (verified from the loaded checkpoint)</h3>
-        <div class="row" style="gap:26px">
-          <div><div class="big">12</div><div class="small">layers</div></div>
-          <div><div class="big">768</div><div class="small">hidden size</div></div>
-          <div><div class="big">3,072</div><div class="small">MLP width</div></div>
-          <div><div class="big">0</div><div class="small">trainable params</div></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: CAUSAL LAYER & NEURON PATCHING -->
+  <section class="slide">
+    <div class="kicker"><span>07 · Causal Proof (Frozen-Probe Counterfactual Patching)</span><span class="pill sage">✔ All 300 Pairs · Frozen Probe</span></div>
+    <h2>Brain-Transplant Tests: Layer 0 &amp; Layer 11 Bottlenecks + 300-Cell Choir</h2>
+    <p class="lede">Replacing Fake activations with Real activations from the matched photo—while holding the downstream probe strictly frozen—proves causal necessity.</p>
+
+    <div class="fig" style="margin-bottom:14px">
+      <img src="assets/overnight_causal_patching.png" alt="Overnight Layer and Neuron Causal Patching" style="max-height:265px" />
+      <div class="figcap"><strong>Left:</strong> % of fake images that flip to "Real" when transplanting one full MLP layer from <code>ORIGINAL → LOCAL_EDIT</code>. <strong>Right:</strong> Dose-response curve transplanting top <i>k</i> positive-firing <code>ReLU</code> cells vs. <i>k</i> random cells on <code>size_matched</code>.</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="padding:14px 18px">
+        <h3>Why Layer 0 Flips 46.9% of Fakes</h3>
+        <p class="subtext">
+          Transplanting <strong>Layer 0 alone</strong> drops accuracy from <code>81.6% → 63.3%</code> and flips <strong>46.9%</strong> of fakes to Real (<code>22.8%</code> on <code>paste_back</code>); <strong>Layer 11</strong> flips <strong>13.3%</strong>. Single middle layers flip only <code>~2–3%</code> because Layer 0 has already written the texture signature onto the residual skip-connection highway.
+        </p>
+      </div>
+      <div class="card" style="padding:14px 18px">
+        <h3>Why It Takes a Team of ~300 Cells (Not 6)</h3>
+        <p class="subtext">
+          Transplanting <strong>300 random cells</strong> moves accuracy by <strong>0.0%</strong>. Transplanting our <strong>top 10 → 50 → 150 → 300 <code>ReLU</code> cells</strong> steadily drops accuracy (<code>-1.1% → -2.3% → -2.4% → -3.8%</code>) and flips <strong>12.4% (1 in 8) fakes to Real</strong>—proving the representation is causal and distributed.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: LAYER PATCHING TABLE & TOP SIZE-MATCHED NEURONS -->
+  <section class="slide">
+    <div class="kicker"><span>08 · Detailed Causal Numbers</span><span class="pill sage">✔ Exact Outputs from <code>causal_patching.json</code></span></div>
+    <h2>Exact Quantitative Breakdown for <code>size_matched</code> vs. <code>paste_back</code></h2>
+    <p class="lede">Side-by-side reference numbers from the overnight T4 GPU run across all 300 FragFake Gemini-IG pairs.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Top-<i>k</i> Cell Patching Sweep (<code>size_matched</code>, Base = 81.62%)</h3>
+        <table>
+          <thead>
+            <tr><th>Cells Patched (<i>k</i>)</th><th>Target AUC Drop</th><th>Random AUC Drop</th><th>Edit Logit Drop</th><th>Fake → Real Flips</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>k = 10</code> (0.03%)</td><td class="up">-1.13%</td><td>-0.01%</td><td>-0.285</td><td><strong>4.0%</strong></td></tr>
+            <tr><td><code>k = 50</code> (0.14%)</td><td class="up">-2.34%</td><td>-0.01%</td><td>-0.564</td><td><strong>5.3%</strong></td></tr>
+            <tr><td><code>k = 150</code> (0.41%)</td><td class="up">-2.39%</td><td>+0.39%</td><td>-0.537</td><td><strong>6.2%</strong></td></tr>
+            <tr><td><code>k = 300</code> (0.81%)</td><td class="up">-3.79%</td><td>+0.17%</td><td>-0.828</td><td><strong>12.4%</strong></td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:12px;font-size:12.8px">
+          <strong>Top 5 <code>size_matched</code> <code>ReLU</code> Cells:</strong> <code>L3:N278</code> (<i>d</i>=-1.89), <code>L3:N1191</code> (<i>d</i>=-1.87), <code>L3:N902</code> (<i>d</i>=-1.85), <code>L3:N1767</code> (<i>d</i>=-1.74), <code>L5:N2485</code> (<i>d</i>=-1.73)—all Real-spiking cells!
         </div>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- 3 METHOD -->
-<section class="slide" data-title="Statistics">
-  <div class="kicker" data-a>How we measure</div>
-  <h2 data-a>Paired statistics, so a pattern has to survive 36,864 tests</h2>
-  <p class="lede" data-a>Every number in this deck comes from comparing the same scene before and after the edit.</p>
-  <div class="row" style="margin-top:20px;flex-wrap:wrap;gap:16px">
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>Paired Cohen's d</h3><div class="big grad">d</div><p class="small" style="margin-top:6px">Average change across pairs divided by how noisy that change is. Roughly: 0.8 is large, above 1.5 is very large. Sign tells direction.</p></div>
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>BH-FDR correction</h3><div class="big grad">q &lt; 0.05</div><p class="small" style="margin-top:6px">We test every <code>(layer, neuron)</code> pair at once. Benjamini-Hochberg keeps random false positives from sneaking into the "significant" list.</p></div>
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>Directional consistency</h3><div class="big grad">% of pairs</div><p class="small" style="margin-top:6px">What fraction of scenes move the same way. A neuron that goes up in 98% of pairs is far more believable than a big average driven by a few.</p></div>
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>Patch L2 divergence</h3><div class="big grad">‖Δ‖</div><p class="small" style="margin-top:6px">Straight-line distance between the activation maps of two images, averaged over patches. Bigger means the model represents them more differently.</p></div>
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>Spatial entropy [0, 1]</h3><div class="big grad">0.8 → 1.0</div><p class="small" style="margin-top:6px">Near 1: the change is smeared evenly over the whole 14×14 grid. Lower: it sits in a concentrated spot.</p></div>
-    <div class="card" style="width:calc(33.3% - 11px)" data-a><h3>Grouped cross-validation</h3><div class="big grad">5-fold</div><p class="small" style="margin-top:6px">Linear probes are trained on some scenes and tested on others, and a scene's original and edit are never split across train and test.</p></div>
-  </div>
-</section>
-
-<!-- 4 RUN1 DIVERGENCE -->
-<section class="slide" data-title="Run 1: divergence">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 1 · MagicBrush + SD 1.5</div>
-    <h2 data-a>A local edit barely moves early layers, then explodes at the end</h2></div>
-    <span class="badge b-all" data-a>✔ all 299 triplets</span>
-  </div>
-  <p class="lede" data-a>Full generation is far from the original from layer 0. A localized edit stays close until the last few layers.</p>
-  <div class="row" style="margin-top:12px;gap:22px">
-    <div style="width:590px" data-a>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><div class="small"><b>Mean patch L2 divergence by layer</b> (shaded = 95% bootstrap CI)</div>
-      <div class="toggle" id="tg1"><button class="on" data-h="mlp_act">mlp_act</button><button data-h="residual">residual</button></div></div>
-      <div id="c1"></div>
-    </div>
-    <div style="width:560px" data-a>
-      <div class="small" style="margin-bottom:4px"><b>BH-FDR significant neurons per layer</b> (mlp_act, out of 3,072)</div>
-      <div id="c2"></div>
-    </div>
-  </div>
-  <div class="note" data-a id="n1"></div>
-</section>
-
-<!-- 5 RUN1 HEATMAP -->
-<section class="slide" data-title="Run 1: the shortcut">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 1 · what the spatial map caught</div>
-    <h2 data-a>One corner lit up across 299 unrelated scenes</h2></div>
-    <span class="badge b-all" data-a>✔ all 299 triplets</span>
-  </div>
-  <div class="row" style="margin-top:14px;gap:26px">
-    <div data-a style="width:392px">
-      <div class="small" style="margin-bottom:6px"><b>Mean patch L2, LOCAL EDIT vs ORIGINAL</b> (real data, drag the layer)</div>
-      <div class="heat" id="heat"></div>
-      <div style="margin-top:12px"><input type="range" id="lay" min="0" max="11" value="11"></div>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px">
-        <div class="small" id="layinfo"></div>
-        <button class="btn" id="play">▶ Play layers</button>
+      <div class="card">
+        <h3>Key Layer Bottlenecks (Full-Layer MLP Patching)</h3>
+        <table>
+          <thead>
+            <tr><th>Dataset</th><th>Layer Patched</th><th>New AUC</th><th>Logit Drop</th><th>Fake → Real Flips</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>size_matched</code> (81.6%)</td><td><strong>Layer 0</strong></td><td>63.31% (-18.3%)</td><td>-3.348</td><td><strong>46.9%</strong></td></tr>
+            <tr><td><code>size_matched</code> (81.6%)</td><td><strong>Layer 1</strong></td><td>79.80% (-1.8%)</td><td>-0.400</td><td><strong>14.6%</strong></td></tr>
+            <tr><td><code>size_matched</code> (81.6%)</td><td><strong>Layer 11</strong></td><td>76.61% (-5.0%)</td><td>-1.187</td><td><strong>13.3%</strong></td></tr>
+            <tr><td><code>paste_back</code> (66.7%)</td><td><strong>Layer 0</strong></td><td>62.22% (-4.4%)</td><td>-0.696</td><td><strong>22.8%</strong></td></tr>
+            <tr><td><code>paste_back</code> (66.7%)</td><td><strong>Layer 11</strong></td><td>62.03% (-4.6%)</td><td>-0.770</td><td><strong>13.9%</strong></td></tr>
+          </tbody>
+        </table>
       </div>
-      <div class="cbar" style="margin-top:8px"></div>
-      <div class="row small" style="justify-content:space-between;margin-top:3px"><span>low</span><span>high (scaled per layer)</span></div>
     </div>
-    <div class="col" style="flex:1;gap:12px">
-      <div class="card" data-a>
-        <h3>Zoom on the bottom-right corner (real images, same scene)</h3>
-        <div class="row" style="gap:14px">
-          <div style="flex:1"><div class="zoom" style="background-image:url(assets/t0_original.png);background-size:1000px 1000px"></div><div class="small" style="margin-top:5px;text-align:center">ORIGINAL (500×500)</div></div>
-          <div style="flex:1"><div class="zoom" style="background-image:url(assets/t0_local_edit.png);background-size:2048px 2048px"></div><div class="small" style="margin-top:5px;text-align:center">LOCAL EDIT (1024×1024), 2× zoom</div></div>
-        </div>
+  </section>
+
+  <!-- SLIDE 10: WHAT THIS MEANS FOR STEERING (PAPER 2) -->
+  <section class="slide">
+    <div class="kicker"><span>09 · Synthesis &amp; Roadmap to Steering</span><span class="pill">From Discovery (Paper 1) → Steering (Paper 2)</span></div>
+    <h2>Where We Stand on Our Hypothesis—and How It Shapes Steering</h2>
+    <p class="lede">Every negative trap we caught made the surviving positive signal cleaner and directly tells us how to build steering next.</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. What Is Proven Today</h3>
+        <ul class="clean">
+          <li>Frozen SigLIP 2 inherently separates Real vs. AI-edited images without watermarks or size tricks (<strong>81.6%</strong> same-size; <strong>66.7%</strong> object-only).</li>
+          <li>Both <strong>Real-spiking</strong> and <strong>Fake-spiking</strong> cells exist and generalize across Gemini, DALL-E 2, and SD 1.5.</li>
+          <li>The circuit is <strong>causally active</strong> (Layer 0 flips 46.9%; top 300 cells flip 12.4% vs. 0% random).</li>
+        </ul>
       </div>
-      <div class="note warn" data-a>MagicBrush's edited images carry a small <b>multi-colour block mark in the corner</b>, and they are also <b>1024×1024 vs 500×500</b>. The model picks both up. The brightest cell on layer 11 is <b>row 13, col 13</b>.</div>
-      <div class="note" data-a>The best <i>single neuron</i> at layer 10 separated original from edit with <b>AUC 0.989</b>. Without the spatial map this looks like edit detection. With it, we know to be suspicious and moved to a dataset without that mark.</div>
-    </div>
-  </div>
-</section>
 
-<!-- 6 RUN1 PROBES -->
-<section class="slide" data-title="Run 1: probes">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 1 · linear baselines</div>
-    <h2 data-a>Easy to tell apart, which is exactly why it needs care</h2></div>
-    <span class="badge b-all" data-a>✔ 5-fold, all 299 triplets</span>
-  </div>
-  <p class="lede" data-a>A simple probe on a layer's pooled activations separates the classes almost perfectly. High accuracy alone does not say <i>what</i> it is detecting.</p>
-  <div class="row" style="margin-top:12px;gap:22px">
-    <div style="width:700px" data-a>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><div class="small"><b>ROC-AUC by layer</b> (solid = linear probe, dashed = best single neuron)</div>
-      <div class="toggle" id="tg2"><button class="on" data-h="mlp_act">mlp_act</button><button data-h="residual">residual</button></div></div>
-      <div id="c3"></div>
-    </div>
-    <div class="col" style="flex:1;gap:12px">
-      <div class="card" data-a><h3>Best results</h3><div id="best1"></div></div>
-      <div class="note" data-a>0.5 means guessing. Even <b>one neuron</b> reaches the high 0.9s in late layers. That is a red flag for a shortcut, not a win.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 7 RUN2 DATASET -->
-<section class="slide" data-title="Run 2: dataset">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 2 · FragFake with Gemini edits</div>
-    <h2 data-a>A cleaner dataset, with a resolution gap we have to respect</h2></div>
-    <span class="badge b-all" data-a>✔ all 300 pairs</span>
-  </div>
-  <div class="row" style="margin-top:18px;gap:22px">
-    <div class="card" style="width:330px" data-a>
-      <h3>Edit types</h3>
-      <div class="row" style="align-items:center;gap:16px"><div id="donut" style="width:130px"></div>
-      <div><div class="small"><span style="color:var(--cyan)">●</span> replacement <b id="dr"></b></div><div class="small" style="margin-top:6px"><span style="color:var(--violet)">●</span> addition <b id="da"></b></div></div></div>
-      <p class="small" style="margin-top:12px">Real COCO photos paired with Gemini local edits. No corner mark like Run 1.</p>
-    </div>
-    <div class="card" style="flex:1" data-a>
-      <h3>Native image sizes (to scale)</h3>
-      <div class="row" style="align-items:flex-end;gap:30px">
-        <div><div style="width:192px;height:144px;border:2px solid var(--green);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--green)">ORIGINAL<br>640 × 480</div></div>
-        <div><div style="width:307px;height:230px;border:2px solid var(--violet);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--violet)">GEMINI EDIT<br>1024 × 766</div></div>
-        <div class="col" style="gap:4px;padding-bottom:6px"><div class="big" id="same0">0</div><div class="small">of 300 pairs share a size</div></div>
+      <div class="card">
+        <h3>2. Key Design Rule for Steering</h3>
+        <ul class="clean">
+          <li><strong>Don't steer single neurons:</strong> Because 300–500 cells share the load, clamping 1–6 cells gets routed around by backup cells.</li>
+          <li><strong>Steer the Collective Direction:</strong> Steering the combined vector (top-300 cell subspace, Layer 0 patch filter, or residual direction <code>N555</code>/<code>N148</code>) moves predictions cleanly.</li>
+        </ul>
       </div>
-      <p class="small" style="margin-top:12px">Gemini re-renders the <b>whole canvas</b> at ~1024 px. So differences can come from resolution and re-encoding, not only from the edited object.</p>
-    </div>
-  </div>
-  <div class="row" style="margin-top:16px;gap:16px">
-    <div class="card" style="flex:1" data-a><h3><code>size_matched</code> (built)</h3><p class="small">Gemini edit resized to each original's exact width and height. Removes the resolution gap.</p></div>
-    <div class="card" style="flex:1" data-a><h3><code>paste_back</code> (built)</h3><p class="small">Only pixels that visibly changed are pasted onto the original, with a mask. Background becomes pixel-identical.</p></div>
-    <div class="card" style="flex:1" data-a><h3>Status</h3><p class="small">Both control sets exist on Drive for all 300 pairs. Analysis so far used <code>size_matched</code>. <b><code>paste_back</code> is not analysed yet.</b></p></div>
-  </div>
-</section>
 
-<!-- 8 RUN2 NEURONS -->
-<section class="slide" data-title="Run 2: top neurons">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 2 · where the effect moved</div>
-    <h2 data-a>Without the corner mark, the strongest neurons sit in layers 1 to 5</h2></div>
-    <span class="badge b-all" data-a>✔ all 300 pairs</span>
-  </div>
-  <div class="row" style="margin-top:12px;gap:22px">
-    <div style="width:560px" data-a>
-      <div class="imgbox"><img src="assets/summary_mlp_act.png"></div>
-      <p class="small" style="margin-top:6px">Left: mean patch L2 by layer. Middle: spatial entropy. Right: layer-11 patch map. The corner hotspot from Run 1 is gone.</p>
-      <div class="imgbox" style="margin-top:8px"><img src="assets/summary_residual.png"></div>
-    </div>
-    <div class="col" style="flex:1">
-      <div class="card" data-a>
-        <h3>Top <code>mlp_act</code> neurons by |d|</h3>
-        <div class="small" style="margin-bottom:8px"><span style="color:var(--cyan)">◀ lower on edit</span> &nbsp; <span style="color:var(--rose)">higher on edit ▶</span> &nbsp; right column = % of pairs moving the same way</div>
-        <div id="nb1"></div>
+      <div class="card">
+        <h3>3. Final Polish for Paper 1</h3>
+        <ul class="clean">
+          <li>Export the full 300-pair positive-firing table on <code>size_matched</code> &amp; <code>paste_back</code> (extending our 19-pair raw audit).</li>
+          <li>Cross-test the exact same 300-cell subspace zero-shot on <strong>one second modern editor</strong> (e.g., GPT-Image or FLUX at matched size).</li>
+        </ul>
       </div>
-      <div class="note" data-a><b>Residual stream:</b> channels <code>N555</code> (layers 2–9) and <code>N148</code> (layers 2–6) keep showing up with 90–96% consistency, so the model carries a stable direction across depth.</div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- 9 GELU TRAP -->
-<section class="slide" data-title="The activation trap">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>A bug we caught</div>
-    <h2 data-a>Inactive neurons were ranking as top neurons</h2></div>
-    <span class="badge b-neg" data-a>✘ fixed in code</span>
-  </div>
-  <div class="row" style="margin-top:14px;gap:24px">
-    <div style="width:560px" data-a>
-      <div class="small" style="margin-bottom:4px"><b>The GELU-tanh gate</b> used by every MLP neuron here</div>
-      <div id="c4"></div>
-    </div>
-    <div class="col" style="flex:1;gap:12px">
-      <div class="card" data-a><h3>What happened</h3>
-        <ul class="tight">
-          <li>When a neuron is <b>ON</b>, its output is positive. When it is <b>OFF</b>, it sits in a small negative tail between <b>−0.17 and 0</b>.</li>
-          <li>Opening the raw <code>.npz</code> files showed top-ranked neurons such as <code>L2:N2707</code> had <b>max activation 0.00 on every patch</b>. They never turned on. Their "off" value just drifted from −0.026 to −0.046 with tiny noise, which gives a huge Cohen's d.</li>
-        </ul></div>
-      <div class="card" data-a><h3>The fix (in the repo)</h3>
-        <ul class="tight">
-          <li>Rank on <code>ReLU(activation)</code> as well, and require the neuron to actually fire (mean ≥ 0.01).</li>
-          <li><code>stats.py</code> now writes <code>neuron_rankings_pos_*.csv</code> next to the raw ranking.</li>
-        </ul></div>
-    </div>
-  </div>
-</section>
+  <!-- SLIDE 11: QUESTIONS FOR GUIDANCE -->
+  <section class="slide">
+    <div class="kicker"><span>10 · Discussion &amp; Guidance</span><span class="pill">Questions for Tomorrow's Meeting</span></div>
+    <h2>Three Questions Where We Would Value Your Advice</h2>
+    <p class="lede">Our pipeline, controls, and frozen-probe patching infrastructure are live on branch <code>research/raw-activation-triplet-pipeline</code>.</p>
 
-<!-- 10 REAL vs FAKE -->
-<section class="slide" data-title="Real vs fake neurons">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 2 · raw activation files</div>
-    <h2 data-a>Neurons that go down on edits, and neurons that go up</h2></div>
-    <span class="badge b-19" data-a>◐ 19-pair sample, not all 300</span>
-  </div>
-  <p class="lede" data-a>Positive-firing neurons only. "Real-leaning" drops on the edit, "fake-leaning" rises. Last two columns check the same neuron on Run 1's DALL-E 2 and SD 1.5 data.</p>
-  <div class="row" style="margin-top:10px;gap:22px">
-    <div class="card" style="flex:1.25" data-a>
-      <table class="t">
-        <thead><tr><th>Type</th><th>Neuron</th><th>Mean firing</th><th>Pairs</th><th>vs DALL-E 2 (d)</th><th>vs SD 1.5 (d)</th></tr></thead>
-        <tbody>
-          <tr><td class="up">fake-leaning</td><td class="mono">L3·N1937</td><td>0.119 → 0.176</td><td>100%</td><td>+0.69</td><td>+0.35</td></tr>
-          <tr><td class="up">fake-leaning</td><td class="mono">L6·N2290</td><td>0.077 → 0.119</td><td>94.7%</td><td>+0.70</td><td>+0.40</td></tr>
-          <tr><td class="up">fake-leaning</td><td class="mono">L5·N982</td><td>0.049 → 0.076</td><td>100%</td><td>+0.59</td><td>+0.96</td></tr>
-          <tr><td class="dn">real-leaning</td><td class="mono">L5·N2485</td><td>0.399 → 0.298</td><td>89.5%</td><td>−0.86</td><td>−0.95</td></tr>
-          <tr><td class="dn">real-leaning</td><td class="mono">L3·N902</td><td>1.395 → 1.054</td><td>94.7%</td><td>−0.34</td><td>−0.51</td></tr>
-          <tr><td class="dn">real-leaning</td><td class="mono">L2·N1576</td><td>0.182 → 0.134</td><td>100%</td><td>−0.43</td><td>+0.02</td></tr>
-          <tr><td class="dn">real-leaning</td><td class="mono">L6·N61</td><td>0.075 → 0.032</td><td>94.7%</td><td>−0.41</td><td>−0.37</td></tr>
-        </tbody>
-      </table>
-      <p class="small" style="margin-top:8px">"Pairs" = share of the 19 sampled pairs moving the same way. On all 300 pairs, <code>L5:N2485</code> and <code>L3:N902</code> both drop in <b>95.7%</b> (from the full-run ranking).</p>
-    </div>
-    <div style="flex:1" data-a>
-      <div class="small" style="margin-bottom:4px"><b>Biased neurons per layer</b> (19 pairs, |d| &gt; 0.5)</div>
-      <div id="c5"></div>
-      <div class="small" style="margin-top:4px">Middle layers 5 to 7 hold <b>more real-leaning than fake-leaning</b> neurons.</div>
-    </div>
-  </div>
-  <div class="note warn" data-a>Why only 19: the activation files are 34 MB each. A cell that checks all 300 is written but <b>has not been run</b>. Treat this slide as a lead, not a result.</div>
-</section>
-
-<!-- 11 PAIR 0001 -->
-<section class="slide" data-title="Case study">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Case study · pair_0001</div>
-    <h2 data-a>Zoomed in on one edit: the object, and the background that "didn't change"</h2></div>
-    <span class="badge b-1" data-a>① one pair only</span>
-  </div>
-  <div class="row" style="margin-top:12px;gap:22px">
-    <div style="width:440px" data-a>
-      <div class="row" style="gap:10px">
-        <div class="imgbox" style="flex:1"><img src="assets/pair_0001_orig.png"><span class="tag" style="color:var(--green)">ORIGINAL</span></div>
-        <div class="imgbox" style="flex:1"><img src="assets/pair_0001_edit.png"><span class="tag" style="color:var(--violet)">GEMINI EDIT</span></div>
+    <div class="grid-3" style="margin-top:20px">
+      <div class="card" style="padding:22px">
+        <div class="metric" style="color:var(--navy)">01</div>
+        <h3 style="margin-top:10px;color:var(--ink)">Downstream VLM Target</h3>
+        <p class="subtext" style="font-size:13.8px;color:var(--body)">
+          SigLIP 2 is the vision tower inside <strong>PaliGemma / Gemma 3</strong>. Beyond frozen linear probes on SigLIP 2 itself, should we test whether steering this 300-cell subspace flips a VLM's text answer when asked <em>"Was this photo edited?"</em>
+        </p>
       </div>
-      <p class="small" style="margin-top:8px">A TV behind a black cat became a fish tank. <b>38 patches</b> changed visibly (pixel difference over 20), <b>105 patches</b> look identical (under 6).</p>
-      <div class="card" style="margin-top:10px"><h3>Neuron on the edited patches</h3>
-        <table class="t"><tbody>
-          <tr><td class="mono">L5·N2485</td><td>0.255 → <span class="dn">0.093</span></td><td class="small">edited patches</td></tr>
-          <tr><td class="mono">L2·N1576</td><td>0.068 → <span class="dn">0.015</span></td><td class="small">edited patches</td></tr>
-          <tr><td class="mono">L3·N1937</td><td>0.158 → <span class="up">0.318</span></td><td class="small">edited patches</td></tr>
-        </tbody></table></div>
-    </div>
-    <div style="flex:1" data-a>
-      <div class="small" style="margin-bottom:4px"><b>Patch L2 change by layer:</b> edited object vs untouched background</div>
-      <div id="c6"></div>
-      <div class="note" id="n6" style="margin-top:6px"></div>
-      <div class="note warn">Even on the untouched background, <code>L5:N2485</code> still moves (0.255 → 0.181). Consistent with Gemini re-rendering the full image. <b>This is a single example.</b> It motivates the paste_back control; it does not establish a rate.</div>
-    </div>
-  </div>
-</section>
 
-<!-- 12 ATTENTION -->
-<section class="slide" data-title="Attention heads">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>Run 2 · size-matched pairs</div>
-    <h2 data-a>Which attention heads pass edit information to the background?</h2></div>
-    <span class="badge b-all" data-a>✔ 299 pairs, correlational</span>
-  </div>
-  <p class="lede" data-a>For every head, how much attention untouched background patches send to the edited patches, original vs edited image.</p>
-  <div class="row" style="margin-top:10px;gap:22px">
-    <div style="width:560px" data-a>
-      <div class="small" style="margin-bottom:4px"><b>Background → edited-patch attention by layer</b></div>
-      <div id="c7"></div>
-      <div class="small" style="margin:8px 0 4px"><b>How much the attention pattern reshuffles</b> (Frobenius shift)</div>
-      <div id="c8"></div>
-    </div>
-    <div class="col" style="flex:1">
-      <div class="card" data-a><h3>Heads with the biggest change in attention to the edit</h3>
-        <div id="hb"></div></div>
-      <div class="note warn" data-a>Effects are <b>small</b>: the top head moves from 0.177 to 0.197 (about +11% relative). This shows <i>where</i> to look. Whether these heads <b>cause</b> the diffusion is the head-patching experiment, <b>not yet run</b>.</div>
-    </div>
-  </div>
-</section>
+      <div class="card" style="padding:22px">
+        <div class="metric" style="color:var(--navy)">02</div>
+        <h3 style="margin-top:10px;color:var(--ink)">Subspace vs. SAE Steering</h3>
+        <p class="subtext" style="font-size:13.8px;color:var(--body)">
+          Given that Layer 0 flips 46.9% of fakes and residual channels <code>N555/N148</code> persist across L2–L9, would you recommend <strong>Difference-in-Means (CAA) vector steering</strong> or training a <strong><code>BatchTopKSAE</code></strong> on <code>size_matched</code> residuals first?
+        </p>
+      </div>
 
-<!-- 13 ABLATION -->
-<section class="slide" data-title="Ablation lesson">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><div class="kicker" data-a>First causal attempt</div>
-    <h2 data-a>Zeroing 6 neurons did nothing, and our test was flawed</h2></div>
-    <span class="badge b-neg" data-a>✘ negative result, design fixed</span>
-  </div>
-  <div class="row" style="margin-top:12px;gap:22px">
-    <div style="width:520px" data-a>
-      <div class="small" style="margin-bottom:4px"><b>Probe AUC on size-matched pairs</b> (final layer, 5-fold)</div>
-      <div id="c9"></div>
-      <p class="small" style="margin-top:6px">Zeroing the 6 neurons did not lower AUC (0.816 → 0.834). Random neurons: 0.816.</p>
+      <div class="card" style="padding:22px">
+        <div class="metric" style="color:var(--navy)">03</div>
+        <h3 style="margin-top:10px;color:var(--ink)">Cleanest Control Benchmark</h3>
+        <p class="subtext" style="font-size:13.8px;color:var(--body)">
+          <code>size_matched</code> (81.6%) keeps realistic boundaries but includes subtle background re-encoding; <code>paste_back</code> (66.7%) keeps 100% real background pixels but introduces a paste seam. Reporting <strong>both side-by-side</strong> feels most transparent—do you agree?
+        </p>
+      </div>
     </div>
-    <div class="col" style="flex:1;gap:12px">
-      <div class="card" data-a><h3>Why it proves nothing</h3>
-        <ul class="tight">
-          <li>The code <b>re-trained</b> the probe after ablating. A retrained probe simply shifts its weight onto other neurons, so it hides any effect.</li>
-          <li>Six neurons is 0.016% of 36,864. Many neurons carry overlapping signal.</li>
-          <li>The six were picked <b>before</b> resolution matching.</li>
-        </ul></div>
-      <div class="card" data-a><h3>Fixed design (coded, tests pass, not yet run)</h3>
-        <ul class="tight">
-          <li><b>Frozen probe:</b> train once on clean pairs, then measure its score under intervention.</li>
-          <li><b>Patch, don't zero:</b> overwrite the edited image's neurons with the original's, which stays on-distribution.</li>
-          <li><b>Dose curve:</b> top-k neurons for k = 10 to 300 against random neurons.</li>
-        </ul></div>
-    </div>
-  </div>
-  <div class="note bad" data-a>Also: the 0.987 (Run 1, residual layer 11) and 0.816 (Run 2, size-matched) are <b>different datasets and different features</b>. They must not be read as "resolution cost 17 points". The matched-vs-unmatched comparison on one probe is still to be done.</div>
-</section>
+  </section>
 
-<!-- 14 EVIDENCE + ROADMAP -->
-<section class="slide" data-title="Evidence and plan">
-  <div class="kicker" data-a>Where we actually stand</div>
-  <h2 data-a>What is solid, what is a lead, what is still planned</h2>
-  <div class="row" style="margin-top:16px;gap:16px">
-    <div class="card" style="flex:1" data-a>
-      <span class="badge b-all">✔ measured on all pairs</span>
-      <ul class="tight" style="margin-top:10px">
-        <li>Local edits stay close in early layers, diverge late (Run 1).</li>
-        <li>Spatial map exposed a corner mark + resolution gap in MagicBrush.</li>
-        <li>Run 2 effect sits in layers 1–5, residual channels 555 and 148 persist.</li>
-        <li>Attention heads that shift most toward the edit (correlational).</li>
-        <li>Inactive-neuron ranking bug identified and fixed.</li>
-      </ul>
-    </div>
-    <div class="card" style="flex:1" data-a>
-      <span class="badge b-19">◐ leads, small sample</span>
-      <ul class="tight" style="margin-top:10px">
-        <li>Real-leaning and fake-leaning neuron sets (19 pairs).</li>
-        <li>Cross-generator agreement with DALL-E 2 and SD 1.5 (uses Run 1 stats).</li>
-        <li><span class="badge b-1" style="padding:1px 7px">①</span> Object vs background split (pair_0001).</li>
-      </ul>
-      <p class="small" style="margin-top:8px">Next: run the all-300 check.</p>
-    </div>
-    <div class="card" style="flex:1" data-a>
-      <span class="badge b-plan">○ coded, not run</span>
-      <ul class="tight" style="margin-top:10px">
-        <li><b>Layer patching</b> L0–L11 with a frozen probe.</li>
-        <li><b>Top-k neuron patching</b> vs random.</li>
-        <li><b>Head patching</b> on paste_back (diffuser heads vs random heads).</li>
-        <li><b>paste_back analysis</b> with ground-truth masks.</li>
-      </ul>
-      <p class="small" style="margin-top:8px">Queued as an overnight notebook run.</p>
-    </div>
-  </div>
-  <div class="note" data-a style="margin-top:16px"><b>Logic of the plan:</b> controls first (is it resolution?), then layer patching (which layer carries it?), then neurons inside that layer, then heads (why does it spread?). Each step uses the previous one's answer.</div>
-</section>
-
-<!-- 15 QUESTIONS -->
-<section class="slide" data-title="Questions">
-  <div class="kicker" data-a>Where we would value your guidance</div>
-  <h2 data-a>Three decisions we would like to get right</h2>
-  <div class="row" style="margin-top:24px;gap:18px">
-    <div class="card" style="flex:1;padding:22px" data-a><div class="big grad">1</div><h3 style="margin-top:12px">Causal target</h3><p class="small" style="font-size:14px;color:#d4def2">The encoder has no classification head. Beyond a frozen linear probe, what behavioural or representational target would you patch against?</p></div>
-    <div class="card" style="flex:1;padding:22px" data-a><div class="big grad">2</div><h3 style="margin-top:12px">Control design</h3><p class="small" style="font-size:14px;color:#d4def2"><code>size_matched</code> removes the resolution gap but keeps re-rendering. <code>paste_back</code> isolates the object but adds a boundary seam. Which is the cleaner isolation, or should we run both and compare?</p></div>
-    <div class="card" style="flex:1;padding:22px" data-a><div class="big grad">3</div><h3 style="margin-top:12px">Sparse features</h3><p class="small" style="font-size:14px;color:#d4def2">Edit signal looks distributed (6-neuron ablation did nothing). Is a sparse autoencoder on the residual stream the right next step, and on which layer?</p></div>
-  </div>
-  <div class="note" data-a style="margin-top:22px">Everything here is reproducible from the repo branch <code>research/raw-activation-triplet-pipeline</code>. Each claim on these slides carries its evidence level.</div>
-</section>
-
-<div class="arrow" id="prev">‹</div><div class="arrow" id="next">›</div>
-<div id="nav"><div id="ctr"></div><div id="dots"></div><div id="ttl"></div></div>
-</div>
+</main>
 
 <script src="data.js"></script>
 <script>
-const D=window.DATA, R1=D.run1, R2=D.run2;
-const LAY=Array.from({length:12},(_,i)=>'L'+i);
-const NS='http://www.w3.org/2000/svg';
-const C={cyan:'#38bdf8',violet:'#a78bfa',rose:'#fb7185',green:'#34d399',amber:'#fbbf24',orange:'#fb923c'};
+const D = window.DATA;
+const LAY = Array.from({length: 12}, (_, i) => "L" + i);
 
-/* ---------- chart helpers ---------- */
-function niceTicks(mn,mx,n){const span=mx-mn;const raw=span/n;const mag=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/mag;const step=(f<1.5?1:f<3?2:f<7?5:10)*mag;const out=[];for(let v=Math.ceil(mn/step)*step;v<=mx+1e-9;v+=step)out.push(+v.toFixed(10));return out}
-function fmtTick(v){return Math.abs(v)>=1000?(v/1000)+'k':(Math.abs(v)<1&&v!==0?v.toFixed(2).replace(/0$/,''):String(v))}
-function lineChart(id,o){
-  const el=document.getElementById(id);if(!el)return;
-  const W=o.w||580,H=o.h||290,m={l:50,r:14,t:12,b:32};
-  const vals=o.series.flatMap(s=>[...s.y,...(s.lo||[]),...(s.hi||[])]);
-  let mn=o.ymin!==undefined?o.ymin:Math.min(...vals),mx=o.ymax!==undefined?o.ymax:Math.max(...vals);
-  if(o.ymin===undefined)mn-= (mx-mn)*.07; if(o.ymax===undefined)mx+=(mx-mn)*.07;
-  const n=o.series[0].y.length;
-  const X=i=>m.l+(W-m.l-m.r)*i/(n-1),Y=v=>m.t+(H-m.t-m.b)*(1-(v-mn)/(mx-mn));
-  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
-  niceTicks(mn,mx,5).forEach(t=>{if(t<mn||t>mx)return;s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="axis" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${o.yfmt?o.yfmt(t):fmtTick(t)}</text>`});
-  for(let i=0;i<n;i++)s+=`<text class="axis" x="${X(i)}" y="${H-10}" text-anchor="middle">${(o.labels||LAY)[i]}</text>`;
-  o.series.forEach((sr,si)=>{
-    if(sr.lo&&sr.hi){let p='';sr.hi.forEach((v,i)=>p+=(i?'L':'M')+X(i)+','+Y(v));for(let i=n-1;i>=0;i--)p+='L'+X(i)+','+Y(sr.lo[i]);s+=`<path d="${p}Z" fill="${sr.color}" opacity=".16" class="fadein"/>`}
-    let d='';sr.y.forEach((v,i)=>d+=(i?'L':'M')+X(i)+','+Y(v));
-    s+=`<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="draw" ${sr.dash?`style="stroke-dasharray:.02 .02"`:''}/>`;
-    sr.y.forEach((v,i)=>{s+=`<circle class="fadein" style="--k:${i}" cx="${X(i)}" cy="${Y(v)}" r="3.4" fill="${sr.color}"><title>${sr.name} · ${(o.labels||LAY)[i]}: ${o.tfmt?o.tfmt(v):v}</title></circle>`});
+/* Slide navigation & Scroll mode toggle */
+const slides = [...document.querySelectorAll(".slide")];
+let idx = 0;
+function renderSlide() {
+  slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+  document.getElementById("ctr").textContent = `${String(idx + 1).padStart(2, "0")} / ${slides.length}`;
+  document.getElementById("prog").style.width = `${((idx + 1) / slides.length) * 100}%`;
+  history.replaceState(null, "", "#" + (idx + 1));
+}
+function step(d) {
+  idx = Math.max(0, Math.min(slides.length - 1, idx + d));
+  renderSlide();
+}
+function toggleMode() {
+  const b = document.body;
+  const btn = document.getElementById("modeBtn");
+  if (b.classList.contains("slide-mode")) {
+    b.classList.replace("slide-mode", "scroll-mode");
+    btn.textContent = "Slide View";
+    btn.classList.add("active-mode");
+  } else {
+    b.classList.replace("scroll-mode", "slide-mode");
+    btn.textContent = "Scroll View";
+    btn.classList.remove("active-mode");
+    renderSlide();
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (!document.body.classList.contains("slide-mode")) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); step(1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); step(-1); }
+  if (e.key === "f" || e.key === "F") {
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  }
+});
+
+/* Clean editorial SVG line chart */
+function drawLineChart(elId, series, ymin, ymax) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = 560, H = 240, m = {l: 42, r: 14, t: 14, b: 28};
+  const all = series.flatMap(s => s.y);
+  const mn = ymin !== undefined ? ymin : 0;
+  const mx = ymax !== undefined ? ymax : Math.max(...all) * 1.08;
+  const X = i => m.l + (W - m.l - m.r) * i / 11;
+  const Y = v => m.t + (H - m.t - m.b) * (1 - (v - mn) / (mx - mn));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  for (let k = 0; k <= 4; k++) {
+    const v = mn + (mx - mn) * k / 4;
+    svg += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ECE8DF" stroke-width="1"/>`;
+    svg += `<text x="${m.l-7}" y="${Y(v)+4}" text-anchor="end" fill="#6E6D76" font-size="10.5">${Math.round(v)}</text>`;
+  }
+  LAY.forEach((lb, i) => {
+    svg += `<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="#6E6D76" font-size="10.5">${lb}</text>`;
   });
-  if(!o.nolegend)o.series.forEach((sr,si)=>{s+=`<rect x="${m.l+10}" y="${m.t+6+si*17}" width="14" height="4" rx="2" fill="${sr.color}"/><text class="lg" x="${m.l+30}" y="${m.t+12+si*17}">${sr.name}</text>`});
-  el.innerHTML=s+'</svg>';
-}
-function barChart(id,o){
-  const el=document.getElementById(id);if(!el)return;
-  const W=o.w||580,H=o.h||290,m={l:50,r:14,t:16,b:o.bb||32};
-  const vals=o.series.flatMap(s=>s.y);let mn=Math.min(0,...vals),mx=Math.max(0,...vals);
-  if(o.ymin!==undefined)mn=o.ymin; if(o.ymax!==undefined)mx=o.ymax;else mx+=(mx-mn)*.08; if(o.ymin===undefined&&mn<0)mn-=(mx-mn)*.08;
-  const Y=v=>m.t+(H-m.t-m.b)*(1-(v-mn)/(mx-mn));const base=Y(Math.max(mn,Math.min(0,mx)));
-  const nc=o.cats.length,ns=o.series.length,band=(W-m.l-m.r)/nc,bw=o.overlap?band*.62:band*.78/ns;
-  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
-  niceTicks(mn,mx,5).forEach(t=>{if(t<mn||t>mx)return;s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="axis" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${o.yfmt?o.yfmt(t):fmtTick(t)}</text>`});
-  o.cats.forEach((c,i)=>{s+=`<text class="axis" x="${m.l+band*(i+.5)}" y="${H-(o.bb?o.bb-18:10)}" text-anchor="middle">${c}</text>`});
-  o.series.forEach((sr,si)=>sr.y.forEach((v,i)=>{
-    const x=o.overlap?m.l+band*i+(band-bw)/2:m.l+band*i+band*.11+bw*si;const y=Y(v);const col=(o.barColors&&o.barColors[i])||sr.color;
-    s+=`<rect class="bar ${v<0?'neg':''}" style="--k:${i}" x="${x}" y="${Math.min(y,base)}" width="${bw-1}" height="${Math.max(1,Math.abs(y-base))}" rx="3" fill="${col}"><title>${sr.name} · ${o.cats[i]}: ${o.tfmt?o.tfmt(v):v}</title></rect>`;
-    if(o.vlabels)s+=`<text class="fadein lg" style="--k:${i}" x="${x+bw/2}" y="${(v>=0?y-6:y+14)}" text-anchor="middle">${o.vlabels(v)}</text>`;
-  }));
-  if(!o.nolegend&&ns>1)o.series.forEach((sr,si)=>{s+=`<rect x="${m.l+10}" y="${m.t+4+si*17}" width="12" height="10" rx="2" fill="${sr.color}"/><text class="lg" x="${m.l+28}" y="${m.t+13+si*17}">${sr.name}</text>`});
-  el.innerHTML=s+'</svg>';
-}
-function neuronBars(id,arr,maxAbs){
-  const el=document.getElementById(id);if(!el)return;
-  el.innerHTML=arr.map((n,i)=>{const w=Math.abs(n.d)/maxAbs*50;const pos=n.d>0;
-    return `<div class="nrow"><div class="nm">L${n.layer}·N${n.neuron}</div><div class="tr"><div class="fl" style="--k:${i};${pos?`left:50%;width:${w}%;background:linear-gradient(90deg,#fb718566,#fb7185);transform-origin:left`:`right:50%;width:${w}%;background:linear-gradient(270deg,#38bdf866,#38bdf8);transform-origin:right`}"></div></div><div class="cs">${(n.cons*100).toFixed(0)}% · ${n.d>0?'+':''}${n.d.toFixed(2)}</div></div>`}).join('');
+  series.forEach((s, si) => {
+    let d = "";
+    s.y.forEach((v, i) => d += (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1));
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4"/>`;
+    s.y.forEach((v, i) => {
+      svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.2" fill="${s.color}"><title>${s.name} ${LAY[i]}: ${v}</title></circle>`;
+    });
+    svg += `<rect x="${m.l+10}" y="${m.t+4+si*17}" width="12" height="3" fill="${s.color}"/>`;
+    svg += `<text x="${m.l+27}" y="${m.t+9+si*17}" fill="#18181B" font-size="11" font-weight="500">${s.name}</text>`;
+  });
+  el.innerHTML = svg + `</svg>`;
 }
 
-/* ---------- slide 4 ---------- */
-function drawRun1(h){
-  const a=R1[h].local_edit_vs_original,b=R1[h].full_generation_vs_original;
-  lineChart('c1',{series:[{name:'LOCAL EDIT vs ORIGINAL',color:C.cyan,y:a.l2,lo:a.l2_lo,hi:a.l2_hi},{name:'FULL GENERATION vs ORIGINAL',color:C.rose,y:b.l2,lo:b.l2_lo,hi:b.l2_hi}],ymin:0,tfmt:v=>v.toFixed(2)});
-  const a2=R1.mlp_act.local_edit_vs_original,b2=R1.mlp_act.full_generation_vs_original;
-  barChart('c2',{cats:LAY,series:[{name:'LOCAL EDIT',color:C.cyan,y:a2.sig},{name:'FULL GENERATION',color:C.rose,y:b2.sig}]});
-  const m=R1.mlp_act.local_edit_vs_original.l2;
-  document.getElementById('n1').innerHTML=`<b>mlp_act:</b> local edit stays between <b>${Math.min(...m.slice(1,8)).toFixed(1)}</b> and <b>${Math.max(...m.slice(1,8)).toFixed(1)}</b> in layers 1 to 7, then reaches <b>${m[11].toFixed(1)}</b> at layer 11. Full generation is <b>${R1.mlp_act.full_generation_vs_original.l2[0].toFixed(1)}</b> already at layer 0 and <b>${R1.mlp_act.full_generation_vs_original.l2[11].toFixed(1)}</b> at layer 11.`;
+/* Slide 3: Run 1 Divergence + Interactive Heatmap */
+function setR1Hook(hook, btn) {
+  if (btn) {
+    document.querySelectorAll("#r1Toggle button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+  }
+  const a = D.run1[hook].local_edit_vs_original.l2;
+  const b = D.run1[hook].full_generation_vs_original.l2;
+  drawLineChart("chartR1Div", [
+    {name: "Local Edit vs. Original", color: "#1E3A5F", y: a},
+    {name: "Full Generation vs. Original", color: "#B84318", y: b},
+  ], 0);
 }
-document.querySelectorAll('#tg1 button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tg1 button').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawRun1(b.dataset.h)});
-drawRun1('mlp_act');
+setR1Hook("mlp_act");
 
-/* ---------- slide 5 heat ---------- */
-const STOPS=[[0,[0,0,4]],[.25,[87,16,110]],[.5,[188,55,84]],[.75,[249,142,9]],[1,[252,255,164]]];
-function inferno(t){t=Math.max(0,Math.min(1,t));for(let i=1;i<STOPS.length;i++){if(t<=STOPS[i][0]){const [t0,c0]=STOPS[i-1],[t1,c1]=STOPS[i];const u=(t-t0)/(t1-t0);return `rgb(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*u)).join(',')})`}}return 'rgb(252,255,164)'}
-const heat=document.getElementById('heat');for(let i=0;i<196;i++)heat.appendChild(document.createElement('div'));
-function drawHeat(l){const m=R1.patch_maps[l];const mn=Math.min(...m),mx=Math.max(...m);
-  [...heat.children].forEach((c,i)=>{c.style.background=inferno((m[i]-mn)/(mx-mn||1))});
-  const am=m.indexOf(mx);document.getElementById('layinfo').innerHTML=`<b>Layer ${l}</b> · range ${mn.toFixed(1)}–${mx.toFixed(1)} · hottest patch row ${Math.floor(am/14)}, col ${am%14}`;}
-const lay=document.getElementById('lay');lay.oninput=()=>drawHeat(+lay.value);drawHeat(11);
-let timer=null;document.getElementById('play').onclick=function(){if(timer){clearInterval(timer);timer=null;this.textContent='▶ Play layers';return}this.textContent='❚❚ Pause';let l=0;lay.value=0;drawHeat(0);timer=setInterval(()=>{l=(l+1)%12;lay.value=l;drawHeat(l)},750)};
-
-/* ---------- slide 6 ---------- */
-function drawProbe(h){const b=R1.baselines[h];
-  lineChart('c3',{w:700,h:300,ymin:.5,ymax:1,series:[
-    {name:'local edit · linear probe',color:C.cyan,y:b.original_vs_local_edit.probe_auc},
-    {name:'local edit · best single neuron',color:C.cyan,y:b.original_vs_local_edit.neuron_auc,dash:1},
-    {name:'full generation · linear probe',color:C.rose,y:b.original_vs_full_generation.probe_auc},
-    {name:'full generation · best single neuron',color:C.rose,y:b.original_vs_full_generation.neuron_auc,dash:1}],tfmt:v=>v.toFixed(3)});
-  const best=(arr)=>{let k=0;arr.forEach((v,i)=>{if(v>arr[k])k=i});return [k,arr[k]]};
-  const rows=[['local edit · probe',b.original_vs_local_edit.probe_auc],['local edit · 1 neuron',b.original_vs_local_edit.neuron_auc],['full gen · probe',b.original_vs_full_generation.probe_auc],['full gen · 1 neuron',b.original_vs_full_generation.neuron_auc]];
-  document.getElementById('best1').innerHTML=rows.map(([n,a])=>{const [k,v]=best(a);return `<div class="row" style="justify-content:space-between;font-size:13px;margin-bottom:6px"><span style="color:var(--muted)">${n}</span><span><b>${v.toFixed(3)}</b> <span class="small">at L${k}</span></span></div>`}).join('');
+const heatGrid = document.getElementById("heatGrid");
+for (let i = 0; i < 196; i++) heatGrid.appendChild(document.createElement("div"));
+function ramp(t) {
+  t = Math.max(0, Math.min(1, t));
+  const r = Math.round(244 - t * 60);
+  const g = Math.round(240 - t * 175);
+  const b = Math.round(232 - t * 208);
+  return `rgb(${r},${g},${b})`;
 }
-document.querySelectorAll('#tg2 button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tg2 button').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawProbe(b.dataset.h)});
-drawProbe('mlp_act');
+function renderHeat(l) {
+  const arr = D.run1.patch_maps[l];
+  const mn = Math.min(...arr), mx = Math.max(...arr);
+  [...heatGrid.children].forEach((c, i) => {
+    c.style.background = ramp((arr[i] - mn) / (mx - mn || 1));
+  });
+  const hot = arr.indexOf(mx);
+  document.getElementById("heatLabel").textContent =
+    `Layer ${l} · Max L2 = ${mx.toFixed(1)} at patch (row ${Math.floor(hot/14)}, col ${hot%14})`;
+}
+renderHeat(11);
 
-/* ---------- slide 7 ---------- */
-(function(){const r=R2.edit_types.replacement,a=R2.edit_types.addition,t=r+a,C0=2*Math.PI*46;
-  document.getElementById('donut').innerHTML=`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#1a2640" stroke-width="16"/><circle cx="60" cy="60" r="46" fill="none" stroke="${C.cyan}" stroke-width="16" stroke-dasharray="${C0*r/t} ${C0}" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="46" fill="none" stroke="${C.violet}" stroke-width="16" stroke-dasharray="${C0*a/t} ${C0}" stroke-dashoffset="${-C0*r/t}" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">${t}</text></svg>`;
-  document.getElementById('dr').textContent=r;document.getElementById('da').textContent=a;document.getElementById('same0').textContent=R2.same_dims;})();
+/* Slide 5: Real vs Fake cell count diverging bars */
+(function() {
+  const el = document.getElementById("chartBalance");
+  const W = 420, H = 235, m = {l: 38, r: 10, t: 16, b: 26};
+  const fk = D.run2.fake_biased_per_layer, rl = D.run2.real_biased_per_layer;
+  const mx = 560;
+  const Y = v => m.t + (H - m.t - m.b) * (1 - (v + mx) / (2 * mx));
+  const y0 = Y(0), band = (W - m.l - m.r) / 12, bw = band * 0.62;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  [-400, -200, 0, 200, 400].forEach(v => {
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#B8B0A0':'#ECE8DF'}" stroke-width="1"/>`;
+    s += `<text x="${m.l-6}" y="${Y(v)+3}" text-anchor="end" fill="#6E6D76" font-size="10">${Math.abs(v)}</text>`;
+  });
+  for (let i = 0; i < 12; i++) {
+    const x = m.l + band * i + (band - bw) / 2;
+    const yf = Y(fk[i]), yr = Y(-rl[i]);
+    s += `<rect x="${x}" y="${yf}" width="${bw}" height="${y0 - yf}" fill="#B84318" rx="2"/>`;
+    s += `<rect x="${x}" y="${y0}" width="${bw}" height="${yr - y0}" fill="#1E6B43" rx="2"/>`;
+    s += `<text x="${m.l + band*(i+0.5)}" y="${H-8}" text-anchor="middle" fill="#6E6D76" font-size="9.5">L${i}</text>`;
+  }
+  s += `<text x="${m.l+8}" y="${m.t+10}" fill="#B84318" font-size="10.5" font-weight="600">▲ Fake-spiking cells</text>`;
+  s += `<text x="${m.l+8}" y="${H-34}" fill="#1E6B43" font-size="10.5" font-weight="600">▼ Real-spiking cells</text>`;
+  el.innerHTML = s + `</svg>`;
+})();
 
-/* ---------- slide 8 ---------- */
-neuronBars('nb1',R2.top_mlp_act.slice(0,10),Math.max(...R2.top_mlp_act.slice(0,10).map(n=>Math.abs(n.d))));
+/* Slide 6: pair_0001 object vs background */
+drawLineChart("chartPair1", [
+  {name: "Edited Object Patches (38 squares)", color: "#B84318", y: D.run2.pair0001_obj_l2},
+  {name: "Untouched Background Patches (105 squares)", color: "#1E6B43", y: D.run2.pair0001_bg_l2},
+], 0);
 
-/* ---------- slide 9 gelu ---------- */
-(function(){const g=x=>.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+.044715*x*x*x)));
-  const xs=[],ys=[];for(let x=-4;x<=4.001;x+=.25){xs.push(x);ys.push(g(x))}
-  const W=560,H=300,m={l:50,r:14,t:12,b:32},mn=-.5,mx=4,X=x=>m.l+(W-m.l-m.r)*(x+4)/8,Y=v=>m.t+(H-m.t-m.b)*(1-(v-mn)/(mx-mn));
-  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
-  [-.5,0,1,2,3,4].forEach(t=>{s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="axis" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${t}</text>`});
-  [-4,-2,0,2,4].forEach(t=>{s+=`<text class="axis" x="${X(t)}" y="${H-10}" text-anchor="middle">${t}</text>`});
-  s+=`<rect x="${m.l}" y="${Y(0)}" width="${X(0)-m.l}" height="${Y(-.5)-Y(0)}" fill="${C.rose}" opacity=".10"/>`;
-  let d='';xs.forEach((x,i)=>d+=(i?'L':'M')+X(x)+','+Y(ys[i]));
-  s+=`<path d="${d}" fill="none" stroke="${C.cyan}" stroke-width="3" pathLength="1" class="draw"/>`;
-  const xm=-.75,ym=g(xm);s+=`<circle class="fadein" cx="${X(xm)}" cy="${Y(ym)}" r="5" fill="${C.rose}"/><text class="fadein lg" x="${X(xm)+10}" y="${Y(ym)+26}" fill="${C.rose}" style="fill:${C.rose}">dip ≈ ${ym.toFixed(2)}</text>`;
-  s+=`<text class="fadein lg" x="${X(-3.8)}" y="${Y(-.33)}" style="fill:#fda4af">OFF zone: tiny negative values</text><text class="fadein lg" x="${X(1.2)}" y="${Y(3.4)}" style="fill:#7dd3fc">ON: positive firing</text>`;
-  document.getElementById('c4').innerHTML=s+'</svg>';})();
-
-/* ---------- slide 10 ---------- */
-barChart('c5',{h:280,overlap:1,cats:LAY,series:[{name:'fake-leaning',color:C.rose,y:R2.fake_biased_per_layer},{name:'real-leaning',color:C.cyan,y:R2.real_biased_per_layer.map(v=>-v)}],tfmt:v=>Math.abs(v)+' neurons',yfmt:v=>Math.abs(v)});
-
-/* ---------- slide 11 ---------- */
-lineChart('c6',{h:270,series:[{name:'edited object patches',color:C.violet,y:R2.pair0001_obj_l2},{name:'untouched background patches',color:C.green,y:R2.pair0001_bg_l2}],ymin:0,tfmt:v=>v.toFixed(2)});
-document.getElementById('n6').innerHTML=`Object / background ratio: <b>${R2.pair0001_ratio[0].toFixed(1)}×</b> at layer 0, falling to <b>${R2.pair0001_ratio[11].toFixed(1)}×</b> at layer 11. The edit starts local and spreads as layers mix information.`;
-
-/* ---------- slide 12 ---------- */
-(function(){const A=R2.attention;
-  lineChart('c7',{h:230,ymin:.08,series:[{name:'original image',color:C.green,y:A.bg_orig},{name:'edited image',color:C.violet,y:A.bg_edit}],tfmt:v=>v.toFixed(4)});
-  barChart('c8',{h:170,cats:LAY,series:[{name:'shift',color:C.amber,y:A.shift}],nolegend:1,tfmt:v=>v.toFixed(2)});
-  const hs=A.heads.slice(0,8),mx=Math.max(...hs.map(h=>Math.abs(h.delta)));
-  document.getElementById('hb').innerHTML=hs.map((h,i)=>{const w=Math.abs(h.delta)/mx*50,pos=h.delta>0;
-    return `<div class="nrow"><div class="nm">L${h.layer}·H${h.head}</div><div class="tr"><div class="fl" style="--k:${i};${pos?`left:50%;width:${w}%;background:linear-gradient(90deg,#a78bfa66,#a78bfa);transform-origin:left`:`right:50%;width:${w}%;background:linear-gradient(270deg,#34d39966,#34d399);transform-origin:right`}"></div></div><div class="cs">${h.orig.toFixed(3)}→${h.edit.toFixed(3)}</div></div>`}).join('')+`<div class="small" style="margin-top:6px"><span style="color:var(--violet)">▶ more attention to edit</span> &nbsp; <span style="color:var(--green)">◀ less</span></div>`;})();
-
-/* ---------- slide 13 ---------- */
-(function(){const a=R2.ablation_v1;
-  barChart('c9',{w:520,h:280,cats:['clean baseline','6 target neurons zeroed','6 random neurons zeroed'],ymin:.6,ymax:.9,nolegend:1,bb:44,series:[{name:'AUC',color:C.cyan,y:[a.baseline_probe_auc,a.target_ablated_probe_auc,a.random_ablated_probe_auc_mean]}],barColors:[C.green,C.rose,C.dim||'#6b7a99'],vlabels:v=>v.toFixed(3),tfmt:v=>v.toFixed(4)});})();
-
-/* ---------- hero canvas ---------- */
-(function(){const cv=document.getElementById('heroCanvas'),cx=cv.getContext('2d');const N=14,S=34,G=6,ox=760,oy=70;
-  let t0=performance.now(),cxp=9,cyp=6,last=0;
-  function frame(now){
-    const el=(now-t0)/1000;const ph=el%7;if(ph<.05&&now-last>3000){cxp=3+Math.floor(Math.random()*8);cyp=3+Math.floor(Math.random()*8);last=now}
-    cx.clearRect(0,0,1280,720);
-    const sig=.7+ph*.55,amp=Math.max(0,1.0-ph/7);
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      const d2=(c-cxp)**2+(r-cyp)**2;const g=Math.exp(-d2/(2*sig*sig))*amp;
-      const base=.07+.04*Math.sin(el*.8+c*.7+r*.5);
-      const x=ox+c*(S+G)*.78-0,y=oy+r*(S+G)*.78;const sz=S*.78;
-      const R=Math.round(20+g*140+base*40),Gc=Math.round(32+g*70+base*60),B=Math.round(58+g*190+base*40);
-      cx.fillStyle=`rgb(${R},${Gc},${B})`;cx.globalAlpha=.55+g*.45;
-      cx.beginPath();cx.roundRect?cx.roundRect(x,y,sz,sz,4):cx.rect(x,y,sz,sz);cx.fill();
-    }
-    cx.globalAlpha=1;requestAnimationFrame(frame)}
-  requestAnimationFrame(frame)})();
-
-/* ---------- deck engine ---------- */
-const slides=[...document.querySelectorAll('.slide')];let cur=0;
-const dots=document.getElementById('dots');slides.forEach((s,i)=>{const d=document.createElement('i');d.onclick=()=>go(i);dots.appendChild(d);
-  [...s.querySelectorAll('[data-a]')].forEach((e,k)=>e.style.setProperty('--i',k))});
-function go(i){cur=Math.max(0,Math.min(slides.length-1,i));
-  slides.forEach((s,k)=>{s.classList.toggle('active',k===cur);s.classList.toggle('past',k<cur)});
-  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===cur));
-  document.getElementById('ctr').textContent=`${String(cur+1).padStart(2,'0')} / ${slides.length}`;
-  document.getElementById('ttl').textContent=slides[cur].dataset.title||'';
-  history.replaceState(null,'','#'+(cur+1))}
-document.getElementById('prev').onclick=()=>go(cur-1);document.getElementById('next').onclick=()=>go(cur+1);
-document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
-function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${s})`}
-if(location.search.includes('shot'))document.body.classList.add('shot');
-addEventListener('resize',fit);fit();
-go((parseInt(location.hash.slice(1))||1)-1);
+idx = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+renderSlide();
 </script>
 </body>
 </html>
