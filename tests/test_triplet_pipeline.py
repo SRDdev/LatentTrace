@@ -233,3 +233,34 @@ def test_cli_end_to_end_and_no_sae_imports(tmp_path: Path) -> None:
     assert (exp_dir / "analysis" / "summary_report.json").exists()
     assert (exp_dir / "figures" / "layer_divergence_mlp_act.png").exists()
     assert (exp_dir / "figures" / "layer_divergence_mlp_act.svg").exists()
+    assert (exp_dir / "analysis" / "neuron_rankings_pos_mlp_act_local_edit_vs_original.csv").exists()
+
+
+def test_prepare_pair_controls(tmp_path: Path) -> None:
+    from latenttrace.triplets.controls import prepare_pair_controls
+
+    src_dir = tmp_path / "src_pairs"
+    src_dir.mkdir(parents=True, exist_ok=True)
+    orig = np.full((64, 64, 3), 100, dtype=np.uint8)
+    edit = np.full((128, 128, 3), 100, dtype=np.uint8)
+    edit[:64, :64, :] = 220  # top-left quadrant edited
+    Image.fromarray(orig).save(src_dir / "orig.png")
+    Image.fromarray(edit).save(src_dir / "edit.png")
+
+    csv_path = src_dir / "pairs.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["pair_id", "edit_type", "original_path", "local_edit_path"])
+        w.writerow(["pair_0000", "replacement", str(src_dir / "orig.png"), str(src_dir / "edit.png")])
+
+    res_sm = prepare_pair_controls(csv_path, tmp_path / "out_sm", mode="size_matched")
+    assert res_sm["num_pairs"] == 1
+    with Image.open(tmp_path / "out_sm" / "raw" / "pair_0000" / "local_edit.png") as im:
+        assert im.size == (64, 64)
+
+    res_pb = prepare_pair_controls(csv_path, tmp_path / "out_pb", mode="paste_back", diff_threshold=20.0)
+    assert res_pb["num_pairs"] == 1
+    assert (tmp_path / "out_pb" / "raw" / "pair_0000" / "mask.png").exists()
+    pasted = np.asarray(Image.open(tmp_path / "out_pb" / "raw" / "pair_0000" / "local_edit.png"))
+    # Untouched bottom-right quadrant must match original exactly
+    assert np.array_equal(pasted[40:, 40:], orig[40:, 40:])

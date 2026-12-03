@@ -250,7 +250,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_ins.add_argument("--experiment-dir", required=True)
     p_ins.add_argument("--verify-no-sae", action="store_true")
 
+    p_ctrl = sub.add_parser("prepare-controls", help="Build size_matched or paste_back control pairs")
+    p_ctrl.add_argument("--pairs-csv", required=True)
+    p_ctrl.add_argument("--out-root", required=True)
+    p_ctrl.add_argument("--mode", choices=["size_matched", "paste_back"], default="size_matched")
+    p_ctrl.add_argument("--diff-threshold", type=float, default=20.0)
+    p_ctrl.add_argument("--verify-no-sae", action="store_true")
+
     return parser
+
+
+def cmd_prepare_controls(args: argparse.Namespace) -> int:
+    from .controls import prepare_pair_controls
+
+    res = prepare_pair_controls(
+        pairs_csv=args.pairs_csv,
+        out_root=args.out_root,
+        mode=args.mode,
+        diff_threshold=args.diff_threshold,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -266,6 +288,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_analyze_triplets(args)
     if args.command == "inspect-experiment":
         return cmd_inspect_experiment(args)
+    if args.command == "prepare-controls":
+        return cmd_prepare_controls(args)
     if args.command == "run-all":
         rc = _run_extraction(args, resume=False)
         if rc != 0:

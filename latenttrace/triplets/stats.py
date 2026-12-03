@@ -140,6 +140,9 @@ def compute_paired_statistics(
     for cond_b, cond_a, comp_name in COMPARISONS:
         # Stream per-triplet paired patch-mean delta: (N, L, D)
         deltas = np.zeros((n_triplets, num_layers, dim), dtype=np.float32)
+        pos_deltas = np.zeros((n_triplets, num_layers, dim), dtype=np.float32)
+        pos_a_sum = np.zeros((num_layers, dim), dtype=np.float64)
+        pos_b_sum = np.zeros((num_layers, dim), dtype=np.float64)
         layer_l2 = np.zeros((n_triplets, num_layers), dtype=np.float32)
         layer_cos = np.zeros((n_triplets, num_layers), dtype=np.float32)
 
@@ -149,6 +152,15 @@ def compute_paired_statistics(
                 b = z[f"{cond_b}__{hook_point}"].astype(np.float32)
             diff = b - a  # (L, P, D)
             deltas[t_idx] = diff.mean(axis=1)  # (L, D)
+
+            a_pos = np.maximum(a, 0.0)
+            b_pos = np.maximum(b, 0.0)
+            a_pos_m = a_pos.mean(axis=1)
+            b_pos_m = b_pos.mean(axis=1)
+            pos_a_sum += a_pos_m
+            pos_b_sum += b_pos_m
+            pos_deltas[t_idx] = b_pos_m - a_pos_m
+
             layer_l2[t_idx] = np.linalg.norm(diff, axis=-1).mean(axis=1)  # (L,)
 
             # Patch-wise cosine similarity averaged over patches
@@ -219,6 +231,35 @@ def compute_paired_statistics(
                 writer.writeheader()
                 writer.writerows(ranked)
 
+        # Positive-only (ReLU) ranking: excludes GELU negative-tail dead neurons
+        pos_mean_diff = pos_deltas.mean(axis=0)
+        pos_std_diff = pos_deltas.std(axis=0, ddof=1) if n_triplets > 1 else np.zeros((num_layers, dim), dtype=np.float32)
+        pos_cohens_d = pos_mean_diff / (pos_std_diff + 1e-8)
+        active_mask = np.maximum(pos_a_sum / n_triplets, pos_b_sum / n_triplets) >= 0.01
+        pos_cohens_d_filtered = np.where(active_mask, pos_cohens_d, 0.0)
+        if n_triplets > 1:
+            pos_t = pos_mean_diff / (pos_std_diff / math.sqrt(n_triplets) + 1e-12)
+            pos_p = _two_sided_t_pvalues(pos_t, df=n_triplets - 1)
+        else:
+            pos_p = np.ones((num_layers, dim), dtype=np.float64)
+        pos_q = benjamini_hochberg(pos_p)
+        pos_cons = np.maximum((pos_deltas > 0).mean(axis=0), (pos_deltas < 0).mean(axis=0))
+        ranked_pos = _rank_neurons(
+            mean_diff=pos_mean_diff,
+            cohens_d=pos_cohens_d_filtered,
+            consistency=pos_cons,
+            pos_frac=(pos_deltas > 0).mean(axis=0),
+            q_values=pos_q,
+            p_values=pos_p,
+            top_k=top_k,
+        )
+        pos_csv_path = out_dir / f"neuron_rankings_pos_{hook_point}_{comp_name}.csv"
+        if ranked_pos:
+            with pos_csv_path.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=list(ranked_pos[0].keys()))
+                writer.writeheader()
+                writer.writerows(ranked_pos)
+
         sig_per_layer = (q_values < fdr_alpha).sum(axis=1).tolist()
         results_summary["comparisons"][comp_name] = {
             "cond_b": cond_b,
@@ -232,6 +273,7 @@ def compute_paired_statistics(
             "layer_cos_ci95_low": [float(x) for x in cos_ci_lo],
             "layer_cos_ci95_high": [float(x) for x in cos_ci_hi],
             "top_neurons": ranked[:20],
+            "top_positive_neurons": ranked_pos[:20],
         }
 
     save_json(results_summary, out_dir / f"paired_summary_{hook_point}.json")
