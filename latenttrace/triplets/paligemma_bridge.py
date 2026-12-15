@@ -155,8 +155,12 @@ class SteeredSigLIP2PaliGemma:
                 return int(token_id)
         raise ValueError("Could not determine PaliGemma image_token_index from model config or tokenizer")
 
+    @staticmethod
+    def _image_prompts(prompts: Sequence[str]) -> list[str]:
+        return [prompt if prompt.lstrip().startswith("<image>") else f"<image>{prompt}" for prompt in prompts]
+
     def _token_inputs(self, images: Sequence[Any], prompts: Sequence[str]) -> dict[str, torch.Tensor]:
-        inputs = self.processor(text=list(prompts), images=list(images), return_tensors="pt", padding=True)
+        inputs = self.processor(text=self._image_prompts(prompts), images=list(images), return_tensors="pt", padding=True)
         return {k: v for k, v in inputs.items() if torch.is_tensor(v) and k != "pixel_values"}
 
     def _merge_embeddings(self, patches: torch.Tensor, images: Sequence[Any], prompts: Sequence[str]) -> tuple[dict[str, torch.Tensor], CompatibilityReport]:
@@ -221,7 +225,8 @@ class SteeredSigLIP2PaliGemma:
         if steering_config is not None:
             self.encoder.steering_config.update(dict(steering_config))
         if mode == "original":
-            inputs = self.processor(text=[prompts] if isinstance(prompts, str) else list(prompts), images=list(images), return_tensors="pt", padding=True)
+            prompt_list = [prompts] if isinstance(prompts, str) else list(prompts)
+            inputs = self.processor(text=self._image_prompts(prompt_list), images=list(images), return_tensors="pt", padding=True)
             device = _first_parameter(self.model).device
             inputs = {k: v.to(device) if torch.is_tensor(v) else v for k, v in inputs.items()}
             ids = self.model.generate(**inputs, **generation_config)
@@ -234,7 +239,17 @@ class SteeredSigLIP2PaliGemma:
             merged, report = self._merge_embeddings(enc_result["steered_patches"], images, [prompts] * len(images) if isinstance(prompts, str) else prompts)
             gen_inputs = merged
             result["compatibility"] = report
-        ids = self.language_model.generate(**gen_inputs, **generation_config)
+        # Generation must go through the conditional-generation wrapper.  The
+        # nested Gemma2Model only implements the forward pass and does not own
+        # the generation loop (nor the LM-head/cache plumbing).  Passing the
+        # merged embeddings here still bypasses PaliGemma's stock vision tower
+        # while letting the wrapper perform autoregressive decoding.
+        generate = getattr(self.model, "generate", None)
+        if generate is None:
+            # Small test doubles may expose only the nested LM.  Real
+            # PaliGemmaForConditionalGeneration always takes the wrapper path.
+            generate = self.language_model.generate
+        ids = generate(**gen_inputs, **generation_config)
         tokenizer = getattr(self.processor, "tokenizer", None)
         result["sequences"] = ids
         result["texts"] = tokenizer.batch_decode(ids, skip_special_tokens=True) if tokenizer else []
