@@ -597,3 +597,69 @@ def test_nuisance_controls_and_cross_editor_generalization(tmp_path: Path) -> No
     )
     assert proc.returncode == 0, proc.stderr
     assert (cli_ce_out / "cross_editor_ultraedit.json").exists()
+
+
+def test_paligemma_vlm_intervention_offline(tmp_path: Path) -> None:
+    import types
+    import torch
+    import torch.nn as nn
+    from latenttrace.triplets.vlm_eval import run_paligemma_vlm_intervention
+
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds_vlm", n_triplets=4, size=64)
+    records, _ = validate_triplet_dataset(ds_root)
+    pairs = [(r.triplet_id, r.original_path, r.local_edit_path, r.mask_path, f"s_{i}") for i, r in enumerate(records)]
+
+    verified = load_and_verify_siglip2(
+        model_cfg={
+            "model_name": "local_tiny_siglip",
+            "load_mode": "local_tiny",
+            "allow_hf_download": False,
+            "local_image_size": 64,
+            "local_hidden_dim": 128,
+            "local_num_layers": 2,
+            "patch_size": 16,
+            "dtype": "float32",
+        },
+        device=torch.device("cpu"),
+        hook_points=("mlp_act",),
+    )
+
+    class _TinyMockVLM(nn.Module):
+        def __init__(self, vm):
+            super().__init__()
+            self.vision_tower = vm
+            self.head = nn.Linear(128, 4)
+
+        def forward(self, pixel_values, **_kwargs):
+            h = self.vision_tower(pixel_values=pixel_values).last_hidden_state.mean(dim=1)
+            logits = self.head(h).unsqueeze(1)  # (B, 1, 4)
+            return types.SimpleNamespace(logits=logits)
+
+    class _MockTok:
+        def encode(self, s, add_special_tokens=False):
+            return [1] if s == "yes" else [2]
+
+    class _MockProc:
+        def __init__(self, base_proc):
+            self.base_proc = base_proc
+            self.tokenizer = _MockTok()
+
+        def __call__(self, text, images, return_tensors="pt", padding=True):
+            return self.base_proc(images=images, return_tensors=return_tensors)
+
+    vlm = _TinyMockVLM(verified.backbone.vision_model)
+    proc = _MockProc(verified.backbone.processor)
+    res = run_paligemma_vlm_intervention(
+        pairs=pairs,
+        vlm_model=vlm,
+        processor=proc,
+        out_dir=tmp_path / "vlm_out",
+        k_list=(4, 8),
+        n_folds=2,
+        n_random_trials=1,
+        n_boot=20,
+        batch_pairs=2,
+    )
+    assert res["num_pairs"] == 4
+    assert len(res["vlm_intervention_sweep"]) == 2
+    assert (tmp_path / "vlm_out" / "paligemma_vlm_intervention.json").exists()
