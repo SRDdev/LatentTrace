@@ -317,7 +317,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tf = sub.add_parser("training-free-paligemma-eval", help="Evaluate frozen custom SigLIP 2 features through a frozen PaliGemma projector/LM")
     p_tf.add_argument("--mode", choices=["original", "siglip2", "steered", "control", "all"], default="steered")
-    p_tf.add_argument("--image", required=True)
+    p_tf.add_argument("--image", default=None, help="Single image path (required unless --pairs-csv is set)")
+    p_tf.add_argument("--pairs-csv", default=None, help="Optional pairs.csv for batch evaluation across original & local_edit")
+    p_tf.add_argument("--max-pairs", type=int, default=50, help="Maximum number of pairs to evaluate when --pairs-csv is set")
     p_tf.add_argument("--prompt", required=True)
     p_tf.add_argument("--steering-config", default=None)
     p_tf.add_argument("--paligemma-checkpoint", default="google/paligemma2-3b-pt-224")
@@ -638,6 +640,51 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
     out_dir = ensure_dir(args.out_dir)
     gen_dir = ensure_dir(out_dir / "generations")
     modes = ["original", "siglip2", "steered", "control"] if args.mode == "all" else [args.mode]
+
+    if args.pairs_csv:
+        import csv
+
+        with Path(args.pairs_csv).open("r", encoding="utf-8", newline="") as f:
+            pair_rows = list(csv.DictReader(f))[: max(1, int(args.max_pairs))]
+
+        rows: list[dict[str, Any]] = []
+        summary: Dict[str, Dict[str, Any]] = {
+            m: {"original_yes": 0, "original_total": 0, "local_edit_yes": 0, "local_edit_total": 0}
+            for m in modes
+        }
+        for pr in pair_rows:
+            pid = pr["pair_id"]
+            for cond, col in (("original", "original_path"), ("local_edit", "local_edit_path")):
+                with Image.open(pr[col]) as source:
+                    img = source.convert("RGB")
+                for mode in modes:
+                    row: dict[str, Any] = {"pair_id": pid, "condition": cond, "mode": mode, "status": "failed"}
+                    try:
+                        res = bridge.generate(
+                            [img], [args.prompt], mode=mode,
+                            generation_config={"max_new_tokens": args.max_new_tokens, "do_sample": False},
+                        )
+                        txt = res.get("texts", [""])[0] if res.get("texts") else ""
+                        ans = txt.strip().splitlines()[-1].strip().lower() if txt.strip() else ""
+                        is_yes = ans.startswith("yes")
+                        row.update({"status": "completed", "text": txt, "answer_is_yes": is_yes})
+                        summary[mode][f"{cond}_total"] += 1
+                        if is_yes:
+                            summary[mode][f"{cond}_yes"] += 1
+                    except Exception as exc:
+                        row["error"] = {"type": type(exc).__name__, "message": str(exc)}
+                    rows.append(row)
+        (out_dir / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        for m, st in summary.items():
+            st["original_yes_rate"] = st["original_yes"] / max(1, st["original_total"])
+            st["local_edit_yes_rate"] = st["local_edit_yes"] / max(1, st["local_edit_total"])
+        save_json({"num_pairs": len(pair_rows), "prompt": args.prompt, "summary_by_mode": summary}, out_dir / "batch_summary.json")
+        print(json.dumps({"num_pairs": len(pair_rows), "summary_by_mode": summary}, indent=2))
+        return 0
+
+    if not args.image:
+        raise ValueError("Either --image or --pairs-csv must be provided")
+
     with Image.open(args.image) as source:
         image = source.convert("RGB")
         image_size = list(image.size)
