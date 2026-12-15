@@ -673,15 +673,14 @@ def _sample_norm_matched_random_neurons(
     return matched
 
 
-def _compute_heldout_localization_overlap(
-    orig_acts_pos: np.ndarray,
-    edit_acts_pos: np.ndarray,
+def _compute_heldout_localization_from_delta(
+    abs_pos_delta: np.ndarray,
     edit_mask: np.ndarray,
     neurons: Sequence[Tuple[int, int]],
 ) -> Tuple[float, float]:
-    """Compute patch-level localization AUROC and Top-m IoU on a single held-out pair.
+    """Compute patch-level localization AUROC and Top-m IoU from precomputed |ReLU(edit) - ReLU(orig)|.
 
-    `orig_acts_pos`, `edit_acts_pos`: shape (L, P, D) after ReLU.
+    `abs_pos_delta`: shape (L, P, D) float32/float16 for a single held-out pair.
     `edit_mask`: boolean shape (P,).
     """
     mask_b = np.asarray(edit_mask, dtype=bool).ravel()
@@ -692,8 +691,7 @@ def _compute_heldout_localization_overlap(
 
     layers = np.asarray([int(l) for l, _ in neurons], dtype=np.int64)
     units = np.asarray([int(u) for _, u in neurons], dtype=np.int64)
-    # Per-patch mean absolute ReLU response across selected cells: shape (P,)
-    patch_scores = np.abs(edit_acts_pos[layers, :, units] - orig_acts_pos[layers, :, units]).mean(axis=0)
+    patch_scores = abs_pos_delta[layers, :, units].astype(np.float32).mean(axis=0)
 
     if np.allclose(patch_scores.max(), patch_scores.min()):
         auroc = 0.5
@@ -707,6 +705,182 @@ def _compute_heldout_localization_overlap(
     union = int((pred_mask | mask_b).sum())
     iou = float(inter / union) if union > 0 else 0.0
     return auroc, iou
+
+
+def _compute_heldout_localization_overlap(
+    orig_acts_pos: np.ndarray,
+    edit_acts_pos: np.ndarray,
+    edit_mask: np.ndarray,
+    neurons: Sequence[Tuple[int, int]],
+) -> Tuple[float, float]:
+    """Compute patch-level localization AUROC and Top-m IoU on a single held-out pair."""
+    return _compute_heldout_localization_from_delta(
+        np.abs(edit_acts_pos - orig_acts_pos), edit_mask=edit_mask, neurons=neurons
+    )
+
+
+@torch.no_grad()
+def _stream_clean_summaries(
+    simple_pairs: Sequence[Tuple[str, Path, Path]],
+    verified: VerifiedSiglipBackbone,
+    batch_pairs: int = 4,
+) -> Tuple[np.ndarray, np.ndarray, float, np.ndarray, np.ndarray, np.ndarray]:
+    """Single-pass streaming extraction of clean final embeddings + per-pair ReLU MLP summaries.
+
+    Reduces patch dimensions directly inside GPU hooks so full (N, L, P, D) tensors (~8.7 GB for N=300)
+    are NEVER allocated in system RAM. Persistent output size for N=300 is ~134 MB.
+    """
+    import gc
+
+    vm = verified.backbone.vision_model
+    model_dtype = next(vm.parameters()).dtype
+    start_tok = 1 if verified.spec.has_cls_token else 0
+
+    n = len(simple_pairs)
+    num_layers = verified.spec.num_layers
+    dim = verified.spec.intermediate_size
+    hidden = verified.spec.hidden_size
+
+    clean_orig = np.zeros((n, hidden), dtype=np.float32)
+    clean_edit = np.zeros((n, hidden), dtype=np.float32)
+    l2_vals: List[float] = []
+
+    pos_orig_mean = np.zeros((n, num_layers, dim), dtype=np.float32)
+    pos_edit_mean = np.zeros((n, num_layers, dim), dtype=np.float32)
+    pos_l2_norm = np.zeros((n, num_layers, dim), dtype=np.float32)
+
+    step = max(1, int(batch_pairs))
+    for s in range(0, n, step):
+        chunk = simple_pairs[s : s + step]
+        bsz = len(chunk)
+        imgs: List[Image.Image] = []
+        for _pid, op, ep in chunk:
+            imgs.append(Image.open(op).convert("RGB"))
+            imgs.append(Image.open(ep).convert("RGB"))
+        px = verified.backbone.processor(images=imgs, return_tensors="pt")["pixel_values"].to(
+            device=verified.device, dtype=model_dtype
+        )
+        for im in imgs:
+            im.close()
+
+        layer_pos_mean: Dict[int, np.ndarray] = {}
+        layer_pos_sq_mean: Dict[int, np.ndarray] = {}
+        handles = []
+        for l_idx in range(num_layers):
+            def _make_stat_hook(li: int):
+                def _hook(_mod, _inp, out):
+                    pos = torch.clamp_min(out.detach()[:, start_tok:, :].float(), 0.0)
+                    layer_pos_mean[li] = pos.mean(dim=1).cpu().numpy()
+                    layer_pos_sq_mean[li] = (pos * pos).mean(dim=1).cpu().numpy()
+                return _hook
+            handles.append(verified.encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_stat_hook(l_idx)))
+
+        try:
+            last_h = vm(pixel_values=px).last_hidden_state[:, start_tok:, :].float().cpu().numpy()
+        finally:
+            for h in handles:
+                h.remove()
+
+        for i in range(bsz):
+            idx = s + i
+            a_h = last_h[2 * i]
+            b_h = last_h[2 * i + 1]
+            clean_orig[idx] = a_h.mean(axis=0)
+            clean_edit[idx] = b_h.mean(axis=0)
+            l2_vals.append(float(np.linalg.norm(b_h - a_h, axis=-1).mean()))
+            for l_idx in range(num_layers):
+                pm = layer_pos_mean[l_idx]
+                psq = layer_pos_sq_mean[l_idx]
+                pos_orig_mean[idx, l_idx] = pm[2 * i]
+                pos_edit_mean[idx, l_idx] = pm[2 * i + 1]
+                pos_l2_norm[idx, l_idx] = np.sqrt(0.5 * (psq[2 * i] + psq[2 * i + 1]))
+
+        del px, last_h, layer_pos_mean, layer_pos_sq_mean
+
+    gc.collect()
+    if verified.device.type == "cuda":
+        torch.cuda.empty_cache()
+    return clean_orig, clean_edit, float(np.mean(l2_vals)), pos_orig_mean, pos_edit_mean, pos_l2_norm
+
+
+@torch.no_grad()
+def _stream_heldout_localization(
+    simple_pairs: Sequence[Tuple[str, Path, Path]],
+    edit_masks: Sequence[np.ndarray],
+    verified: VerifiedSiglipBackbone,
+    neuron_sets_per_sample: Sequence[Dict[str, List[Tuple[int, int]]]],
+    batch_pairs: int = 4,
+) -> List[Dict[str, Tuple[float, float]]]:
+    """Stream held-out localization (AUROC, Top-m IoU) chunk-by-chunk with O(batch_pairs) RAM.
+
+    `neuron_sets_per_sample[i]` maps an arbitrary key (e.g. `'tgt_50'` or `'rand_50_0'`) to a list
+    of `(layer, neuron)` tuples specific to sample `i`'s training fold.
+    """
+    import gc
+
+    vm = verified.backbone.vision_model
+    model_dtype = next(vm.parameters()).dtype
+    start_tok = 1 if verified.spec.has_cls_token else 0
+    num_layers = verified.spec.num_layers
+    n = len(simple_pairs)
+    results: List[Dict[str, Tuple[float, float]]] = [{} for _ in range(n)]
+
+    # Cap streaming chunk size at 4 pairs so temporary CPU buffer stays < 120 MB
+    step = max(1, min(int(batch_pairs), 4))
+    for s in range(0, n, step):
+        chunk_end = min(n, s + step)
+        if all(not neuron_sets_per_sample[idx] for idx in range(s, chunk_end)):
+            continue
+        chunk = simple_pairs[s:chunk_end]
+        bsz = len(chunk)
+        imgs: List[Image.Image] = []
+        for _pid, op, ep in chunk:
+            imgs.append(Image.open(op).convert("RGB"))
+            imgs.append(Image.open(ep).convert("RGB"))
+        px = verified.backbone.processor(images=imgs, return_tensors="pt")["pixel_values"].to(
+            device=verified.device, dtype=model_dtype
+        )
+        for im in imgs:
+            im.close()
+
+        # Compute |ReLU(edit) - ReLU(orig)| directly on GPU -> shape (bsz, P, D) in float16 (~14 MB per layer for bsz=4)
+        layer_abs_delta: List[Optional[np.ndarray]] = [None] * num_layers
+        handles = []
+        for l_idx in range(num_layers):
+            def _make_delta_hook(li: int):
+                def _hook(_mod, _inp, out):
+                    pos = torch.clamp_min(out.detach()[:, start_tok:, :].float(), 0.0)
+                    delta = torch.abs(pos[1::2] - pos[0::2]).to(torch.float16).cpu().numpy()
+                    layer_abs_delta[li] = delta
+                return _hook
+            handles.append(verified.encoder_layers[l_idx].mlp.activation_fn.register_forward_hook(_make_delta_hook(l_idx)))
+
+        try:
+            _ = vm(pixel_values=px)
+        finally:
+            for h in handles:
+                h.remove()
+
+        # Stack per sample: (L, P, D) float16 (~28 MB for a single SigLIP2-Base image)
+        for i in range(bsz):
+            idx = s + i
+            nsets = neuron_sets_per_sample[idx]
+            if not nsets:
+                continue
+            sample_delta = np.stack([layer_abs_delta[l_i][i] for l_i in range(num_layers)], axis=0)  # type: ignore[index]
+            em = edit_masks[idx]
+            out_map: Dict[str, Tuple[float, float]] = {}
+            for key, cells in nsets.items():
+                out_map[key] = _compute_heldout_localization_from_delta(sample_delta, em, cells)
+            results[idx] = out_map
+            del sample_delta
+
+        del px, layer_abs_delta
+
+    gc.collect()
+    if verified.device.type == "cuda":
+        torch.cuda.empty_cache()
+    return results
 
 
 @torch.no_grad()
@@ -735,8 +909,6 @@ def run_tightened_causal_patching(
       5. Reports out-of-fold probe-logit drops, ROC-AUC, flip rates, AND held-out patch-level
          localization overlap (AUROC + Top-m IoU) with scene-bootstrapped 95% CIs.
     """
-    from .extractor import extract_batch_hooks
-
     out_path = ensure_dir(out_dir)
     unpacked = [_unpack_pair(p) for p in pairs]
     n = len(unpacked)
@@ -764,40 +936,14 @@ def run_tightened_causal_patching(
         sham_masks.append(sm)
         mask_sources[src] += 1
 
-    # 1. Clean pooled final-layer embeddings + per-pair ReLU summaries & patch tensors
-    clean_orig, clean_edit, clean_l2 = _forward_paired_with_patch(
-        simple_pairs, verified, batch_pairs=batch_pairs
-    )
-
+    # 1. Single-pass GPU-reduced streaming extraction (~134 MB RAM instead of ~8.7 GB 4D patch cache)
     num_layers = verified.spec.num_layers
     num_patches = verified.spec.num_patches
     dim = verified.spec.intermediate_size
 
-    pos_orig_mean = np.zeros((n, num_layers, dim), dtype=np.float32)
-    pos_edit_mean = np.zeros((n, num_layers, dim), dtype=np.float32)
-    pos_l2_norm = np.zeros((n, num_layers, dim), dtype=np.float32)
-    # Store float16 ReLU patch activations for exact held-out localization overlap without re-running model
-    orig_pos_patches = np.zeros((n, num_layers, num_patches, dim), dtype=np.float16)
-    edit_pos_patches = np.zeros((n, num_layers, num_patches, dim), dtype=np.float16)
-
-    for s in range(0, n, max(1, batch_pairs)):
-        chunk = simple_pairs[s : s + max(1, batch_pairs)]
-        imgs: List[Image.Image] = []
-        for _pid, op, ep in chunk:
-            imgs.append(Image.open(op).convert("RGB"))
-            imgs.append(Image.open(ep).convert("RGB"))
-        acts = extract_batch_hooks(verified, imgs, hook_points=("mlp_act",), storage_dtype=np.float32)["mlp_act"]
-        for im in imgs:
-            im.close()
-        for i in range(len(chunk)):
-            a_pos = np.maximum(acts[2 * i], 0.0)
-            b_pos = np.maximum(acts[2 * i + 1], 0.0)
-            idx = s + i
-            pos_orig_mean[idx] = a_pos.mean(axis=1)
-            pos_edit_mean[idx] = b_pos.mean(axis=1)
-            pos_l2_norm[idx] = np.sqrt(0.5 * ((a_pos ** 2).mean(axis=1) + (b_pos ** 2).mean(axis=1)))
-            orig_pos_patches[idx] = a_pos.astype(np.float16)
-            edit_pos_patches[idx] = b_pos.astype(np.float16)
+    clean_orig, clean_edit, clean_l2, pos_orig_mean, pos_edit_mean, pos_l2_norm = _stream_clean_summaries(
+        simple_pairs=simple_pairs, verified=verified, batch_pairs=batch_pairs
+    )
 
     # 2. Scene-grouped K-fold splits: fit probe AND select neurons strictly on `tr`
     splits = _group_kfold_indices(scene_ids=scene_ids, n_folds=n_folds, seed=seed)
@@ -844,13 +990,44 @@ def run_tightened_causal_patching(
             if union_sz > 0:
                 pairwise_jaccards.append(len(top50_sets[i] & top50_sets[j]) / union_sz)
 
+    # Pre-sample norm-matched random cells per (fold_i, k_eff, t_i) so held-out localization streams in 1 pass
+    n_trials = max(1, int(n_random_trials))
+    k_eff_list = [min(int(k), num_layers * dim) for k in k_list]
+    targets_by_fold_k: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}
+    rands_by_fold_k: Dict[Tuple[int, int], List[List[Tuple[int, int]]]] = {}
+    neuron_sets_per_sample: List[Dict[str, List[Tuple[int, int]]]] = [{} for _ in range(n)]
+
+    for k_eff in k_eff_list:
+        for fold_i, (_tr_idx, te_idx) in enumerate(splits):
+            targets = [(l, u) for l, u, _ in fold_rankings[fold_i][:k_eff]]
+            target_set = set(targets)
+            targets_by_fold_k[(fold_i, k_eff)] = targets
+            r_trials = [
+                _sample_norm_matched_random_neurons(
+                    targets=targets, tr_norm=fold_tr_norms[fold_i], excluded=target_set, rng=rng
+                )
+                for _ in range(n_trials)
+            ]
+            rands_by_fold_k[(fold_i, k_eff)] = r_trials
+            for idx in te_idx:
+                s_dict = neuron_sets_per_sample[int(idx)]
+                s_dict[f"tgt_{k_eff}"] = targets
+                for t_i, rc in enumerate(r_trials):
+                    s_dict[f"rand_{k_eff}_{t_i}"] = rc
+
+    streamed_loc = _stream_heldout_localization(
+        simple_pairs=simple_pairs,
+        edit_masks=edit_masks,
+        verified=verified,
+        neuron_sets_per_sample=neuron_sets_per_sample,
+        batch_pairs=batch_pairs,
+    )
+
     # 3. Sweep k across strictly out-of-fold interventions
     all_patch_masks = [np.ones(num_patches, dtype=bool) for _ in range(n)]
     sweep_results: List[Dict[str, Any]] = []
 
-    for k in k_list:
-        k_eff = min(int(k), num_layers * dim)
-
+    for k_eff in k_eff_list:
         tgt_edit_probs = np.zeros(n, dtype=np.float64)
         tgt_edit_logits = np.zeros(n, dtype=np.float64)
         tgt_l2s: List[float] = []
@@ -862,7 +1039,6 @@ def run_tightened_causal_patching(
         allp_edit_probs = np.zeros(n, dtype=np.float64)
         allp_edit_logits = np.zeros(n, dtype=np.float64)
 
-        n_trials = max(1, int(n_random_trials))
         rand_trial_probs = np.zeros((n_trials, n), dtype=np.float64)
         rand_trial_logits = np.zeros((n_trials, n), dtype=np.float64)
 
@@ -873,15 +1049,13 @@ def run_tightened_causal_patching(
 
         for fold_i, (_tr_idx, te_idx) in enumerate(splits):
             clf = fold_clfs[fold_i]
-            ranked_tr = fold_rankings[fold_i]
-            tr_norm = fold_tr_norms[fold_i]
-            targets = [(l, u) for l, u, _ in ranked_tr[:k_eff]]
-            target_set = set(targets)
+            targets = targets_by_fold_k[(fold_i, k_eff)]
+            r_trials = rands_by_fold_k[(fold_i, k_eff)]
 
-            te_pairs = [simple_pairs[idx] for idx in te_idx]
-            te_edit_masks = [edit_masks[idx] for idx in te_idx]
-            te_sham_masks = [sham_masks[idx] for idx in te_idx]
-            te_all_masks = [all_patch_masks[idx] for idx in te_idx]
+            te_pairs = [simple_pairs[int(idx)] for idx in te_idx]
+            te_edit_masks = [edit_masks[int(idx)] for idx in te_idx]
+            te_sham_masks = [sham_masks[int(idx)] for idx in te_idx]
+            te_all_masks = [all_patch_masks[int(idx)] for idx in te_idx]
 
             # (a) Target cells patched ONLY inside edited region on held-out fold
             p_tgt_emb, p_tgt_l2 = _forward_region_neuron_patch(
@@ -906,36 +1080,23 @@ def run_tightened_causal_patching(
             allp_edit_probs[te_idx] = clf.predict_proba(p_all_emb)[:, 1]
             allp_edit_logits[te_idx] = clf.decision_function(p_all_emb)
 
-            # (d) Held-out localization overlap for target cells
+            # (d) Read pre-streamed held-out localization overlap for target & random cells
             for idx in te_idx:
-                auroc_t, iou_t = _compute_heldout_localization_overlap(
-                    orig_pos_patches[idx].astype(np.float32),
-                    edit_pos_patches[idx].astype(np.float32),
-                    edit_masks[idx],
-                    targets,
-                )
-                loc_tgt_aurocs[idx] = auroc_t
-                loc_tgt_ious[idx] = iou_t
+                ii = int(idx)
+                auroc_t, iou_t = streamed_loc[ii][f"tgt_{k_eff}"]
+                loc_tgt_aurocs[ii] = auroc_t
+                loc_tgt_ious[ii] = iou_t
 
-            # (e) Layer- and norm-matched random cells patched inside edited region
             fold_rand_aurocs = np.zeros((n_trials, te_idx.size), dtype=np.float64)
             fold_rand_ious = np.zeros((n_trials, te_idx.size), dtype=np.float64)
-            for t_i in range(n_trials):
-                rand_cells = _sample_norm_matched_random_neurons(
-                    targets=targets, tr_norm=tr_norm, excluded=target_set, rng=rng
-                )
+            for t_i, rand_cells in enumerate(r_trials):
                 p_rand_emb, _ = _forward_region_neuron_patch(
                     te_pairs, te_edit_masks, verified, patch_neurons=rand_cells, batch_pairs=batch_pairs
                 )
                 rand_trial_probs[t_i, te_idx] = clf.predict_proba(p_rand_emb)[:, 1]
                 rand_trial_logits[t_i, te_idx] = clf.decision_function(p_rand_emb)
                 for local_j, idx in enumerate(te_idx):
-                    ra, ri = _compute_heldout_localization_overlap(
-                        orig_pos_patches[idx].astype(np.float32),
-                        edit_pos_patches[idx].astype(np.float32),
-                        edit_masks[idx],
-                        rand_cells,
-                    )
+                    ra, ri = streamed_loc[int(idx)][f"rand_{k_eff}_{t_i}"]
                     fold_rand_aurocs[t_i, local_j] = ra
                     fold_rand_ious[t_i, local_j] = ri
             loc_rand_aurocs[te_idx] = fold_rand_aurocs.mean(axis=0)

@@ -14,8 +14,6 @@ from sklearn.preprocessing import StandardScaler
 
 from ..utils import ensure_dir, save_json
 from .ablation import (
-    _compute_heldout_localization_overlap,
-    _forward_paired_with_patch,
     _forward_region_neuron_patch,
     _group_kfold_indices,
     _rank_fold_neurons_and_norms,
@@ -23,6 +21,8 @@ from .ablation import (
     _sample_norm_matched_random_neurons,
     _scene_bootstrap_auc_ci,
     _scene_bootstrap_ci,
+    _stream_clean_summaries,
+    _stream_heldout_localization,
 )
 from .controls import NUISANCE_MODES, apply_nuisance_transform
 from .model import VerifiedSiglipBackbone
@@ -241,8 +241,6 @@ def run_cross_editor_generalization(
         baseline AUC, and false-positive specificity on `jpeg_q75`, `gaussian_blur`, and `bicubic_resize`
         nuisance controls — all with scene-bootstrapped 95% CIs.
     """
-    from .extractor import extract_batch_hooks
-
     out_path = ensure_dir(out_dir)
     all_rows = _load_multi_editor_rows(pairs_csv)
     tr_ed_set = set(e.strip() for e in train_editors if e.strip())
@@ -267,63 +265,37 @@ def run_cross_editor_generalization(
     scene_splits = _group_kfold_indices(all_scenes, n_folds=n_folds, seed=seed)
     rng = np.random.default_rng(seed)
 
-    # Pre-extract features for train_pool and test_pool once
-    def _extract_pool_tensors(pool_rows: List[Dict[str, Any]], compute_masks_and_patches: bool):
+    # Stream pool summaries without caching multi-GB 4D patch tensors in system RAM
+    def _extract_pool_tensors(pool_rows: List[Dict[str, Any]], compute_masks: bool):
         m = len(pool_rows)
         simple = [(r["pair_id"], Path(r["original_path"]), Path(r["local_edit_path"])) for r in pool_rows]
-        orig_emb, edit_emb, clean_l2 = _forward_paired_with_patch(simple, verified, batch_pairs=batch_pairs)
-
-        num_l = verified.spec.num_layers
-        num_p = verified.spec.num_patches
-        dim = verified.spec.intermediate_size
-        p_orig_m = np.zeros((m, num_l, dim), dtype=np.float32)
-        p_edit_m = np.zeros((m, num_l, dim), dtype=np.float32)
-        p_norm = np.zeros((m, num_l, dim), dtype=np.float32)
-        o_patches = np.zeros((m, num_l, num_p, dim), dtype=np.float16) if compute_masks_and_patches else None
-        e_patches = np.zeros((m, num_l, num_p, dim), dtype=np.float16) if compute_masks_and_patches else None
+        orig_emb, edit_emb, clean_l2, p_orig_m, p_edit_m, p_norm = _stream_clean_summaries(
+            simple_pairs=simple, verified=verified, batch_pairs=batch_pairs
+        )
 
         det_orig = np.zeros((m, 24), dtype=np.float32)
         det_edit = np.zeros((m, 24), dtype=np.float32)
         ed_masks: List[np.ndarray] = []
         sh_masks: List[np.ndarray] = []
 
-        for s in range(0, m, max(1, batch_pairs)):
-            chunk = pool_rows[s : s + max(1, batch_pairs)]
-            imgs: List[Image.Image] = []
-            for local_i, r in enumerate(chunk):
-                im_o = Image.open(r["original_path"]).convert("RGB")
-                im_e = Image.open(r["local_edit_path"]).convert("RGB")
-                det_orig[s + local_i] = extract_forensics_residual_features(im_o, image_size=verified.spec.image_size)
-                det_edit[s + local_i] = extract_forensics_residual_features(im_e, image_size=verified.spec.image_size)
-                imgs.extend([im_o, im_e])
-                if compute_masks_and_patches:
-                    mp_str = (r.get("mask_path") or "").strip()
-                    mp = Path(mp_str) if mp_str else None
-                    em, sm, _ = _resolve_pair_edit_and_sham_masks(
-                        orig_path=Path(r["original_path"]),
-                        edit_path=Path(r["local_edit_path"]),
-                        mask_path=mp,
-                        image_size=verified.spec.image_size,
-                        grid_hw=verified.spec.grid_hw,
-                        diff_threshold=diff_threshold,
-                        rng=rng,
-                    )
-                    ed_masks.append(em)
-                    sh_masks.append(sm)
-
-            acts = extract_batch_hooks(verified, imgs, hook_points=("mlp_act",), storage_dtype=np.float32)["mlp_act"]
-            for im in imgs:
-                im.close()
-            for local_i in range(len(chunk)):
-                a_pos = np.maximum(acts[2 * local_i], 0.0)
-                b_pos = np.maximum(acts[2 * local_i + 1], 0.0)
-                idx = s + local_i
-                p_orig_m[idx] = a_pos.mean(axis=1)
-                p_edit_m[idx] = b_pos.mean(axis=1)
-                p_norm[idx] = np.sqrt(0.5 * ((a_pos ** 2).mean(axis=1) + (b_pos ** 2).mean(axis=1)))
-                if o_patches is not None and e_patches is not None:
-                    o_patches[idx] = a_pos.astype(np.float16)
-                    e_patches[idx] = b_pos.astype(np.float16)
+        for i, r in enumerate(pool_rows):
+            with Image.open(r["original_path"]) as im_o_raw, Image.open(r["local_edit_path"]) as im_e_raw:
+                det_orig[i] = extract_forensics_residual_features(im_o_raw.convert("RGB"), image_size=verified.spec.image_size)
+                det_edit[i] = extract_forensics_residual_features(im_e_raw.convert("RGB"), image_size=verified.spec.image_size)
+            if compute_masks:
+                mp_str = (r.get("mask_path") or "").strip()
+                mp = Path(mp_str) if mp_str else None
+                em, sm, _ = _resolve_pair_edit_and_sham_masks(
+                    orig_path=Path(r["original_path"]),
+                    edit_path=Path(r["local_edit_path"]),
+                    mask_path=mp,
+                    image_size=verified.spec.image_size,
+                    grid_hw=verified.spec.grid_hw,
+                    diff_threshold=diff_threshold,
+                    rng=rng,
+                )
+                ed_masks.append(em)
+                sh_masks.append(sm)
 
         return {
             "simple": simple,
@@ -333,16 +305,14 @@ def run_cross_editor_generalization(
             "pos_orig_mean": p_orig_m,
             "pos_edit_mean": p_edit_m,
             "pos_l2_norm": p_norm,
-            "orig_patches": o_patches,
-            "edit_patches": e_patches,
             "det_orig": det_orig,
             "det_edit": det_edit,
             "edit_masks": ed_masks,
             "sham_masks": sh_masks,
         }
 
-    tr_data = _extract_pool_tensors(train_pool, compute_masks_and_patches=False)
-    te_data = _extract_pool_tensors(test_pool, compute_masks_and_patches=True)
+    tr_data = _extract_pool_tensors(train_pool, compute_masks=False)
+    te_data = _extract_pool_tensors(test_pool, compute_masks=True)
 
     n_te = len(test_pool)
     te_scenes = [r["scene_id"] for r in test_pool]
@@ -430,9 +400,33 @@ def run_cross_editor_generalization(
     dim = verified.spec.intermediate_size
     cross_sweep: List[Dict[str, Any]] = []
     n_trials = max(1, int(n_random_trials))
+    k_eff_list = [min(int(k), num_l * dim) for k in k_list]
 
-    for k in k_list:
-        k_eff = min(int(k), num_l * dim)
+    # Stream held-out Editor B localization overlap in one low-RAM pass
+    neuron_sets_te: List[Dict[str, List[Tuple[int, int]]]] = [{} for _ in range(n_te)]
+    targets_by_fold_k: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}
+    rands_by_fold_k: Dict[Tuple[int, int], List[List[Tuple[int, int]]]] = {}
+    for k_eff in k_eff_list:
+        for fold_i, (_tr_idx, te_idx) in enumerate(active_folds):
+            targets = [(l, u) for l, u, _ in fold_rankings[fold_i][:k_eff]]
+            target_set = set(targets)
+            targets_by_fold_k[(fold_i, k_eff)] = targets
+            rands_by_fold_k[(fold_i, k_eff)] = [
+                _sample_norm_matched_random_neurons(targets=targets, tr_norm=fold_norms[fold_i], excluded=target_set, rng=rng)
+                for _ in range(n_trials)
+            ]
+            for idx in te_idx:
+                neuron_sets_te[int(idx)][f"tgt_{k_eff}"] = targets
+
+    streamed_te_loc = _stream_heldout_localization(
+        simple_pairs=te_data["simple"],
+        edit_masks=te_data["edit_masks"],
+        verified=verified,
+        neuron_sets_per_sample=neuron_sets_te,
+        batch_pairs=batch_pairs,
+    )
+
+    for k_eff in k_eff_list:
         cell_orig_probs = np.zeros(n_te, dtype=np.float64)
         cell_edit_probs = np.zeros(n_te, dtype=np.float64)
 
@@ -446,10 +440,8 @@ def run_cross_editor_generalization(
 
         for fold_i, (tr_idx, te_idx) in enumerate(active_folds):
             clf = fold_clfs[fold_i]
-            ranked_tr = fold_rankings[fold_i]
-            tr_norm = fold_norms[fold_i]
-            targets = [(l, u) for l, u, _ in ranked_tr[:k_eff]]
-            target_set = set(targets)
+            targets = targets_by_fold_k[(fold_i, k_eff)]
+            r_trials = rands_by_fold_k[(fold_i, k_eff)]
             tl = [l for l, _ in targets]
             tu = [u for _, u in targets]
 
@@ -475,21 +467,15 @@ def run_cross_editor_generalization(
             p_sham, _ = _forward_region_neuron_patch(te_pairs, te_sm, verified, patch_neurons=targets, batch_pairs=batch_pairs)
             sham_edit_logits[te_idx] = clf.decision_function(p_sham)
 
-            for t_i in range(n_trials):
-                rcells = _sample_norm_matched_random_neurons(targets=targets, tr_norm=tr_norm, excluded=target_set, rng=rng)
+            for t_i, rcells in enumerate(r_trials):
                 p_rand, _ = _forward_region_neuron_patch(te_pairs, te_em, verified, patch_neurons=rcells, batch_pairs=batch_pairs)
                 rand_trial_logits[t_i, te_idx] = clf.decision_function(p_rand)
 
-            assert te_data["orig_patches"] is not None and te_data["edit_patches"] is not None
             for idx in te_idx:
-                au, io = _compute_heldout_localization_overlap(
-                    te_data["orig_patches"][int(idx)].astype(np.float32),
-                    te_data["edit_patches"][int(idx)].astype(np.float32),
-                    te_data["edit_masks"][int(idx)],
-                    targets,
-                )
-                loc_aurocs[idx] = au
-                loc_ious[idx] = io
+                ii = int(idx)
+                au, io = streamed_te_loc[ii][f"tgt_{k_eff}"]
+                loc_aurocs[ii] = au
+                loc_ious[ii] = io
 
         cell_auc = float(roc_auc_score(y_eval, np.concatenate([cell_orig_probs[eval_idx], cell_edit_probs[eval_idx]])))
         tgt_drops = oof_edit_logits[eval_idx] - tgt_edit_logits[eval_idx]
