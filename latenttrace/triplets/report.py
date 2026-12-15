@@ -43,7 +43,6 @@ def generate_experiment_report(
     for hp, res in hook_results.items():
         paired = res["paired"]
         spatial = res["spatial"]
-        baselines = res["baselines"]
         lines.extend([
             f"## 2. Hook Point: `{hp}`",
             "",
@@ -72,12 +71,6 @@ def generate_experiment_report(
             ratios = spatial["inside_outside_ratio_mean"]
             lines.append(f"- Inside/Outside Edit L2 Ratio (Layer 0 -> Final): {ratios[0]:.3f} -> {ratios[-1]:.3f}")
 
-        if not baselines.get("skipped"):
-            lines.extend(["", "### Simple Baselines (Triplet-Grouped CV)"])
-            for task_name, t in baselines.get("tasks", {}).items():
-                aucs = t["linear_probe_auc_per_layer"]
-                best_l = int(max(range(len(aucs)), key=lambda i: aucs[i]))
-                lines.append(f"- **{task_name}**: best linear probe ROC-AUC = {aucs[best_l]:.4f} (Layer {best_l})")
         lines.append("")
 
     if figures:

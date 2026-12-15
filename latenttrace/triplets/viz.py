@@ -24,7 +24,6 @@ def render_triplet_figures(
     hook_point: str,
     paired_summary: Dict[str, Any],
     spatial_summary: Dict[str, Any],
-    baselines_summary: Dict[str, Any],
     spatial_maps_npz: Path,
     figures_dir: Path,
 ) -> List[str]:
@@ -111,27 +110,5 @@ def render_triplet_figures(
         axes[1].set_title(f"Final Layer ({num_layers - 1}) Mean Patch L2 (LOCAL_EDIT)")
         fig.colorbar(im, ax=axes[1], fraction=0.046, pad=0.04)
     created.extend(_save_both(fig, figures_dir / f"spatial_localization_{hook_point}"))
-
-    # 4. Baseline linear probe & single-neuron ROC-AUC
-    if not baselines_summary.get("skipped"):
-        fig, ax = plt.subplots(figsize=(8.0, 4.2))
-        for task_name, color, label in (
-            ("original_vs_local_edit", "#1f77b4", "ORIGINAL vs LOCAL_EDIT"),
-            ("original_vs_full_generation", "#d62728", "ORIGINAL vs FULL_GENERATION"),
-        ):
-            t = baselines_summary["tasks"].get(task_name)
-            if not t:
-                continue
-            ax.plot(layers, t["linear_probe_auc_per_layer"], marker="o", color=color, label=f"{label} (Linear Probe)")
-            ax.plot(layers, t["best_single_neuron_auc_per_layer"], marker="^", linestyle="--", color=color, alpha=0.75, label=f"{label} (Best Neuron)")
-        ax.axhline(0.5, linestyle=":", color="gray")
-        ax.set_xlabel("Transformer Layer")
-        ax.set_ylabel("ROC-AUC (Triplet-Grouped CV)")
-        ax.set_ylim(0.4, 1.02)
-        ax.set_title(f"Simple Baselines Across Depth ({hook_point})")
-        ax.set_xticks(layers)
-        ax.grid(alpha=0.25)
-        ax.legend(frameon=False, fontsize=8)
-        created.extend(_save_both(fig, figures_dir / f"baseline_auc_{hook_point}"))
 
     return created

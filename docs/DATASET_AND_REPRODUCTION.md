@@ -22,21 +22,21 @@ Place `metadata/triplets.csv` (or pass `--manifest path/to/triplets.csv`) with c
 
 ### Step 1: Validate Dataset (No GPU / No Model Download)
 ```bash
-python run_triplet_pipeline.py validate-dataset --dataset-root data/triplets_300 --expected-triplets 300 --verify-no-sae
+python run_triplet_pipeline.py validate-dataset --dataset-root data/triplets_300 --expected-triplets 300 --verify-no-forbidden
 ```
 
 ### Step 2: Extract Patch-Level Activations (Resumable)
 ```bash
-python run_triplet_pipeline.py extract-activations --config configs/triplets/siglip2_300triplets.json --verify-no-sae
+python run_triplet_pipeline.py extract-activations --config configs/triplets/siglip2_300triplets.json --verify-no-forbidden
 ```
 If interrupted, resume cleanly without recomputing completed triplets:
 ```bash
-python run_triplet_pipeline.py resume-extraction --config configs/triplets/siglip2_300triplets.json --verify-no-sae
+python run_triplet_pipeline.py resume-extraction --config configs/triplets/siglip2_300triplets.json --verify-no-forbidden
 ```
 
-### Step 3: Run Paired Analysis, Spatial Localization, Baselines & Plots
+### Step 3: Run Paired Statistics, Spatial Localization & Plots
 ```bash
-python run_triplet_pipeline.py analyze-triplets --config configs/triplets/siglip2_300triplets.json --experiment-dir outputs/triplet_experiments/siglip2_base_300triplets --verify-no-sae
+python run_triplet_pipeline.py analyze-triplets --config configs/triplets/siglip2_300triplets.json --experiment-dir outputs/triplet_experiments/siglip2_base_300triplets --verify-no-forbidden
 ```
 
 ### Step 4: Inspect Experiment Status

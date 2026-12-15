@@ -195,7 +195,7 @@ def test_cli_end_to_end_and_no_sae_imports(tmp_path: Path) -> None:
 
     # Run in a fresh subprocess to prove zero SAE module imports
     res_val = subprocess.run(
-        [sys.executable, str(repo_root / "run_triplet_pipeline.py"), "validate-dataset", "--dataset-root", str(ds_root), "--verify-no-sae"],
+        [sys.executable, str(repo_root / "run_triplet_pipeline.py"), "validate-dataset", "--dataset-root", str(ds_root), "--verify-no-forbidden"],
         cwd=str(repo_root),
         env=env,
         capture_output=True,
@@ -221,7 +221,7 @@ def test_cli_end_to_end_and_no_sae_imports(tmp_path: Path) -> None:
             "2",
             "--n-boot",
             "20",
-            "--verify-no-sae",
+            "--verify-no-forbidden",
         ],
         cwd=str(repo_root),
         env=env,
@@ -399,7 +399,7 @@ def test_tightened_cross_fitted_causal_patching_and_cli(tmp_path: Path) -> None:
     assert len(row0["target_edit_region"]["logit_drop_ci95"]) == 2
     assert (tp_out / "tightened_causal_patching.json").exists()
 
-    # Test CLI subcommand + --masks-csv + --verify-no-sae in clean subprocess
+    # Test CLI subcommand + --masks-csv + --verify-no-forbidden in clean subprocess
     pairs_csv = tmp_path / "pairs.csv"
     masks_csv = tmp_path / "masks.csv"
     with pairs_csv.open("w", encoding="utf-8", newline="") as f_p, masks_csv.open("w", encoding="utf-8", newline="") as f_m:
@@ -437,7 +437,7 @@ def test_tightened_cross_fitted_causal_patching_and_cli(tmp_path: Path) -> None:
             "--local-tiny",
             "--device",
             "cpu",
-            "--verify-no-sae",
+            "--verify-no-forbidden",
         ],
         cwd=str(repo_root),
         env=env,
@@ -559,7 +559,7 @@ def test_nuisance_controls_and_cross_editor_generalization(tmp_path: Path) -> No
     assert len(ce_res["cross_editor_cell_transfer_and_patching"]) == 2
     assert (ce_out / "cross_editor_ultraedit.json").exists()
 
-    # 4. Verify CLI subprocess with --verify-no-sae
+    # 4. Verify CLI subprocess with --verify-no-forbidden
     repo_root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     env["USE_TF"] = "0"
@@ -588,7 +588,7 @@ def test_nuisance_controls_and_cross_editor_generalization(tmp_path: Path) -> No
             "--local-tiny",
             "--device",
             "cpu",
-            "--verify-no-sae",
+            "--verify-no-forbidden",
         ],
         cwd=str(repo_root),
         env=env,
