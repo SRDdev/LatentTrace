@@ -111,7 +111,9 @@ class SteeredSigLIP2Encoder:
             selected: list[tuple[int, int]] = []
         else:
             cfg = self.steering_config
-            selected = self._targets_from_clean(clean_caps, target_neurons, int(cfg.get("top_k", 0)), cfg.get("seed"))
+            if target_neurons is None:
+                raise ValueError("Fixed target_neurons are required; dynamic per-image selection is disabled")
+            selected = self._validate_targets([(int(x[0]), int(x[1])) for x in target_neurons])
             selected_by_layer: dict[int, list[int]] = {}
             for layer, neuron in selected:
                 selected_by_layer.setdefault(layer, []).append(neuron)
@@ -147,10 +149,10 @@ class SteeredSigLIP2Encoder:
                         raise ValueError("Unexpected MLP activation shape during steering")
                     result = current.clone()
                     selected_current = current.index_select(2, idx)
-                    # With no paired reference image, zero is the explicit
-                    # origin for direct amplification: h + (alpha-1)(h-0).
-                    selected_ref = torch.zeros_like(selected_current) if ref is None else ref.index_select(2, idx)
-                    edited = selected_current + (alpha - 1.0) * (selected_current - selected_ref)
+                    # This experiment is direct activation amplification: h' = alpha*h.
+                    if ref is not None:
+                        raise ValueError("reference_activations are incompatible with direct amplification")
+                    edited = alpha * selected_current
                     if m is not None:
                         edited = torch.where(m.unsqueeze(-1), edited, selected_current)
                     result.index_copy_(2, idx, edited)
@@ -167,4 +169,8 @@ class SteeredSigLIP2Encoder:
         return {"clean_patches": clean_tokens.detach(), "steered_patches": steered,
                 "metadata": {"num_patches": int(steered.shape[1]), "hidden_size": int(steered.shape[2]),
                              "steering_applied": bool(mode != "clean" and selected), "selected_neurons": selected,
+                             "num_neurons_modified": sum(len(v) for v in selected_by_layer.values()) if mode != "clean" else 0,
+                             "steering_alpha": alpha, "clean_feature_norm": float(clean_tokens.norm().item()),
+                             "steered_feature_norm": float(steered.norm().item()),
+                             "relative_feature_change": float((steered-clean_tokens).norm().item() / max(clean_tokens.norm().item(), 1e-12)),
                              "mode": mode}}

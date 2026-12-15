@@ -244,7 +244,7 @@ class SteeredSigLIP2PaliGemma:
     @torch.inference_mode()
     def forward(self, images: Sequence[Any], prompts: Sequence[str] | str, mode: str = "steered",
                 target_neurons: Sequence[tuple[int, int]] | None = None,
-                steering_alpha: float = 1.0, patch_masks: torch.Tensor | None = None) -> dict[str, Any]:
+                steering_alpha: float = 2.0, patch_masks: torch.Tensor | None = None) -> dict[str, Any]:
         if isinstance(prompts, str):
             prompts = [prompts] * len(images)
         if len(prompts) != len(images):
@@ -258,13 +258,28 @@ class SteeredSigLIP2PaliGemma:
             raise ValueError("mode must be original, siglip2, steered, or control")
         enc_mode = "clean" if mode == "siglip2" else mode
         cfg = dict(self.steering_config)
-        if mode == "control":
-            cfg["random_k"] = True
         self.encoder.steering_config.update(cfg)
-        effective_targets = None if mode == "control" else target_neurons
-        if mode == "control" and target_neurons is not None and "top_k" not in cfg:
-            cfg["top_k"] = len(target_neurons)
+        if mode in {"steered", "control"} and target_neurons is None:
+            raise ValueError(f"{mode} mode requires an explicit neuron list")
+        effective_targets = target_neurons
+        if mode == "control":
+            import random
+            target = list(target_neurons or [])
+            counts = {}
+            for layer, _ in target: counts[layer] = counts.get(layer, 0) + 1
+            excluded = set(target); rng = random.Random(int(cfg.get("seed", 0)))
+            effective_targets = []
+            for layer, count in counts.items():
+                width = int(self.encoder.backbone.encoder_layers[layer].mlp.fc1.out_features)
+                candidates = [(layer, n) for n in range(width) if (layer, n) not in excluded]
+                rng.shuffle(candidates)
+                if len(candidates) < count: raise ValueError(f"Not enough non-target neurons in layer {layer}")
+                effective_targets.extend(candidates[:count])
+            effective_targets.sort(key=lambda x: target.index(x) if x in target else (x[0], x[1]))
         result = self.encoder.forward(images, target_neurons=effective_targets, steering_alpha=steering_alpha, patch_masks=patch_masks, mode=enc_mode)
+        result["metadata"]["target_neurons"] = target_neurons if mode == "control" else effective_targets
+        result["metadata"]["selected_neurons"] = effective_targets if mode != "siglip2" else []
+        result["metadata"]["control_is_disjoint"] = mode != "control" or not (set(effective_targets) & set(target_neurons or []))
         merged, report = self._merge_embeddings(result["steered_patches"], images, prompts)
         output = self.language_model(**merged)
         return {"outputs": output, "encoder": result, "compatibility": report, "mode": mode, "vision_source": "custom_siglip2"}

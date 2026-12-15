@@ -322,6 +322,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_tf.add_argument("--max-pairs", type=int, default=50, help="Maximum number of pairs to evaluate when --pairs-csv is set")
     p_tf.add_argument("--prompt", required=True)
     p_tf.add_argument("--steering-config", default=None)
+    p_tf.add_argument("--neurons-file", required=False, default=None, help="JSON file containing exactly 300 SigLIP2 MLP [layer, neuron] pairs")
+    p_tf.add_argument("--steering-alpha", type=float, default=2.0)
     p_tf.add_argument("--paligemma-checkpoint", default="google/paligemma2-3b-pt-224")
     p_tf.add_argument("--siglip2-checkpoint", default="google/siglip2-so400m-patch14-224")
     p_tf.add_argument("--out-dir", default="outputs/training_free_siglip2_paligemma/")
@@ -637,6 +639,13 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
         args.paligemma_checkpoint, args.siglip2_checkpoint, steering_config=steering,
         device=device, dtype=dtype,
     )
+    from .neuron_list import load_fixed_neurons
+    fixed_neurons = None
+    neuron_metadata = {"neurons_file": None, "neuron_count": 0, "selected_neurons": []}
+    if args.neurons_file:
+        fixed_neurons, neuron_metadata = load_fixed_neurons(args.neurons_file, bridge.encoder)
+    if any(m in {"steered", "control"} for m in ([args.mode] if args.mode != "all" else ["steered", "control"])) and fixed_neurons is None:
+        raise ValueError("--neurons-file is required for steered/control modes (and --mode all)")
     out_dir = ensure_dir(args.out_dir)
     gen_dir = ensure_dir(out_dir / "generations")
     modes = ["original", "siglip2", "steered", "control"] if args.mode == "all" else [args.mode]
@@ -662,12 +671,14 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
                     try:
                         res = bridge.generate(
                             [img], [args.prompt], mode=mode,
+                            target_neurons=fixed_neurons, steering_alpha=args.steering_alpha,
                             generation_config={"max_new_tokens": args.max_new_tokens, "do_sample": False},
                         )
                         txt = res.get("texts", [""])[0] if res.get("texts") else ""
                         ans = txt.strip().splitlines()[-1].strip().lower() if txt.strip() else ""
                         is_yes = ans.startswith("yes")
-                        row.update({"status": "completed", "text": txt, "answer_is_yes": is_yes})
+                        row.update({"status": "completed", "text": txt, "answer_is_yes": is_yes,
+                                    "diagnostics": res.get("encoder", {}).get("metadata", {})})
                         summary[mode][f"{cond}_total"] += 1
                         if is_yes:
                             summary[mode][f"{cond}_yes"] += 1
@@ -678,9 +689,11 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
         for m, st in summary.items():
             st["original_yes_rate"] = st["original_yes"] / max(1, st["original_total"])
             st["local_edit_yes_rate"] = st["local_edit_yes"] / max(1, st["local_edit_total"])
-        save_json({"num_pairs": len(pair_rows), "prompt": args.prompt, "summary_by_mode": summary}, out_dir / "batch_summary.json")
+        save_json({"num_pairs": len(pair_rows), "prompt": args.prompt, "steering_alpha": args.steering_alpha,
+                   "fixed_neuron_selection": neuron_metadata, "summary_by_mode": summary}, out_dir / "batch_summary.json")
         print(json.dumps({"num_pairs": len(pair_rows), "summary_by_mode": summary}, indent=2))
-        return 0
+        failed = sum(r["status"] != "completed" for r in rows)
+        return 0 if failed == 0 else 1
 
     if not args.image:
         raise ValueError("Either --image or --pairs-csv must be provided")
@@ -692,7 +705,9 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
         for mode in modes:
             row: dict[str, Any] = {"mode": mode, "status": "failed", "prompt": args.prompt}
             try:
-                result = bridge.generate([image], [args.prompt], mode=mode, generation_config={"max_new_tokens": args.max_new_tokens, "do_sample": False})
+                result = bridge.generate([image], [args.prompt], mode=mode, target_neurons=fixed_neurons,
+                                         steering_alpha=args.steering_alpha,
+                                         generation_config={"max_new_tokens": args.max_new_tokens, "do_sample": False})
                 row.update({"status": "completed", "text": result.get("texts", [""])[0] if result.get("texts") else ""})
                 if result.get("compatibility") is not None:
                     row["compatibility"] = result["compatibility"].to_dict()
@@ -713,7 +728,8 @@ def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
                "python_version": platform.python_version(), "device": str(device), "dtype": str(dtype or "auto"),
                "image": str(args.image), "image_dimensions": image_size, "prompt": args.prompt, "seed": args.seed,
                "generation_config": {"max_new_tokens": args.max_new_tokens, "do_sample": False},
-               "steering_config": steering}, out_dir / "metadata.json")
+               "steering_config": steering, "steering_alpha": args.steering_alpha,
+               "fixed_neuron_selection": neuron_metadata}, out_dir / "metadata.json")
     print(json.dumps(rows, indent=2))
     return 0 if all(row["status"] == "completed" for row in rows) else 1
 
