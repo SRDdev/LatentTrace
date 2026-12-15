@@ -141,14 +141,22 @@ def _forward_vlm_region_patch(
     device: torch.device,
     model_dtype: torch.dtype,
     batch_pairs: int = 2,
-) -> np.ndarray:
-    """Patch (layer, neuron) units inside `patch_masks` on PaliGemma's vision_tower and return edit log-odds."""
+    steering_alpha: float = 0.0,
+    generate_samples: int = 0,
+) -> Tuple[np.ndarray, List[str]]:
+    """Patch (alpha=0) or amplify (alpha>1) (layer, neuron) units inside `patch_masks` on PaliGemma.
+
+    `steering_alpha = 0.0` replaces `LOCAL_EDIT` with `ORIGINAL` (`orig`).
+    `steering_alpha > 1.0` amplifies the edit shift: `edit + (alpha - 1) * (edit - orig)`.
+    Returns `(edit_logodds, generated_texts_for_first_generate_samples)`.
+    """
     enc_layers, _vm = _get_vision_layers(vlm_model)
     patch_by_layer: Dict[int, List[int]] = defaultdict(list)
     for l_idx, n_idx in patch_neurons:
         patch_by_layer[int(l_idx)].append(int(n_idx))
 
     edit_logodds: List[float] = []
+    gen_texts: List[str] = []
     step = max(1, int(batch_pairs))
     for s in range(0, len(pairs), step):
         chunk = pairs[s : s + step]
@@ -188,6 +196,7 @@ def _forward_vlm_region_patch(
                 h.remove()
 
         int_handles = []
+        alpha_f = float(steering_alpha)
         for l_idx, n_list in patch_by_layer.items():
             idx_t = torch.tensor(n_list, dtype=torch.long, device=device)
             def _make_patch(li: int, it: torch.Tensor, mt: torch.Tensor):
@@ -195,7 +204,11 @@ def _forward_vlm_region_patch(
                     mod = out.clone()
                     sel_cur = mod.index_select(2, it)
                     sel_ref = saved_orig[li].index_select(2, it)
-                    patched = torch.where(mt.unsqueeze(-1), sel_ref, sel_cur)
+                    if alpha_f == 0.0:
+                        target_val = sel_ref
+                    else:
+                        target_val = sel_cur + (alpha_f - 1.0) * (sel_cur - sel_ref)
+                    patched = torch.where(mt.unsqueeze(-1), target_val, sel_cur)
                     mod.index_copy_(2, it, patched)
                     return mod
                 return _hook
@@ -207,11 +220,22 @@ def _forward_vlm_region_patch(
             lp = torch.log_softmax(logits_e, dim=-1)
             lo = (lp[:, yes_id] - lp[:, no_id]).cpu().numpy()
             edit_logodds.extend([float(x) for x in lo])
+
+            if len(gen_texts) < generate_samples and hasattr(vlm_model, "generate"):
+                need = min(len(chunk), generate_samples - len(gen_texts))
+                gen_in = {k: v[:need] for k, v in edit_in.items()}
+                # Note: mask_t in hook has batch size len(chunk), so slice mask? Only if need == len(chunk)
+                if need == len(chunk):
+                    gen_ids = vlm_model.generate(**gen_in, max_new_tokens=12, do_sample=False)
+                    in_len = int(gen_in["input_ids"].shape[1]) if "input_ids" in gen_in else 0
+                    for gi in range(need):
+                        txt = processor.tokenizer.decode(gen_ids[gi, in_len:], skip_special_tokens=True).strip()
+                        gen_texts.append(txt)
         finally:
             for h in int_handles:
                 h.remove()
 
-    return np.asarray(edit_logodds, dtype=np.float64)
+    return np.asarray(edit_logodds, dtype=np.float64), gen_texts
 
 
 def run_paligemma_vlm_intervention(
@@ -219,7 +243,8 @@ def run_paligemma_vlm_intervention(
     vlm_model: Any,
     processor: Any,
     out_dir: str | Path,
-    k_list: Sequence[int] = (50, 150),
+    k_list: Sequence[int] = (50, 150, 300),
+    steering_alphas: Sequence[float] = (2.0, 5.0, 10.0),
     prompt: str = "<image> Has this image been edited or manipulated? Answer yes or no.",
     diff_threshold: float = 20.0,
     n_folds: int = 5,
@@ -309,13 +334,15 @@ def run_paligemma_vlm_intervention(
             te_pairs = [simple_pairs[int(i)] for i in te_idx]
             te_masks = [edit_masks[int(i)] for i in te_idx]
 
-            tgt_lo[te_idx] = _forward_vlm_region_patch(
-                te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, targets, device, model_dtype, batch_pairs
+            tgt_lo[te_idx], _ = _forward_vlm_region_patch(
+                te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, targets, device, model_dtype, batch_pairs,
+                steering_alpha=0.0,
             )
             for t_i in range(n_trials):
                 rcells = _sample_norm_matched_random_neurons(targets, fold_norms[fold_i], target_set, rng)
-                rand_lo[t_i, te_idx] = _forward_vlm_region_patch(
-                    te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, rcells, device, model_dtype, batch_pairs
+                rand_lo[t_i, te_idx], _ = _forward_vlm_region_patch(
+                    te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, rcells, device, model_dtype, batch_pairs,
+                    steering_alpha=0.0,
                 )
 
         tgt_drop = clean_edit_lo - tgt_lo
@@ -340,6 +367,46 @@ def run_paligemma_vlm_intervention(
             }
         )
 
+    # 4. N-fold steering / amplification sweep on largest k in k_list
+    steering_sweep: List[Dict[str, Any]] = []
+    if steering_alphas and k_list:
+        k_steer = min(int(max(k_list)), num_layers * dim)
+        for alpha in steering_alphas:
+            alpha_f = float(alpha)
+            st_tgt_lo = np.zeros(n, dtype=np.float64)
+            st_rand_lo = np.zeros(n, dtype=np.float64)
+            sample_texts: List[str] = []
+            for fold_i, (_tr_idx, te_idx) in enumerate(splits):
+                targets = [(l, u) for l, u, _ in fold_rankings[fold_i][:k_steer]]
+                rcells = _sample_norm_matched_random_neurons(targets, fold_norms[fold_i], set(targets), rng)
+                te_pairs = [simple_pairs[int(i)] for i in te_idx]
+                te_masks = [edit_masks[int(i)] for i in te_idx]
+                st_tgt_lo[te_idx], texts = _forward_vlm_region_patch(
+                    te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, targets,
+                    device, model_dtype, batch_pairs, steering_alpha=alpha_f,
+                    generate_samples=(4 - len(sample_texts)) if len(sample_texts) < 4 else 0,
+                )
+                sample_texts.extend(texts)
+                st_rand_lo[te_idx], _ = _forward_vlm_region_patch(
+                    te_pairs, te_masks, vlm_model, processor, prompt, yes_id, no_id, rcells,
+                    device, model_dtype, batch_pairs, steering_alpha=alpha_f,
+                )
+            tgt_shift = st_tgt_lo - clean_edit_lo
+            rand_shift = st_rand_lo - clean_edit_lo
+            steering_sweep.append(
+                {
+                    "k": k_steer,
+                    "alpha": alpha_f,
+                    "target_steered_yes_rate": float((st_tgt_lo > 0.0).mean()),
+                    "random_steered_yes_rate": float((st_rand_lo > 0.0).mean()),
+                    "target_logodds_shift": float(tgt_shift.mean()),
+                    "target_logodds_shift_ci95": list(_scene_bootstrap_ci(tgt_shift, scene_ids, n_boot=n_boot, seed=seed)),
+                    "random_logodds_shift": float(rand_shift.mean()),
+                    "excess_shift_vs_norm_random": float((tgt_shift - rand_shift).mean()),
+                    "sample_generated_texts": sample_texts[:4],
+                }
+            )
+
     summary = {
         "protocol": "paligemma_downstream_vlm_intervention_v1",
         "num_pairs": n,
@@ -351,6 +418,7 @@ def run_paligemma_vlm_intervention(
         "clean_original_mean_logodds": float(clean_orig_lo.mean()),
         "clean_edit_mean_logodds": float(clean_edit_lo.mean()),
         "vlm_intervention_sweep": sweep,
+        "vlm_steering_amplification_sweep": steering_sweep,
     }
     save_json(summary, out_path / "paligemma_vlm_intervention.json")
     return summary

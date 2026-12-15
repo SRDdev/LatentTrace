@@ -299,13 +299,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_vlm = sub.add_parser(
         "paligemma-vlm-eval",
-        help="Downstream PaliGemma VLM test: fold-isolated vision_tower patching vs norm-matched random & no-intervention",
+        help="Downstream PaliGemma VLM test: fold-isolated vision_tower patching/steering vs norm-matched random",
     )
     p_vlm.add_argument("--pairs-csv", required=True)
     p_vlm.add_argument("--masks-csv", default=None)
     p_vlm.add_argument("--out-dir", required=True)
     p_vlm.add_argument("--model-name", default="google/paligemma2-3b-pt-224")
-    p_vlm.add_argument("--k-list", default="50,150")
+    p_vlm.add_argument("--k-list", default="50,150,300")
+    p_vlm.add_argument("--steering-alphas", default="2,5,10", help="Comma-separated n-fold amplification factors (empty to disable)")
     p_vlm.add_argument("--n-folds", type=int, default=5)
     p_vlm.add_argument("--n-random-trials", type=int, default=2)
     p_vlm.add_argument("--n-boot", type=int, default=500)
@@ -438,38 +439,6 @@ def cmd_attention_diffusion(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
 def cmd_causal_ablation(args: argparse.Namespace) -> int:
     from .ablation import run_causal_ablation
 
@@ -485,38 +454,6 @@ def cmd_causal_ablation(args: argparse.Namespace) -> int:
         out_dir=args.out_dir,
         ablate_mode=args.ablate_mode,
         n_random_trials=args.n_random_trials,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
     )
     if args.verify_no_sae:
         _assert_no_sae_imports()
@@ -541,38 +478,6 @@ def cmd_prepare_controls(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
 def cmd_prepare_multi_editor(args: argparse.Namespace) -> int:
     from .generalization import prepare_fragfake_multi_editor_pairs
 
@@ -588,38 +493,6 @@ def cmd_prepare_multi_editor(args: argparse.Namespace) -> int:
         control_mode=args.control_mode,
         diff_threshold=args.diff_threshold,
         max_scenes=max_scenes,
-        seed=args.seed,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
         seed=args.seed,
     )
     if args.verify_no_sae:
@@ -656,38 +529,6 @@ def cmd_cross_editor_eval(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
 def cmd_causal_patching(args: argparse.Namespace) -> int:
     from .ablation import run_layer_and_neuron_patching
 
@@ -700,38 +541,6 @@ def cmd_causal_patching(args: argparse.Namespace) -> int:
         k_list=k_list,
         n_random_trials=args.n_random_trials,
         batch_pairs=args.batch_pairs,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
     )
     if args.verify_no_sae:
         _assert_no_sae_imports()
@@ -777,12 +586,14 @@ def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
         p.requires_grad_(False)
 
     k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
+    alphas = [float(x.strip()) for x in args.steering_alphas.split(",") if x.strip()]
     res = run_paligemma_vlm_intervention(
         pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
         vlm_model=model,
         processor=processor,
         out_dir=args.out_dir,
         k_list=k_list,
+        steering_alphas=alphas,
         n_folds=args.n_folds,
         n_random_trials=args.n_random_trials,
         n_boot=args.n_boot,
@@ -810,38 +621,6 @@ def cmd_head_patching(args: argparse.Namespace) -> int:
         out_dir=args.out_dir,
         diff_threshold=args.diff_threshold,
         n_random_trials=args.n_random_trials,
-    )
-    if args.verify_no_sae:
-        _assert_no_sae_imports()
-    print(json.dumps(res, indent=2))
-    return 0
-
-
-def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
-    import torch
-    from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-    from .vlm_eval import run_paligemma_vlm_intervention
-
-    device = torch.device("cuda" if (args.device == "auto" and torch.cuda.is_available()) else ("cpu" if args.device == "auto" else args.device))
-    dtype = torch.float16 if device.type == "cuda" else torch.float32
-    processor = AutoProcessor.from_pretrained(args.model_name)
-    model = PaliGemmaForConditionalGeneration.from_pretrained(args.model_name, torch_dtype=dtype).to(device)
-    model.eval()
-    for p in model.parameters():
-        p.requires_grad_(False)
-
-    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
-    res = run_paligemma_vlm_intervention(
-        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
-        vlm_model=model,
-        processor=processor,
-        out_dir=args.out_dir,
-        k_list=k_list,
-        n_folds=args.n_folds,
-        n_random_trials=args.n_random_trials,
-        n_boot=args.n_boot,
-        batch_pairs=args.batch_pairs,
-        seed=args.seed,
     )
     if args.verify_no_sae:
         _assert_no_sae_imports()

@@ -655,6 +655,7 @@ def test_paligemma_vlm_intervention_offline(tmp_path: Path) -> None:
         processor=proc,
         out_dir=tmp_path / "vlm_out",
         k_list=(4, 8),
+        steering_alphas=(2.0, 5.0),
         n_folds=2,
         n_random_trials=1,
         n_boot=20,
@@ -662,4 +663,6 @@ def test_paligemma_vlm_intervention_offline(tmp_path: Path) -> None:
     )
     assert res["num_pairs"] == 4
     assert len(res["vlm_intervention_sweep"]) == 2
+    assert len(res["vlm_steering_amplification_sweep"]) == 2
+    assert res["vlm_steering_amplification_sweep"][0]["k"] == 8
     assert (tmp_path / "vlm_out" / "paligemma_vlm_intervention.json").exists()
