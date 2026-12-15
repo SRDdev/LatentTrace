@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import inspect
 from dataclasses import asdict, dataclass
 from typing import Any, Mapping, Sequence
 
@@ -146,8 +147,11 @@ class SteeredSigLIP2PaliGemma:
     def _image_token_id(self) -> int:
         config = getattr(self.model, "config", None)
         for obj in (config, getattr(config, "text_config", None)):
-            if obj is not None and getattr(obj, "image_token_index", None) is not None:
-                return int(obj.image_token_index)
+            if obj is not None:
+                for name in ("image_token_index", "image_token_id"):
+                    token_id = getattr(obj, name, None)
+                    if token_id is not None:
+                        return int(token_id)
         tokenizer = getattr(self.processor, "tokenizer", None)
         if tokenizer is not None:
             token_id = tokenizer.convert_tokens_to_ids("<image>")
@@ -164,6 +168,17 @@ class SteeredSigLIP2PaliGemma:
         return {k: v for k, v in inputs.items() if torch.is_tensor(v) and k != "pixel_values"}
 
     def _merge_embeddings(self, patches: torch.Tensor, images: Sequence[Any], prompts: Sequence[str]) -> tuple[dict[str, torch.Tensor], CompatibilityReport]:
+        inputs, projected, report, positions = self._project_image_patches(patches, images, prompts)
+        embed_layer = self.language_model.get_input_embeddings()
+        embeds = embed_layer(inputs["input_ids"])
+        mask = positions.to(projected.device)
+        embeds = embeds.clone()
+        embeds[mask] = projected.reshape(-1, projected.shape[-1])
+        inputs["inputs_embeds"] = embeds
+        inputs.pop("input_ids", None)
+        return inputs, report
+
+    def _project_image_patches(self, patches: torch.Tensor, images: Sequence[Any], prompts: Sequence[str]):
         inputs = self._token_inputs(images, prompts)
         if "input_ids" not in inputs:
             raise ValueError("Processor did not return input_ids")
@@ -177,17 +192,54 @@ class SteeredSigLIP2PaliGemma:
         projected = self.projector(patches)
         if isinstance(projected, tuple):
             projected = projected[0]
-        embed_layer = self.language_model.get_input_embeddings()
-        embeds = embed_layer(inputs["input_ids"].to(device=projected.device))
         mask = positions.to(projected.device)
         if int(mask.sum()) != int(projected.shape[0] * projected.shape[1]):
             raise ValueError("Invalid image-token positions: count does not equal projected patch tokens")
-        embeds = embeds.clone()
-        embeds[mask] = projected.reshape(-1, projected.shape[-1])
         inputs = {k: v.to(projected.device) for k, v in inputs.items()}
-        inputs["inputs_embeds"] = embeds
-        inputs.pop("input_ids", None)
-        return inputs, report
+        return inputs, projected, report, mask
+
+    def _custom_generation_inputs(self, patches: torch.Tensor, images: Sequence[Any], prompts: Sequence[str]):
+        """Prepare precomputed image features for the outer PaliGemma generator.
+
+        Newer Transformers versions expose ``mm_encoder_outputs`` and keep the
+        features through generation/cache updates. Older compatible versions
+        may explicitly accept ``inputs_embeds`` instead. Neither path is
+        selected based only on a version string: the installed model's forward
+        signature is the source of truth.
+        """
+        inputs, projected, report, _ = self._project_image_patches(patches, images, prompts)
+        try:
+            parameters = inspect.signature(self.model.forward).parameters
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError("Cannot inspect PaliGemma forward(); cannot safely inject precomputed SigLIP2 features") from exc
+
+        if "mm_encoder_outputs" in parameters:
+            try:
+                from transformers.modeling_outputs import BaseModelOutputWithPooling
+            except ImportError as exc:
+                raise RuntimeError("This Transformers build advertises mm_encoder_outputs but lacks BaseModelOutputWithPooling") from exc
+            image_output = BaseModelOutputWithPooling(
+                last_hidden_state=projected,
+                pooler_output=projected,
+            )
+            inputs["mm_encoder_outputs"] = {"image": image_output}
+            return inputs, report
+
+        if "inputs_embeds" in parameters:
+            embed_layer = self.language_model.get_input_embeddings()
+            embeds = embed_layer(inputs["input_ids"])
+            positions = inputs["input_ids"].eq(self._image_token_id())
+            embeds = embeds.clone()
+            embeds[positions] = projected.reshape(-1, projected.shape[-1])
+            inputs["inputs_embeds"] = embeds
+            inputs.pop("input_ids", None)
+            return inputs, report
+
+        raise RuntimeError(
+            "Installed PaliGemma does not expose a supported precomputed-feature generation API: "
+            "its forward() has neither mm_encoder_outputs nor inputs_embeds. "
+            "Upgrade Transformers to a PaliGemma build supporting mm_encoder_outputs."
+        )
 
     @torch.inference_mode()
     def forward(self, images: Sequence[Any], prompts: Sequence[str] | str, mode: str = "steered",
@@ -233,21 +285,13 @@ class SteeredSigLIP2PaliGemma:
             tokenizer = getattr(self.processor, "tokenizer", None)
             return {"mode": mode, "sequences": ids, "texts": tokenizer.batch_decode(ids, skip_special_tokens=True) if tokenizer else []}
         result = self.forward(images, prompts, mode=mode, **kwargs)
-        gen_inputs = {k: v for k, v in result["inputs"].items()} if "inputs" in result else None
-        if gen_inputs is None:
-            enc_result = result["encoder"]
-            merged, report = self._merge_embeddings(enc_result["steered_patches"], images, [prompts] * len(images) if isinstance(prompts, str) else prompts)
-            gen_inputs = merged
-            result["compatibility"] = report
-        # PaliGemmaForConditionalGeneration.generate() routes generation back
-        # through its wrapper forward method.  That forward method deliberately
-        # does not implement ``inputs_embeds``, so custom SigLIP2 embeddings
-        # fail there before decoding starts.  The nested causal LM owns the
-        # actual language-model generation loop and accepts the merged
-        # embeddings directly, while never invoking PaliGemma's vision tower.
-        generate = getattr(self.language_model, "generate", None)
+        enc_result = result["encoder"]
+        prompt_list = [prompts] * len(images) if isinstance(prompts, str) else list(prompts)
+        gen_inputs, report = self._custom_generation_inputs(enc_result["steered_patches"], images, prompt_list)
+        result["compatibility"] = report
+        generate = getattr(self.model, "generate", None)
         if generate is None:
-            raise AttributeError("PaliGemma language model does not expose generate()")
+            raise RuntimeError("Installed PaliGemma conditional-generation model does not expose generate()")
         ids = generate(**gen_inputs, **generation_config)
         tokenizer = getattr(self.processor, "tokenizer", None)
         result["sequences"] = ids

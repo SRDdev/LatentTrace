@@ -43,10 +43,11 @@ class _Processor:
         self.tokenizer = types.SimpleNamespace(batch_decode=lambda ids, **_: ["ok"] * ids.shape[0])
 
     def __call__(self, text, images, return_tensors="pt", padding=True):
-        del text, images, return_tensors, padding
-        return {"input_ids": torch.tensor([[99, 99, 99, 99, 3]]),
-                "attention_mask": torch.ones(1, 5, dtype=torch.long),
-                "pixel_values": torch.zeros(1, 3, 8, 8)}
+        del return_tensors, padding
+        batch = len(images)
+        return {"input_ids": torch.tensor([[99, 99, 99, 99, 3]] * batch),
+                "attention_mask": torch.ones(batch, 5, dtype=torch.long),
+                "pixel_values": torch.zeros(batch, 3, 8, 8)}
 
 
 class _LanguageModel(nn.Module):
@@ -62,32 +63,70 @@ class _LanguageModel(nn.Module):
         del attention_mask
         return types.SimpleNamespace(logits=self.head(inputs_embeds))
 
-    def generate(self, inputs_embeds, **_):
-        return torch.zeros(inputs_embeds.shape[0], 2, dtype=torch.long)
-
-
 class _BridgeModel(nn.Module):
     def __init__(self):
         super().__init__()
         self.multi_modal_projector = nn.Linear(8, 6)
         self.language_model = _LanguageModel()
         self.config = types.SimpleNamespace(image_token_index=99)
-        self.vision_tower = _ExplodingVisionTower()
+        self.vision_tower = _RecordingVisionTower()
+        self.custom_generation_kwargs = None
+
+    def forward(self, input_ids=None, attention_mask=None, mm_encoder_outputs=None,
+                inputs_embeds=None, pixel_values=None, **_):
+        del input_ids, attention_mask, mm_encoder_outputs, inputs_embeds, pixel_values
+        return types.SimpleNamespace()
+
+    def generate(self, **kwargs):
+        self.custom_generation_kwargs = kwargs
+        if "pixel_values" in kwargs:
+            self.vision_tower(kwargs["pixel_values"])
+            return torch.zeros(kwargs["pixel_values"].shape[0], 2, dtype=torch.long)
+        assert "mm_encoder_outputs" in kwargs
+        assert "input_ids" in kwargs
+        assert "pixel_values" not in kwargs
+        features = kwargs["mm_encoder_outputs"]["image"].pooler_output
+        return torch.zeros(features.shape[0], 2, dtype=torch.long)
 
 
-class _ExplodingVisionTower(nn.Module):
+class _RecordingVisionTower(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.calls = 0
+
     def forward(self, *args, **kwargs):
-        raise AssertionError("original vision tower was invoked")
+        del args, kwargs
+        self.calls += 1
+        return types.SimpleNamespace(last_hidden_state=torch.zeros(1, 4, 8))
 
 
 def test_bridge_custom_modes_bypass_original_tower_and_merge():
-    bridge = SteeredSigLIP2PaliGemma(_BridgeModel(), _Processor(), _encoder(), {"top_k": 1})
-    image = Image.new("RGB", (8, 8), "white")
-    result = bridge.generate([image], ["describe"], mode="siglip2", generation_config={"max_new_tokens": 2})
+    model = _BridgeModel()
+    bridge = SteeredSigLIP2PaliGemma(model, _Processor(), _encoder(), {"top_k": 1})
+    images = [Image.new("RGB", (8, 8), "white"), Image.new("RGB", (8, 8), "black")]
+    result = bridge.generate(images, ["describe", "describe"], mode="siglip2", generation_config={"max_new_tokens": 2})
     assert result["compatibility"].compatible
-    assert result["sequences"].shape == (1, 2)
+    assert result["sequences"].shape == (2, 2)
+    assert result["texts"] == ["ok", "ok"]
+    assert model.vision_tower.calls == 0
+    assert model.custom_generation_kwargs["mm_encoder_outputs"]["image"].pooler_output.shape == (2, 4, 6)
     assert all(not p.requires_grad for p in bridge.projector.parameters())
     assert all(not p.requires_grad for p in bridge.language_model.parameters())
+
+
+def test_bridge_original_mode_uses_original_vision_tower():
+    model = _BridgeModel()
+    bridge = SteeredSigLIP2PaliGemma(model, _Processor(), _encoder())
+    bridge.generate([Image.new("RGB", (8, 8), "white")], ["describe"], mode="original")
+    assert model.vision_tower.calls == 1
+
+
+def test_bridge_regression_nested_language_model_need_not_generate():
+    model = _BridgeModel()
+    assert not hasattr(model.language_model, "generate")
+    bridge = SteeredSigLIP2PaliGemma(model, _Processor(), _encoder())
+    result = bridge.generate([Image.new("RGB", (8, 8), "white")], ["describe"], mode="siglip2")
+    assert result["sequences"].shape == (1, 2)
 
 
 def test_bridge_hidden_size_mismatch_is_structured():
