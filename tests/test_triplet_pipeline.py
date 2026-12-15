@@ -446,3 +446,154 @@ def test_tightened_cross_fitted_causal_patching_and_cli(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert (cli_out / "tightened_causal_patching.json").exists()
+
+
+def test_nuisance_controls_and_cross_editor_generalization(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+    import torch
+    from latenttrace.triplets.controls import NUISANCE_MODES, prepare_pair_controls
+    from latenttrace.triplets.generalization import (
+        prepare_fragfake_multi_editor_pairs,
+        run_cross_editor_generalization,
+    )
+
+    # 1. Build synthetic FragFake folder tree with 2 editors (Gemini-IG as PNG, UltraEdit as JPG) across 4 scenes
+    rng = np.random.default_rng(7)
+    ff_img = tmp_path / "FragFake_images" / "Image"
+    (ff_img / "original").mkdir(parents=True, exist_ok=True)
+    for ed in ("Gemini-IG", "UltraEdit"):
+        (ff_img / ed / "easy" / "replacement").mkdir(parents=True, exist_ok=True)
+
+    for s_idx in range(4):
+        sid = f"airplane_{s_idx:06d}"
+        base = rng.integers(30, 190, size=(64, 64, 3), dtype=np.uint8)
+        orig_jpg = ff_img / "original" / f"{sid}.jpg"
+        Image.fromarray(base, mode="RGB").save(orig_jpg, quality=95)
+        saved_base = np.asarray(Image.open(orig_jpg).convert("RGB"), dtype=np.uint8)
+
+        gem = saved_base.copy()
+        gem[:32, :32, :] = 255 - gem[:32, :32, :]
+        Image.fromarray(gem, mode="RGB").save(
+            ff_img / "Gemini-IG" / "easy" / "replacement" / f"{sid}_replacement.png"
+        )
+
+        ult = saved_base.copy()
+        ult[:32, :32, :] = np.clip(ult[:32, :32, :].astype(np.int32) + 80, 0, 255).astype(np.uint8)
+        Image.fromarray(ult, mode="RGB").save(
+            ff_img / "UltraEdit" / "easy" / "replacement" / f"{sid}_replacement.jpg",
+            quality=98,
+        )
+
+    me_res = prepare_fragfake_multi_editor_pairs(
+        fragfake_root=tmp_path / "FragFake_images",
+        out_root=tmp_path / "multi_ed_pb",
+        editors=("Gemini-IG", "UltraEdit"),
+        edit_types=("replacement",),
+        control_mode="paste_back",
+    )
+    assert me_res["num_unique_scenes"] == 4
+    assert me_res["num_total_pairs"] == 8
+    me_csv = Path(me_res["pairs_csv"])
+    assert me_csv.exists()
+
+    # 2. Verify all 3 non-AI nuisance control generators (jpeg_q75, gaussian_blur, bicubic_resize)
+    for n_mode in NUISANCE_MODES:
+        n_out = tmp_path / f"nuis_{n_mode}"
+        n_res = prepare_pair_controls(me_csv, n_out, mode=n_mode, nuisance_scope="localized")
+        assert n_res["num_pairs"] == 8
+        first_row = next(csv.DictReader(Path(n_res["pairs_csv"]).open("r", encoding="utf-8")))
+        o_arr = np.asarray(Image.open(first_row["original_path"]))
+        e_arr = np.asarray(Image.open(first_row["local_edit_path"]))
+        # Bottom-right unedited quadrant must remain pixel-identical in localized nuisance mode
+        assert np.array_equal(o_arr[40:, 40:], e_arr[40:, 40:])
+
+    # 3. Verify scene-split held-out editor generalization + detector baseline + nuisance audit
+    verified = load_and_verify_siglip2(
+        model_cfg={
+            "model_name": "local_tiny_siglip",
+            "load_mode": "local_tiny",
+            "allow_hf_download": False,
+            "local_image_size": 64,
+            "local_hidden_dim": 128,
+            "local_num_layers": 3,
+            "patch_size": 16,
+            "dtype": "float32",
+        },
+        device=torch.device("cpu"),
+        hook_points=("mlp_act",),
+    )
+
+    # Reject accidental inclusion of test_editor inside train_editors
+    with pytest.raises(ValueError, match="must NOT appear in train_editors"):
+        run_cross_editor_generalization(
+            pairs_csv=me_csv,
+            train_editors=["Gemini-IG", "UltraEdit"],
+            test_editor="UltraEdit",
+            verified=verified,
+            out_dir=tmp_path / "bad_ce",
+        )
+
+    ce_out = tmp_path / "ce_out"
+    ce_res = run_cross_editor_generalization(
+        pairs_csv=me_csv,
+        train_editors=["Gemini-IG"],
+        test_editor="UltraEdit",
+        verified=verified,
+        out_dir=ce_out,
+        k_list=(4, 10),
+        n_folds=2,
+        n_random_trials=1,
+        n_boot=20,
+        batch_pairs=2,
+        run_nuisance_audit=True,
+    )
+    assert ce_res["scene_leakage_free"] is True
+    assert ce_res["editor_held_out"] is True
+    assert ce_res["heldout_test_editor"] == "UltraEdit"
+    assert ce_res["num_evaluated_test_pairs"] == 4
+    assert 0.0 <= ce_res["siglip2_frozen_probe_generalization"]["cross_editor_oof_auc"] <= 1.0
+    assert 0.0 <= ce_res["forensics_residual_detector_baseline"]["cross_editor_oof_auc"] <= 1.0
+    assert set(ce_res["nuisance_controls_specificity"].keys()) == set(NUISANCE_MODES)
+    assert len(ce_res["cross_editor_cell_transfer_and_patching"]) == 2
+    assert (ce_out / "cross_editor_ultraedit.json").exists()
+
+    # 4. Verify CLI subprocess with --verify-no-sae
+    repo_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    env["USE_TF"] = "0"
+    cli_ce_out = tmp_path / "ce_cli_out"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "run_triplet_pipeline.py"),
+            "cross-editor-eval",
+            "--pairs-csv",
+            str(me_csv),
+            "--train-editors",
+            "Gemini-IG",
+            "--test-editor",
+            "UltraEdit",
+            "--out-dir",
+            str(cli_ce_out),
+            "--k-list",
+            "4",
+            "--n-folds",
+            "2",
+            "--n-random-trials",
+            "1",
+            "--n-boot",
+            "20",
+            "--local-tiny",
+            "--device",
+            "cpu",
+            "--verify-no-sae",
+        ],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert (cli_ce_out / "cross_editor_ultraedit.json").exists()

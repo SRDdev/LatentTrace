@@ -250,12 +250,52 @@ def build_parser() -> argparse.ArgumentParser:
     p_ins.add_argument("--experiment-dir", required=True)
     p_ins.add_argument("--verify-no-sae", action="store_true")
 
-    p_ctrl = sub.add_parser("prepare-controls", help="Build size_matched or paste_back control pairs")
+    p_ctrl = sub.add_parser("prepare-controls", help="Build size_matched, paste_back, or nuisance (jpeg/blur/resize) pairs")
     p_ctrl.add_argument("--pairs-csv", required=True)
+    p_ctrl.add_argument("--masks-csv", default=None)
     p_ctrl.add_argument("--out-root", required=True)
-    p_ctrl.add_argument("--mode", choices=["size_matched", "paste_back"], default="size_matched")
+    p_ctrl.add_argument(
+        "--mode",
+        choices=["size_matched", "paste_back", "jpeg_q75", "gaussian_blur", "bicubic_resize"],
+        default="size_matched",
+    )
+    p_ctrl.add_argument("--nuisance-scope", choices=["localized", "full"], default="localized")
     p_ctrl.add_argument("--diff-threshold", type=float, default=20.0)
     p_ctrl.add_argument("--verify-no-sae", action="store_true")
+
+    p_me = sub.add_parser("prepare-multi-editor", help="Build scene-aligned multi-editor pairs from FragFake folders")
+    p_me.add_argument("--fragfake-root", required=True)
+    p_me.add_argument("--out-root", required=True)
+    p_me.add_argument("--editors", default="Gemini-IG,Flux,UltraEdit")
+    p_me.add_argument("--difficulty", default="easy")
+    p_me.add_argument("--edit-types", default="addition,replacement")
+    p_me.add_argument("--control-mode", choices=["paste_back", "size_matched"], default="paste_back")
+    p_me.add_argument("--diff-threshold", type=float, default=20.0)
+    p_me.add_argument("--max-scenes", type=int, default=150)
+    p_me.add_argument("--seed", type=int, default=42)
+    p_me.add_argument("--verify-no-sae", action="store_true")
+
+    p_ce = sub.add_parser(
+        "cross-editor-eval",
+        help="Primary generalization test: split by source scene + hold out test_editor + nuisance & detector baselines",
+    )
+    p_ce.add_argument("--pairs-csv", required=True)
+    p_ce.add_argument("--train-editors", required=True, help="Comma-separated train editors, e.g. 'Gemini-IG'")
+    p_ce.add_argument("--test-editor", required=True, help="Held-out test editor, e.g. 'Flux'")
+    p_ce.add_argument("--out-dir", required=True)
+    p_ce.add_argument("--k-list", default="10,50,150")
+    p_ce.add_argument("--diff-threshold", type=float, default=20.0)
+    p_ce.add_argument("--n-folds", type=int, default=5)
+    p_ce.add_argument("--n-random-trials", type=int, default=2)
+    p_ce.add_argument("--n-boot", type=int, default=500)
+    p_ce.add_argument("--batch-pairs", type=int, default=4)
+    p_ce.add_argument("--skip-nuisance-audit", action="store_true")
+    p_ce.add_argument("--nuisance-scope", choices=["localized", "full"], default="localized")
+    p_ce.add_argument("--seed", type=int, default=42)
+    p_ce.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_ce.add_argument("--local-tiny", action="store_true")
+    p_ce.add_argument("--device", default="auto")
+    p_ce.add_argument("--verify-no-sae", action="store_true")
 
     p_att = sub.add_parser("attention-diffusion", help="Measure background->edited attention leakage across heads")
     p_att.add_argument("--pairs-csv", required=True)
@@ -411,6 +451,59 @@ def cmd_prepare_controls(args: argparse.Namespace) -> int:
         out_root=args.out_root,
         mode=args.mode,
         diff_threshold=args.diff_threshold,
+        nuisance_scope=args.nuisance_scope,
+        masks_csv=args.masks_csv,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def cmd_prepare_multi_editor(args: argparse.Namespace) -> int:
+    from .generalization import prepare_fragfake_multi_editor_pairs
+
+    editors = [e.strip() for e in args.editors.split(",") if e.strip()]
+    edit_types = [e.strip() for e in args.edit_types.split(",") if e.strip()]
+    max_scenes = args.max_scenes if (args.max_scenes and args.max_scenes > 0) else None
+    res = prepare_fragfake_multi_editor_pairs(
+        fragfake_root=args.fragfake_root,
+        out_root=args.out_root,
+        editors=editors,
+        difficulty=args.difficulty,
+        edit_types=edit_types,
+        control_mode=args.control_mode,
+        diff_threshold=args.diff_threshold,
+        max_scenes=max_scenes,
+        seed=args.seed,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def cmd_cross_editor_eval(args: argparse.Namespace) -> int:
+    from .generalization import run_cross_editor_generalization
+
+    train_editors = [e.strip() for e in args.train_editors.split(",") if e.strip()]
+    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
+    verified = _load_model_for_cli(args)
+    res = run_cross_editor_generalization(
+        pairs_csv=args.pairs_csv,
+        train_editors=train_editors,
+        test_editor=args.test_editor,
+        verified=verified,
+        out_dir=args.out_dir,
+        k_list=k_list,
+        diff_threshold=args.diff_threshold,
+        n_folds=args.n_folds,
+        n_random_trials=args.n_random_trials,
+        n_boot=args.n_boot,
+        batch_pairs=args.batch_pairs,
+        run_nuisance_audit=not args.skip_nuisance_audit,
+        nuisance_scope=args.nuisance_scope,
+        seed=args.seed,
     )
     if args.verify_no_sae:
         _assert_no_sae_imports()
@@ -498,6 +591,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_inspect_experiment(args)
     if args.command == "prepare-controls":
         return cmd_prepare_controls(args)
+    if args.command == "prepare-multi-editor":
+        return cmd_prepare_multi_editor(args)
+    if args.command == "cross-editor-eval":
+        return cmd_cross_editor_eval(args)
     if args.command == "attention-diffusion":
         return cmd_attention_diffusion(args)
     if args.command == "causal-ablation":
