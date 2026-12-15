@@ -239,16 +239,15 @@ class SteeredSigLIP2PaliGemma:
             merged, report = self._merge_embeddings(enc_result["steered_patches"], images, [prompts] * len(images) if isinstance(prompts, str) else prompts)
             gen_inputs = merged
             result["compatibility"] = report
-        # Generation must go through the conditional-generation wrapper.  The
-        # nested Gemma2Model only implements the forward pass and does not own
-        # the generation loop (nor the LM-head/cache plumbing).  Passing the
-        # merged embeddings here still bypasses PaliGemma's stock vision tower
-        # while letting the wrapper perform autoregressive decoding.
-        generate = getattr(self.model, "generate", None)
+        # PaliGemmaForConditionalGeneration.generate() routes generation back
+        # through its wrapper forward method.  That forward method deliberately
+        # does not implement ``inputs_embeds``, so custom SigLIP2 embeddings
+        # fail there before decoding starts.  The nested causal LM owns the
+        # actual language-model generation loop and accepts the merged
+        # embeddings directly, while never invoking PaliGemma's vision tower.
+        generate = getattr(self.language_model, "generate", None)
         if generate is None:
-            # Small test doubles may expose only the nested LM.  Real
-            # PaliGemmaForConditionalGeneration always takes the wrapper path.
-            generate = self.language_model.generate
+            raise AttributeError("PaliGemma language model does not expose generate()")
         ids = generate(**gen_inputs, **generation_config)
         tokenizer = getattr(self.processor, "tokenizer", None)
         result["sequences"] = ids
