@@ -106,3 +106,15 @@ Probes and top-$k$ `ReLU` cells were trained/selected **strictly on `Gemini-IG` 
 
 - **`jpeg_q75`:** Shifts the probe logit by only **`+0.021`** (`Flux` scenes) / **`+0.018`** (`UltraEdit` scenes) compared to **`+3.180` / `+4.037`** for AI edits (**< 0.7%** of the AI edit shift).
 - **`gaussian_blur` & `bicubic_resize`:** Shift the probe logit by **`+0.345` to `+0.460`** (~**11%** of the AI edit shift), confirming small sensitivity to blur/resizing relative to generative manipulation.
+
+### 4. Downstream PaliGemma VLM Intervention & $n$-Fold Steering (`google/paligemma2-3b-pt-224`, 300 `paste_back` pairs)
+
+Prompt: `"<image> Has this image been edited or manipulated? Answer yes or no."` (`27` vision layers, `4,304` MLP neurons/layer).
+
+- **Zero-Shot Baseline:** Clean `"Yes"` rate is **`19.7%`** on `ORIGINAL` (mean log-odds `-0.305`) vs. **`19.0%`** on `LOCAL_EDIT` (mean log-odds `-0.293`), showing no zero-shot separation at the language head.
+- **Edited-Region Patching (`k = 50, 150, 300`):** No cell-specific causal drop (`k=300` `Yes`-to-`No` flip = `8.8%` vs. `9.6%` norm-matched random; `Excess = -0.016`, 95% CI `[-0.025, -0.005]`).
+- **$n$-Fold Steering Amplification (`k = 300`, `alpha = 2.0, 5.0, 10.0`):**
+  - `alpha = 2.0`: `"Yes"` rate `22.7%` vs. `21.0%` random (`Excess = +0.002`, CI `[-0.011, +0.022]`).
+  - `alpha = 5.0`: `"Yes"` rate `26.3%` vs. `27.3%` random (`Excess = +0.003`, CI `[+0.011, +0.115]` for target vs. `+0.062` random — generic norm effect, not cell-specific).
+  - `alpha = 10.0`: `"Yes"` rate `16.0%` vs. `31.7%` random (`LogOddsShift = -0.100`).
+- **Conclusion:** Cleanly establishes an **Encoder-vs-VLM Readout Gap**: frozen vision encoders encode localized edits internally, but a zero-shot pretrained VLM (`-pt-`) does not read out that forensic signal without task-specific fine-tuning or probing.

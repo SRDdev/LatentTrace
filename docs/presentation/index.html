@@ -545,6 +545,7 @@ input[type="range"] { width: 260px; accent-color: var(--navy); margin-top: 10px;
           <li><strong>Blur &amp; Bicubic Resize:</strong> Shift probe logit by <code>+0.345</code> to <code>+0.460</code> (~<strong>11%</strong> of AI edit shift).</li>
           <li><strong>Fold Stability (Top-50 Jaccard):</strong> <code>0.796</code> (<code>paste_back</code>) &amp; <code>0.809</code> (<code>size_matched</code>) across 5 scene-grouped folds.</li>
           <li><strong>Edited-Region Patching Excess vs. Norm-Matched Random:</strong> <code>+0.660</code> [<code>0.534, 0.773</code>] on <code>size_matched</code> (k=300); <code>+0.053</code> [<code>0.007, 0.094</code>] on <code>paste_back</code> (k=50), with held-out Loc AUROC <code>0.948</code> (IoU <code>0.735</code>).</li>
+          <li><strong>Downstream PaliGemma VLM (<code>paligemma2-3b-pt-224</code>):</strong> Zero-shot <code>Yes</code>-rate is flat (<code>19.7%</code> orig vs. <code>19.0%</code> edit). Neither <code>k=300</code> patching (<code>8.8%</code> vs. <code>9.6%</code> random flip) nor <code>2×–10×</code> steering (<code>26.3%</code> vs. <code>27.3%</code> random at <code>5×</code>) yields cell-specific VLM flips — revealing a clear <strong>Encoder-vs-VLM Readout Gap</strong>.</li>
         </ul>
       </div>
     </div>
