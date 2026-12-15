@@ -332,3 +332,117 @@ def test_attention_diffusion_and_causal_ablation(tmp_path: Path) -> None:
     )
     assert hp_res["num_pairs"] == 4
     assert (tmp_path / "hp_out" / "head_patching.json").exists()
+
+
+def test_tightened_cross_fitted_causal_patching_and_cli(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+    import torch
+    from latenttrace.triplets.ablation import run_tightened_causal_patching
+
+    ds_root = _make_synthetic_triplet_dataset(tmp_path / "ds_tight", n_triplets=6, size=64)
+    records, _ = validate_triplet_dataset(ds_root)
+    # Group pairs into 3 unique scenes (2 pairs per scene) to verify scene-grouped K-fold & bootstrap
+    pairs_with_masks = [
+        (r.triplet_id, r.original_path, r.local_edit_path, r.mask_path, f"scene_{idx // 2}")
+        for idx, r in enumerate(records)
+    ]
+
+    verified = load_and_verify_siglip2(
+        model_cfg={
+            "model_name": "local_tiny_siglip",
+            "load_mode": "local_tiny",
+            "allow_hf_download": False,
+            "local_image_size": 64,
+            "local_hidden_dim": 128,
+            "local_num_layers": 3,
+            "patch_size": 16,
+            "dtype": "float32",
+        },
+        device=torch.device("cpu"),
+        hook_points=("mlp_act",),
+    )
+
+    tp_out = tmp_path / "tp_out"
+    res = run_tightened_causal_patching(
+        pairs=pairs_with_masks,
+        verified=verified,
+        out_dir=tp_out,
+        k_list=(5, 15),
+        n_folds=3,
+        n_random_trials=2,
+        n_boot=30,
+        batch_pairs=2,
+        include_layer_patching=False,
+    )
+    assert res["selection_leakage_free"] is True
+    assert res["num_pairs"] == 6
+    assert res["num_unique_scenes"] == 3
+    assert res["num_folds"] == 3
+    assert res["mask_sources"] == {"ground_truth_mask": 6}
+    assert "appendix_whole_layer_patching" not in res
+    assert len(res["tightened_patching_sweep"]) == 2
+
+    row0 = res["tightened_patching_sweep"][0]
+    assert set(row0.keys()) >= {
+        "k",
+        "target_edit_region",
+        "sham_bg_region",
+        "norm_matched_random_edit_region",
+        "specificity_contrasts",
+        "heldout_localization",
+    }
+    loc = row0["heldout_localization"]
+    assert 0.0 <= loc["target_patch_auroc_mean"] <= 1.0
+    assert 0.0 <= loc["target_top_m_iou_mean"] <= 1.0
+    assert len(row0["target_edit_region"]["logit_drop_ci95"]) == 2
+    assert (tp_out / "tightened_causal_patching.json").exists()
+
+    # Test CLI subcommand + --masks-csv + --verify-no-sae in clean subprocess
+    pairs_csv = tmp_path / "pairs.csv"
+    masks_csv = tmp_path / "masks.csv"
+    with pairs_csv.open("w", encoding="utf-8", newline="") as f_p, masks_csv.open("w", encoding="utf-8", newline="") as f_m:
+        wp = csv.writer(f_p)
+        wm = csv.writer(f_m)
+        wp.writerow(["pair_id", "scene_id", "original_path", "local_edit_path"])
+        wm.writerow(["pair_id", "mask_path"])
+        for idx, r in enumerate(records):
+            wp.writerow([r.triplet_id, f"scene_{idx // 2}", str(r.original_path), str(r.local_edit_path)])
+            wm.writerow([r.triplet_id, str(r.mask_path)])
+
+    repo_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    env["USE_TF"] = "0"
+    cli_out = tmp_path / "tp_cli_out"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "run_triplet_pipeline.py"),
+            "tightened-patching",
+            "--pairs-csv",
+            str(pairs_csv),
+            "--masks-csv",
+            str(masks_csv),
+            "--out-dir",
+            str(cli_out),
+            "--k-list",
+            "4,12",
+            "--n-folds",
+            "3",
+            "--n-random-trials",
+            "1",
+            "--n-boot",
+            "20",
+            "--local-tiny",
+            "--device",
+            "cpu",
+            "--verify-no-sae",
+        ],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert (cli_out / "tightened_causal_patching.json").exists()

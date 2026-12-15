@@ -288,6 +288,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_cp.add_argument("--batch-pairs", type=int, default=4)
     p_cp.add_argument("--verify-no-sae", action="store_true")
 
+    p_tp = sub.add_parser(
+        "tightened-patching",
+        help="Cross-fitted, edited-region-only causal patching with sham-patch & norm-matched controls",
+    )
+    p_tp.add_argument("--pairs-csv", required=True)
+    p_tp.add_argument("--masks-csv", default=None, help="Optional CSV (e.g. paste_back pairs.csv) supplying mask_path by pair_id")
+    p_tp.add_argument("--out-dir", required=True)
+    p_tp.add_argument("--k-list", default="10,50,150,300")
+    p_tp.add_argument("--diff-threshold", type=float, default=20.0)
+    p_tp.add_argument("--n-folds", type=int, default=5)
+    p_tp.add_argument("--n-random-trials", type=int, default=3)
+    p_tp.add_argument("--n-boot", type=int, default=500)
+    p_tp.add_argument("--batch-pairs", type=int, default=4)
+    p_tp.add_argument("--include-layer-patching", action="store_true", help="Include coarse whole-layer appendix diagnostic")
+    p_tp.add_argument("--seed", type=int, default=42)
+    p_tp.add_argument("--model-name", default="google/siglip2-base-patch16-224")
+    p_tp.add_argument("--local-tiny", action="store_true")
+    p_tp.add_argument("--device", default="auto")
+    p_tp.add_argument("--verify-no-sae", action="store_true")
+
     p_hp = sub.add_parser("head-patching", help="Experiment 3: Patch target diffuser attention heads vs random heads")
     p_hp.add_argument("--pairs-csv", required=True)
     p_hp.add_argument("--out-dir", required=True)
@@ -307,6 +327,31 @@ def _load_pairs_tuples(pairs_csv: str | Path) -> List[tuple]:
 
     with Path(pairs_csv).open("r", encoding="utf-8", newline="") as f:
         return [(r["pair_id"], Path(r["original_path"]), Path(r["local_edit_path"])) for r in csv.DictReader(f)]
+
+
+def _load_pairs_with_masks_and_scenes(pairs_csv: str | Path, masks_csv: Optional[str | Path] = None) -> List[tuple]:
+    import csv
+
+    ext_masks: Dict[str, Path] = {}
+    if masks_csv:
+        with Path(masks_csv).open("r", encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                mp = (r.get("mask_path") or "").strip()
+                if mp:
+                    ext_masks[r["pair_id"]] = Path(mp)
+
+    out: List[tuple] = []
+    with Path(pairs_csv).open("r", encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            pid = r["pair_id"]
+            mp_str = (r.get("mask_path") or "").strip()
+            mask_p = Path(mp_str) if mp_str else ext_masks.get(pid)
+            scene_id = (r.get("scene_id") or r.get("source_id") or "").strip() or Path(r["original_path"]).stem
+            # If original_path stem is generic (e.g. 'original' inside raw/pair_0001/original.png), fall back to pair_id
+            if scene_id.lower() in ("original", "orig", "real_image"):
+                scene_id = pid
+            out.append((pid, Path(r["original_path"]), Path(r["local_edit_path"]), mask_p, scene_id))
+    return out
 
 
 def _load_model_for_cli(args: argparse.Namespace):
@@ -392,6 +437,30 @@ def cmd_causal_patching(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tightened_patching(args: argparse.Namespace) -> int:
+    from .ablation import run_tightened_causal_patching
+
+    k_list = [int(x.strip()) for x in args.k_list.split(",") if x.strip()]
+    verified = _load_model_for_cli(args)
+    res = run_tightened_causal_patching(
+        pairs=_load_pairs_with_masks_and_scenes(args.pairs_csv, masks_csv=args.masks_csv),
+        verified=verified,
+        out_dir=args.out_dir,
+        k_list=k_list,
+        diff_threshold=args.diff_threshold,
+        n_folds=args.n_folds,
+        n_random_trials=args.n_random_trials,
+        n_boot=args.n_boot,
+        batch_pairs=args.batch_pairs,
+        include_layer_patching=args.include_layer_patching,
+        seed=args.seed,
+    )
+    if args.verify_no_sae:
+        _assert_no_sae_imports()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
 def cmd_head_patching(args: argparse.Namespace) -> int:
     from .attention import run_head_patching
 
@@ -435,6 +504,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_causal_ablation(args)
     if args.command == "causal-patching":
         return cmd_causal_patching(args)
+    if args.command == "tightened-patching":
+        return cmd_tightened_patching(args)
     if args.command == "head-patching":
         return cmd_head_patching(args)
     if args.command == "run-all":
