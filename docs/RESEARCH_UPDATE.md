@@ -72,3 +72,37 @@ Inspecting raw `mlp_act` tensors (`(12, 196, 3072)`) revealed that `GELUTanh` pr
 
 ### D. Causal Attention-Head Patching (`paste_back`)
 - Patching the 5 diffuser heads (`L11:H2, L11:H0, L11:H7, L11:H4, L2:H8`) reduces untouched-background L2 spillover by **`0.485`** (`23.605 -> 23.120`), **`1.65x`** larger than 5 random heads (`0.294`).
+
+---
+
+## Run 5: Mentor Feedback Suite (`dbe58da`, Cross-Fitted Patching, Cross-Editor Generalization & Nuisance Controls)
+
+To eliminate cell-selection leakage, test spatial specificity, and verify generalization across unseen editors and non-AI image perturbations, we ran the full 4-part Mentor Suite on T4 GPU with 5-fold scene-grouped splits and 500-sample scene-bootstrapped 95% confidence intervals.
+
+### 1. Cross-Fitted Edited-Region Causal Patching (`tightened-patching`, 300 pairs)
+
+| Control | Clean OOF AUC (95% CI) | Fold Top-50 Jaccard | $k$ | Target Edit LogitDrop | Sham BG LogitDrop | Norm-Matched Rand | Excess vs. Rand (95% CI) | Held-Out Loc AUROC (IoU) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`paste_back`** | `0.6658` (`0.6407..0.6906`) | `0.796` | `10` | `+0.035` | `+0.015` | `-0.009` | **`+0.044`** (`+0.028..+0.061`) | `0.864` (`0.575`) |
+| **`paste_back`** | `0.6658` (`0.6407..0.6906`) | `0.796` | `50` | `-0.034` | `+0.008` | `-0.087` | **`+0.053`** (`+0.007..+0.094`) | `0.909` (`0.644`) |
+| **`paste_back`** | `0.6658` (`0.6407..0.6906`) | `0.796` | `150` | `-0.122` | `+0.015` | `-0.188` | `+0.067` (`-0.008..+0.139`) | `0.938` (`0.713`) |
+| **`paste_back`** | `0.6658` (`0.6407..0.6906`) | `0.796` | `300` | `-0.534` | `-0.026` | `-0.331` | `-0.203` (`-0.313..-0.096`) | **`0.948`** (`0.735`) |
+| **`size_matched`** | `0.8162` (`0.7917..0.8448`) | `0.809` | `50` | `+0.147` | `+0.232` | `-0.140` | **`+0.287`** (`+0.220..+0.353`) | `0.804` (`0.473`) |
+| **`size_matched`** | `0.8162` (`0.7917..0.8448`) | `0.809` | `150` | `+0.209` | `+0.242` | `-0.239` | **`+0.448`** (`+0.348..+0.532`) | `0.842` (`0.546`) |
+| **`size_matched`** | `0.8162` (`0.7917..0.8448`) | `0.809` | `300` | `+0.386` | `+0.327` | `-0.273` | **`+0.660`** (`+0.534..+0.773`) | **`0.855`** (`0.586`) |
+
+### 2. Scene-Split Cross-Editor Generalization (`Gemini-IG` $\to$ Held-Out `Flux` & `UltraEdit`, 150 Disjoint Scenes, 300 Pairs)
+
+Probes and top-$k$ `ReLU` cells were trained/selected **strictly on `Gemini-IG` (`train_scenes`)** and evaluated zero-shot on **disjoint `test_scenes`** from unseen editors (`paste_back` control):
+
+- **`Gemini-IG` $\to$ Held-Out `Flux`:**
+  - SigLIP 2 Zero-Shot Probe AUC: **`0.6606`** (`0.6357..0.6862`) vs. 24-D Forensics Detector Baseline: `0.6379` (`0.6183..0.6626`).
+  - Sparse $k=150$ `Gemini-IG` Cells Only: **`AUC = 0.6659`**, Zero-Shot Localization **`AUROC = 0.946`**.
+- **`Gemini-IG` $\to$ Held-Out `UltraEdit`:**
+  - SigLIP 2 Zero-Shot Probe AUC: **`0.6990`** (`0.6691..0.7332`) vs. 24-D Forensics Detector Baseline: `0.8224` (`0.7871..0.8561`).
+  - Sparse $k=150$ `Gemini-IG` Cells Only: **`AUC = 0.8715`** (outperforming both the full 768-D probe and the forensics baseline), Zero-Shot Localization **`AUROC = 0.923`**, and Cross-Editor Patching LogitDrop = **`+0.119`** (vs. Sham BG `-0.016`, Norm-Matched Random `-0.112`).
+
+### 3. Low-Level Non-AI Nuisance Controls (`jpeg_q75`, `gaussian_blur`, `bicubic_resize`)
+
+- **`jpeg_q75`:** Shifts the probe logit by only **`+0.021`** (`Flux` scenes) / **`+0.018`** (`UltraEdit` scenes) compared to **`+3.180` / `+4.037`** for AI edits (**< 0.7%** of the AI edit shift).
+- **`gaussian_blur` & `bicubic_resize`:** Shift the probe logit by **`+0.345` to `+0.460`** (~**11%** of the AI edit shift), confirming small sensitivity to blur/resizing relative to generative manipulation.

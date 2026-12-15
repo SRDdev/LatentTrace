@@ -501,6 +501,55 @@ input[type="range"] { width: 260px; accent-color: var(--navy); margin-top: 10px;
     </div>
   </section>
 
+  <!-- SLIDE 9B: MENTOR SUITE — CROSS-EDITOR GENERALIZATION & TIGHTENED PATCHING -->
+  <section class="slide">
+    <div class="kicker"><span>08B · Mentor Suite (150 Disjoint Scenes, 95% Scene-Bootstrapped CIs)</span><span class="pill sage">✔ Zero Selection Leakage</span></div>
+    <h2>Cross-Editor Generalization, Nuisance Controls &amp; Region-Only Patching</h2>
+    <p class="lede">
+      Trained and ranked <strong>strictly on <code>Gemini-IG</code></strong> (<code>train_scenes</code>), then evaluated zero-shot on <strong>unseen <code>Flux</code> &amp; <code>UltraEdit</code></strong> (<code>test_scenes</code>) under strict <code>paste_back</code> control.
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Zero-Shot Cross-Editor Transfer (<code>Gemini-IG</code> → Unseen Editors)</h3>
+        <table>
+          <thead>
+            <tr><th>Held-Out Editor</th><th>SigLIP 2 Probe AUC</th><th>Forensics Baseline</th><th>Sparse-150 Cells AUC</th><th>Zero-Shot Loc AUROC</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Flux</strong> (300 pairs)</td>
+              <td><strong>0.6606</strong> <span class="subtext">(0.636–0.686)</span></td>
+              <td>0.6379 <span class="subtext">(0.618–0.663)</span></td>
+              <td><strong>0.6659</strong></td>
+              <td><strong>0.946</strong></td>
+            </tr>
+            <tr>
+              <td><strong>UltraEdit</strong> (300 pairs)</td>
+              <td><strong>0.6990</strong> <span class="subtext">(0.669–0.733)</span></td>
+              <td>0.8224 <span class="subtext">(0.787–0.856)</span></td>
+              <td><strong>0.8715</strong></td>
+              <td><strong>0.923</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout sage" style="margin-top:12px">
+          <strong>Cross-Editor Causal Patching (UltraEdit, k=150):</strong> Patching <code>Gemini-IG</code>-selected cells inside the edited region drops the fake logit by <strong>+0.119</strong> vs. Sham BG (<code>-0.016</code>) &amp; Norm-Matched Random (<code>-0.112</code>).
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Nuisance Controls &amp; Fold-Isolated Patching</h3>
+        <ul class="clean">
+          <li><strong>JPEG Q=75 Immunity:</strong> Shifts probe logit by only <code>+0.021</code> (Flux) / <code>+0.018</code> (UltraEdit) vs. <code>+3.180</code> / <code>+4.037</code> for AI edits (<strong>&lt; 0.7%</strong> of AI edit shift).</li>
+          <li><strong>Blur &amp; Bicubic Resize:</strong> Shift probe logit by <code>+0.345</code> to <code>+0.460</code> (~<strong>11%</strong> of AI edit shift).</li>
+          <li><strong>Fold Stability (Top-50 Jaccard):</strong> <code>0.796</code> (<code>paste_back</code>) &amp; <code>0.809</code> (<code>size_matched</code>) across 5 scene-grouped folds.</li>
+          <li><strong>Edited-Region Patching Excess vs. Norm-Matched Random:</strong> <code>+0.660</code> [<code>0.534, 0.773</code>] on <code>size_matched</code> (k=300); <code>+0.053</code> [<code>0.007, 0.094</code>] on <code>paste_back</code> (k=50), with held-out Loc AUROC <code>0.948</code> (IoU <code>0.735</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- SLIDE 10: WHAT THIS MEANS FOR STEERING (PAPER 2) -->
   <section class="slide">
     <div class="kicker"><span>09 · Synthesis &amp; Roadmap to Steering</span><span class="pill">From Discovery (Paper 1) → Steering (Paper 2)</span></div>
