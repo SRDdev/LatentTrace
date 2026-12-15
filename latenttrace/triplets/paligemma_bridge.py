@@ -1,0 +1,242 @@
+"""Decoupled, training-free SigLIP 2 to PaliGemma integration."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass
+from typing import Any, Mapping, Sequence
+
+import torch
+import torch.nn as nn
+
+from .model import VerifiedSiglipBackbone, load_and_verify_siglip2
+from .steered_encoder import SteeredSigLIP2Encoder
+
+
+@dataclass
+class CompatibilityReport:
+    compatible: bool
+    encoder_hidden_size: int
+    projector_input_size: int
+    encoder_patch_count: int
+    expected_patch_count: int
+    encoder_dtype: str
+    projector_dtype: str
+    encoder_device: str
+    projector_device: str
+    projector_output_size: int = 0
+    language_model_embedding_size: int = 0
+    errors: list[str] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+class ModelCompatibilityError(RuntimeError):
+    def __init__(self, report: CompatibilityReport):
+        self.report = report
+        super().__init__("Model compatibility validation failed: " + "; ".join(report.errors or ["unknown error"]))
+
+
+def _first_parameter(module: nn.Module) -> torch.Tensor:
+    try:
+        return next(module.parameters())
+    except StopIteration:
+        return torch.empty((), dtype=torch.float32)
+
+
+def _find(model: Any, *names: str) -> Any:
+    for name in names:
+        value = model
+        try:
+            for part in name.split("."):
+                value = getattr(value, part)
+            return value
+        except AttributeError:
+            continue
+    return None
+
+
+class SteeredSigLIP2PaliGemma:
+    """Frozen projector/language-model bridge with four explicit vision modes."""
+
+    def __init__(self, paligemma_model: nn.Module, processor: Any,
+                 siglip2_encoder: SteeredSigLIP2Encoder,
+                 steering_config: Mapping[str, Any] | None = None):
+        self.model = paligemma_model
+        self.processor = processor
+        self.encoder = siglip2_encoder
+        self.steering_config = dict(steering_config or {})
+        self.projector = _find(paligemma_model, "multi_modal_projector", "model.multi_modal_projector")
+        self.language_model = _find(paligemma_model, "language_model", "model.language_model", "model")
+        if self.projector is None or self.language_model is None:
+            raise ValueError("Could not locate PaliGemma multi_modal_projector and language_model")
+        self.projector.eval().requires_grad_(False)
+        self.language_model.eval().requires_grad_(False)
+        self.encoder.backbone.backbone.vision_model.eval()
+        for parameter in self.encoder.backbone.backbone.vision_model.parameters():
+            parameter.requires_grad_(False)
+        self.last_compatibility_report: CompatibilityReport | None = None
+
+    @classmethod
+    def from_pretrained(cls, paligemma_checkpoint: str, siglip2_checkpoint: str,
+                        steering_config: Mapping[str, Any] | None = None,
+                        device: str | torch.device = "auto", dtype: torch.dtype | None = None,
+                        revision: str | None = None, **kwargs: Any) -> "SteeredSigLIP2PaliGemma":
+        from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
+        dev = torch.device("cuda" if device == "auto" and torch.cuda.is_available() else ("cpu" if device == "auto" else device))
+        actual_dtype = dtype or (torch.float16 if dev.type == "cuda" else torch.float32)
+        load_kwargs = {"torch_dtype": actual_dtype}
+        if revision is not None:
+            load_kwargs["revision"] = revision
+        load_kwargs.update(kwargs)
+        model = PaliGemmaForConditionalGeneration.from_pretrained(paligemma_checkpoint, **load_kwargs).to(dev)
+        processor = AutoProcessor.from_pretrained(paligemma_checkpoint, revision=revision) if revision else AutoProcessor.from_pretrained(paligemma_checkpoint)
+        verified = load_and_verify_siglip2({"model_name": siglip2_checkpoint, "load_mode": "auto", "allow_hf_download": True}, dev)
+        return cls(model, processor, SteeredSigLIP2Encoder(verified, steering_config), steering_config)
+
+    def _projector_input_size(self) -> int:
+        cfg = getattr(self.projector, "config", None)
+        for name in ("input_size", "in_features", "hidden_size"):
+            if cfg is not None and getattr(cfg, name, None) is not None:
+                return int(getattr(cfg, name))
+        for module in self.projector.modules():
+            if isinstance(module, nn.Linear):
+                return int(module.in_features)
+        raise ValueError("Cannot determine multimodal projector input size")
+
+    def _projector_output_size(self) -> int:
+        for module in reversed(list(self.projector.modules())):
+            if isinstance(module, nn.Linear):
+                return int(module.out_features)
+        raise ValueError("Cannot determine multimodal projector output size")
+
+    def _lm_embedding_size(self) -> int:
+        embedding = self.language_model.get_input_embeddings()
+        return int(embedding.embedding_dim)
+
+    def validate_compatibility(self, patches: torch.Tensor, expected_patch_count: int) -> CompatibilityReport:
+        proj_param = _first_parameter(self.projector)
+        proj_in = self._projector_input_size()
+        proj_out = self._projector_output_size()
+        lm_dim = self._lm_embedding_size()
+        errors: list[str] = []
+        if patches.ndim != 3:
+            errors.append(f"encoder patches must be rank 3 (B,P,D), got rank {patches.ndim}")
+        enc_dim = int(patches.shape[-1]) if patches.ndim else 0
+        patch_count = int(patches.shape[1]) if patches.ndim >= 2 else 0
+        if enc_dim != proj_in:
+            errors.append(f"hidden-size mismatch: encoder D={enc_dim}, projector input={proj_in}")
+        if patch_count != int(expected_patch_count):
+            errors.append(f"patch-token mismatch: encoder P={patch_count}, expected image-token positions={expected_patch_count}")
+        if patches.dtype != proj_param.dtype:
+            errors.append(f"dtype mismatch: encoder={patches.dtype}, projector={proj_param.dtype}")
+        if patches.device != proj_param.device:
+            errors.append(f"device mismatch: encoder={patches.device}, projector={proj_param.device}")
+        if proj_out != lm_dim:
+            errors.append(f"projector/LM mismatch: projector output={proj_out}, LM embedding={lm_dim}")
+        report = CompatibilityReport(not errors, enc_dim, proj_in, patch_count, int(expected_patch_count),
+                                     str(patches.dtype), str(proj_param.dtype), str(patches.device),
+                                     str(proj_param.device), proj_out, lm_dim, errors)
+        self.last_compatibility_report = report
+        if errors:
+            raise ModelCompatibilityError(report)
+        return report
+
+    def _image_token_id(self) -> int:
+        config = getattr(self.model, "config", None)
+        for obj in (config, getattr(config, "text_config", None)):
+            if obj is not None and getattr(obj, "image_token_index", None) is not None:
+                return int(obj.image_token_index)
+        tokenizer = getattr(self.processor, "tokenizer", None)
+        if tokenizer is not None:
+            token_id = tokenizer.convert_tokens_to_ids("<image>")
+            if token_id is not None and token_id >= 0:
+                return int(token_id)
+        raise ValueError("Could not determine PaliGemma image_token_index from model config or tokenizer")
+
+    def _token_inputs(self, images: Sequence[Any], prompts: Sequence[str]) -> dict[str, torch.Tensor]:
+        inputs = self.processor(text=list(prompts), images=list(images), return_tensors="pt", padding=True)
+        return {k: v for k, v in inputs.items() if torch.is_tensor(v) and k != "pixel_values"}
+
+    def _merge_embeddings(self, patches: torch.Tensor, images: Sequence[Any], prompts: Sequence[str]) -> tuple[dict[str, torch.Tensor], CompatibilityReport]:
+        inputs = self._token_inputs(images, prompts)
+        if "input_ids" not in inputs:
+            raise ValueError("Processor did not return input_ids")
+        image_id = self._image_token_id()
+        positions = inputs["input_ids"].eq(image_id)
+        counts = positions.sum(dim=1)
+        if not torch.all(counts == counts[0]):
+            raise ModelCompatibilityError(CompatibilityReport(False, int(patches.shape[-1]), self._projector_input_size(), int(patches.shape[1]), int(counts.max()), str(patches.dtype), str(_first_parameter(self.projector).dtype), str(patches.device), str(_first_parameter(self.projector).device), errors=["image-token positions differ between batch elements"]))
+        expected = int(counts[0])
+        report = self.validate_compatibility(patches, expected)
+        projected = self.projector(patches)
+        if isinstance(projected, tuple):
+            projected = projected[0]
+        embed_layer = self.language_model.get_input_embeddings()
+        embeds = embed_layer(inputs["input_ids"].to(device=projected.device))
+        mask = positions.to(projected.device)
+        if int(mask.sum()) != int(projected.shape[0] * projected.shape[1]):
+            raise ValueError("Invalid image-token positions: count does not equal projected patch tokens")
+        embeds = embeds.clone()
+        embeds[mask] = projected.reshape(-1, projected.shape[-1])
+        inputs = {k: v.to(projected.device) for k, v in inputs.items()}
+        inputs["inputs_embeds"] = embeds
+        inputs.pop("input_ids", None)
+        return inputs, report
+
+    @torch.inference_mode()
+    def forward(self, images: Sequence[Any], prompts: Sequence[str] | str, mode: str = "steered",
+                target_neurons: Sequence[tuple[int, int]] | None = None,
+                steering_alpha: float = 1.0, patch_masks: torch.Tensor | None = None) -> dict[str, Any]:
+        if isinstance(prompts, str):
+            prompts = [prompts] * len(images)
+        if len(prompts) != len(images):
+            raise ValueError("images and prompts must have the same batch size")
+        if mode == "original":
+            inputs = self.processor(text=list(prompts), images=list(images), return_tensors="pt", padding=True)
+            device = _first_parameter(self.model).device
+            inputs = {k: v.to(device) if torch.is_tensor(v) else v for k, v in inputs.items()}
+            return {"inputs": inputs, "mode": mode, "vision_source": "original"}
+        if mode not in {"siglip2", "steered", "control"}:
+            raise ValueError("mode must be original, siglip2, steered, or control")
+        enc_mode = "clean" if mode == "siglip2" else mode
+        cfg = dict(self.steering_config)
+        if mode == "control":
+            cfg["random_k"] = True
+        self.encoder.steering_config.update(cfg)
+        effective_targets = None if mode == "control" else target_neurons
+        if mode == "control" and target_neurons is not None and "top_k" not in cfg:
+            cfg["top_k"] = len(target_neurons)
+        result = self.encoder.forward(images, target_neurons=effective_targets, steering_alpha=steering_alpha, patch_masks=patch_masks, mode=enc_mode)
+        merged, report = self._merge_embeddings(result["steered_patches"], images, prompts)
+        output = self.language_model(**merged)
+        return {"outputs": output, "encoder": result, "compatibility": report, "mode": mode, "vision_source": "custom_siglip2"}
+
+    @torch.inference_mode()
+    def generate(self, images: Sequence[Any], prompts: Sequence[str] | str, mode: str = "steered",
+                 generation_config: Mapping[str, Any] | None = None,
+                 steering_config: Mapping[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
+        generation_config = dict(generation_config or {})
+        if steering_config is not None:
+            self.encoder.steering_config.update(dict(steering_config))
+        if mode == "original":
+            inputs = self.processor(text=[prompts] if isinstance(prompts, str) else list(prompts), images=list(images), return_tensors="pt", padding=True)
+            device = _first_parameter(self.model).device
+            inputs = {k: v.to(device) if torch.is_tensor(v) else v for k, v in inputs.items()}
+            ids = self.model.generate(**inputs, **generation_config)
+            tokenizer = getattr(self.processor, "tokenizer", None)
+            return {"mode": mode, "sequences": ids, "texts": tokenizer.batch_decode(ids, skip_special_tokens=True) if tokenizer else []}
+        result = self.forward(images, prompts, mode=mode, **kwargs)
+        gen_inputs = {k: v for k, v in result["inputs"].items()} if "inputs" in result else None
+        if gen_inputs is None:
+            enc_result = result["encoder"]
+            merged, report = self._merge_embeddings(enc_result["steered_patches"], images, [prompts] * len(images) if isinstance(prompts, str) else prompts)
+            gen_inputs = merged
+            result["compatibility"] = report
+        ids = self.language_model.generate(**gen_inputs, **generation_config)
+        tokenizer = getattr(self.processor, "tokenizer", None)
+        result["sequences"] = ids
+        result["texts"] = tokenizer.batch_decode(ids, skip_special_tokens=True) if tokenizer else []
+        return result
+

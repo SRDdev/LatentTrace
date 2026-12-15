@@ -315,6 +315,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_vlm.add_argument("--device", default="auto")
     p_vlm.add_argument("--verify-no-sae", action="store_true")
 
+    p_tf = sub.add_parser("training-free-paligemma-eval", help="Evaluate frozen custom SigLIP 2 features through a frozen PaliGemma projector/LM")
+    p_tf.add_argument("--mode", choices=["original", "siglip2", "steered", "control", "all"], default="steered")
+    p_tf.add_argument("--image", required=True)
+    p_tf.add_argument("--prompt", required=True)
+    p_tf.add_argument("--steering-config", default=None)
+    p_tf.add_argument("--paligemma-checkpoint", default="google/paligemma2-3b-pt-224")
+    p_tf.add_argument("--siglip2-checkpoint", default="google/siglip2-so400m-patch14-224")
+    p_tf.add_argument("--out-dir", default="outputs/training_free_siglip2_paligemma/")
+    p_tf.add_argument("--max-new-tokens", type=int, default=32)
+    p_tf.add_argument("--device", default="auto")
+    p_tf.add_argument("--dtype", choices=["auto", "float32", "float16", "bfloat16"], default="auto")
+    p_tf.add_argument("--seed", type=int, default=42)
+
     p_att = sub.add_parser("attention-diffusion", help="Measure background->edited attention leakage across heads")
     p_att.add_argument("--pairs-csv", required=True)
     p_att.add_argument("--out-dir", required=True)
@@ -606,6 +619,58 @@ def cmd_paligemma_vlm_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_training_free_paligemma_eval(args: argparse.Namespace) -> int:
+    import platform
+    import torch
+    import transformers
+    from PIL import Image
+    from .paligemma_bridge import SteeredSigLIP2PaliGemma, ModelCompatibilityError
+
+    set_seed(int(args.seed))
+    steering = _load_config(args.steering_config)
+    steering.setdefault("seed", int(args.seed))
+    device = torch.device("cuda" if args.device == "auto" and torch.cuda.is_available() else ("cpu" if args.device == "auto" else args.device))
+    dtype = {"float32": torch.float32, "float16": torch.float16, "bfloat16": torch.bfloat16}.get(args.dtype)
+    bridge = SteeredSigLIP2PaliGemma.from_pretrained(
+        args.paligemma_checkpoint, args.siglip2_checkpoint, steering_config=steering,
+        device=device, dtype=dtype,
+    )
+    out_dir = ensure_dir(args.out_dir)
+    gen_dir = ensure_dir(out_dir / "generations")
+    modes = ["original", "siglip2", "steered", "control"] if args.mode == "all" else [args.mode]
+    with Image.open(args.image) as source:
+        image = source.convert("RGB")
+        image_size = list(image.size)
+        rows: list[dict[str, Any]] = []
+        for mode in modes:
+            row: dict[str, Any] = {"mode": mode, "status": "failed", "prompt": args.prompt}
+            try:
+                result = bridge.generate([image], [args.prompt], mode=mode, generation_config={"max_new_tokens": args.max_new_tokens, "do_sample": False})
+                row.update({"status": "completed", "text": result.get("texts", [""])[0] if result.get("texts") else ""})
+                if result.get("compatibility") is not None:
+                    row["compatibility"] = result["compatibility"].to_dict()
+                (gen_dir / f"{mode}.json").write_text(json.dumps(row, indent=2), encoding="utf-8")
+            except Exception as exc:
+                row["error"] = {"type": type(exc).__name__, "message": str(exc)}
+                if isinstance(exc, ModelCompatibilityError):
+                    row["compatibility"] = exc.report.to_dict()
+                (gen_dir / f"{mode}.json").write_text(json.dumps(row, indent=2), encoding="utf-8")
+            rows.append(row)
+    (out_dir / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    report = bridge.last_compatibility_report.to_dict() if bridge.last_compatibility_report else {"compatible": None, "errors": []}
+    save_json(report, out_dir / "compatibility_report.json")
+    save_json({"paligemma_checkpoint": args.paligemma_checkpoint, "siglip2_checkpoint": args.siglip2_checkpoint,
+               "paligemma_config": bridge.model.config.to_dict() if hasattr(bridge.model.config, "to_dict") else str(bridge.model.config),
+               "siglip2_architecture": bridge.encoder.backbone.spec.to_dict(),
+               "transformers_version": transformers.__version__, "torch_version": torch.__version__,
+               "python_version": platform.python_version(), "device": str(device), "dtype": str(dtype or "auto"),
+               "image": str(args.image), "image_dimensions": image_size, "prompt": args.prompt, "seed": args.seed,
+               "generation_config": {"max_new_tokens": args.max_new_tokens, "do_sample": False},
+               "steering_config": steering}, out_dir / "metadata.json")
+    print(json.dumps(rows, indent=2))
+    return 0 if all(row["status"] == "completed" for row in rows) else 1
+
+
 def cmd_head_patching(args: argparse.Namespace) -> int:
     from .attention import run_head_patching
 
@@ -649,6 +714,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_cross_editor_eval(args)
     if args.command == "paligemma-vlm-eval":
         return cmd_paligemma_vlm_eval(args)
+    if args.command == "training-free-paligemma-eval":
+        return cmd_training_free_paligemma_eval(args)
     if args.command == "attention-diffusion":
         return cmd_attention_diffusion(args)
     if args.command == "causal-ablation":
