@@ -45,7 +45,24 @@ def _resolve_path(root: Path, raw: Optional[str]) -> Optional[Path]:
     if raw is None or str(raw).strip() == "":
         return None
     p = Path(str(raw).strip())
-    return p if p.is_absolute() else (root / p)
+    if not p.is_absolute():
+        return root / p
+    if p.exists():
+        return p
+    # Re-root stale absolute paths (e.g. moved Drive folders) relative to `root`.
+    parts = p.parts
+    if root.name and root.name in parts:
+        idx = len(parts) - 1 - parts[::-1].index(root.name)
+        if idx + 1 < len(parts):
+            candidate = root.joinpath(*parts[idx + 1 :])
+            if candidate.exists():
+                return candidate
+    if len(parts) >= 2:
+        for tail in (Path(*parts[-2:]), Path("raw", *parts[-2:])):
+            candidate = root / tail
+            if candidate.exists():
+                return candidate
+    return p
 
 
 def _parse_bbox(row: Dict[str, Any]) -> Tuple[Optional[Tuple[float, float, float, float]], str]:
