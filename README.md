@@ -1,5 +1,6 @@
-# Paper 1: Localized AI Edits and SigLIP 2 Representations
+![LatentTrace Banner](Banner.png)
 
+# LatentTrace
 This repository contains the standalone raw-activation study of how localized AI image edits affect frozen SigLIP 2 internal representations.
 
 ## Workflow

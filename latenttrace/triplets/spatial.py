@@ -166,6 +166,33 @@ def resolve_patch_mask(
             source="bbox",
         )
 
+    if record.original_path != record.local_edit_path and record.original_path.exists() and record.local_edit_path.exists():
+        try:
+            with Image.open(record.original_path) as im_o, Image.open(record.local_edit_path) as im_l:
+                o_arr = np.asarray(im_o.convert("RGB").resize((image_size, image_size), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+                l_arr = np.asarray(im_l.convert("RGB").resize((image_size, image_size), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+            diff_px = np.abs(l_arr - o_arr).mean(axis=2)
+            diff_patch = np.asarray(
+                Image.fromarray(diff_px).resize((gw, gh), Image.Resampling.BILINEAR),
+                dtype=np.float32,
+            )
+            d_min, d_max = float(diff_patch.min()), float(diff_patch.max())
+            if d_max - d_min > 1e-4:
+                norm_patch = (diff_patch - d_min) / (d_max - d_min)
+                mask = (norm_patch > threshold).ravel()
+                n_in = int(mask.sum())
+                n_out = int(total_patches - n_in)
+                if 0 < n_in < total_patches:
+                    return PatchMaskResult(
+                        mask=mask,
+                        status="valid",
+                        n_inside=n_in,
+                        n_outside=n_out,
+                        source="pixel_diff",
+                    )
+        except (OSError, UnidentifiedImageError, ValueError):
+            pass
+
     return PatchMaskResult(
         mask=None,
         status="missing",
