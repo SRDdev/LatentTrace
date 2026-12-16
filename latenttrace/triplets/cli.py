@@ -105,8 +105,11 @@ def cmd_analyze_mask_neurons(args: argparse.Namespace) -> int:
     records = [r for r in discover_triplets(root, args.manifest or cfg.get("dataset", {}).get("manifest")) if r.triplet_id in ids]
     records.sort(key=lambda r: r.triplet_id)
     analysis = ensure_dir(exp / "analysis"); figures = ensure_dir(exp / "figures"); arch = meta["architecture"]
-    grid = tuple(arch["grid_hw"]); hooks = tuple(args.hooks.split(",")) if args.hooks else tuple(meta.get("hook_points", ["mlp_act", "residual"]))
+    grid = tuple(arch["grid_hw"])
+    hooks_arg = args.hook_point or args.hooks
+    hooks = tuple(hooks_arg.split(",")) if hooks_arg else tuple(meta.get("hook_points", ["mlp_act", "residual"]))
     n_boot = args.n_boot or int(cfg.get("analysis", {}).get("n_boot", 500))
+    top_k = args.top_k or int(cfg.get("analysis", {}).get("top_k", 300))
     seed = int(cfg.get("seed", 42))
     out_summaries = {}
     for hook in hooks:
@@ -118,6 +121,7 @@ def cmd_analyze_mask_neurons(args: argparse.Namespace) -> int:
             image_size=int(arch["image_size"]),
             out_dir=analysis,
             figures_dir=figures,
+            top_k=top_k,
             n_boot=n_boot,
             seed=seed,
         )["outputs"]
@@ -132,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name, resume in (("extract-activations", False), ("resume-extraction", True), ("run-all", False)):
         x = sub.add_parser(name); x.add_argument("--config"); x.add_argument("--dataset-root"); x.add_argument("--manifest"); x.add_argument("--experiment-dir"); x.add_argument("--model-name"); x.add_argument("--local-tiny", action="store_true"); x.add_argument("--device"); x.add_argument("--hooks"); x.add_argument("--storage-dtype", choices=["float16", "float32"]); x.add_argument("--batch-triplets", type=int); x.add_argument("--n-boot", type=int); x.add_argument("--verify-no-forbidden", action="store_true"); x.set_defaults(resume=resume)
     a = sub.add_parser("analyze-triplets"); a.add_argument("--config"); a.add_argument("--experiment-dir", required=True); a.add_argument("--dataset-root"); a.add_argument("--manifest"); a.add_argument("--hooks"); a.add_argument("--n-boot", type=int); a.add_argument("--verify-no-forbidden", action="store_true"); a.set_defaults(func=cmd_analyze)
-    m = sub.add_parser("analyze-mask-neurons"); m.add_argument("--config"); m.add_argument("--experiment-dir", required=True); m.add_argument("--dataset-root"); m.add_argument("--manifest"); m.add_argument("--hooks"); m.add_argument("--n-boot", type=int); m.add_argument("--verify-no-forbidden", action="store_true"); m.set_defaults(func=cmd_analyze_mask_neurons)
+    m = sub.add_parser("analyze-mask-neurons"); m.add_argument("--config"); m.add_argument("--experiment-dir", required=True); m.add_argument("--dataset-root"); m.add_argument("--manifest"); m.add_argument("--hooks"); m.add_argument("--hook-point"); m.add_argument("--top-k", type=int); m.add_argument("--n-boot", type=int); m.add_argument("--verify-no-forbidden", action="store_true"); m.set_defaults(func=cmd_analyze_mask_neurons)
     i = sub.add_parser("inspect-experiment"); i.add_argument("--experiment-dir", required=True); i.set_defaults(func=cmd_inspect)
     return p
 
