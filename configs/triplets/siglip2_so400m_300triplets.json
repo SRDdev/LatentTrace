@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "runtime": {
+    "device": "auto"
+  },
+  "model": {
+    "model_name": "google/siglip2-so400m-patch14-224",
+    "load_mode": "auto",
+    "allow_hf_download": true,
+    "dtype": "float16"
+  },
+  "dataset": {
+    "root": "data/triplets_300",
+    "manifest": null,
+    "expected_triplets": 300
+  },
+  "extraction": {
+    "hook_points": ["mlp_act", "residual"],
+    "storage_dtype": "float16",
+    "batch_triplets": 2
+  },
+  "analysis": {
+    "n_boot": 500,
+    "fdr_alpha": 0.05,
+    "top_k": 300,
+    "sweep_percents": [0.1, 0.25, 0.5, 1.0, 1.5, 2.0]
+  },
+  "output": {
+    "experiment_dir": "outputs/triplet_experiments/siglip2_so400m_300triplets"
+  }
+}

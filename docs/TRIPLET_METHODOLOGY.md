@@ -21,3 +21,21 @@ For each triplet $t \in \{1, \dots, N\}$ and comparison $(A, B) \in \{(\text{ORI
 - **Uncertainty:** Triplet-level bootstrap 95% confidence intervals (resampling triplets, not patches or images independently).
 - **Directional consistency:** $\max(\Pr(\Delta > 0), \Pr(\Delta < 0))$ across triplets.
 - **Spatial localization:** When edit masks or bounding boxes are present, patches are partitioned into inside-edit vs outside-edit sets to compute the layer-wise inside/outside L2 divergence ratio and normalized spatial entropy.
+
+
+## Mask-Aware Neuron-Level Analysis
+
+To determine whether individual neurons respond differently inside versus outside localized edit regions, the pipeline supports mask-conditioned neuron-level analysis (`latenttrace/triplets/mask_stats.py`) on `LOCAL_EDIT` vs `ORIGINAL`.
+
+### Mask-to-Patch Mapping
+- Image-space edit masks (binary or grayscale) are converted to `"L"`, resized to the SigLIP 2 patch grid `(H_p, W_p)` using bilinear interpolation, normalized to `[0, 1]`, and thresholded at `> 0.25`.
+- Bounding boxes (`bbox_xyxy`) are mapped using patch centers in normalized `[0, 1]` coordinates.
+- Every triplet is explicitly classified as `valid`, `missing`, `empty` (0 inside patches), `full_image` (0 outside patches), or `invalid`. Missing/empty/full-image/invalid masks are never silently treated as valid localization evidence; only `valid` triplets (with both inside and outside patches) are included in inside-vs-outside statistics, and all exclusions are recorded in the JSON summary.
+
+### Mask-Conditioned Statistics & Testing Families
+For each valid triplet $i$, layer $l$, and neuron $d$, we compute signed activation differences $\Delta_{i,l,p,d} = A^{\text{local\_edit}}_{i,l,p,d} - A^{\text{original}}_{i,l,p,d}$ (without ReLU or discarding negative responses):
+- **Inside-mask**: $\Delta^{\text{in}}_{i,l,d} = \frac{1}{|M_i|} \sum_{p \in M_i} \Delta_{i,l,p,d}$
+- **Outside-mask**: $\Delta^{\text{out}}_{i,l,d} = \frac{1}{|\bar{M}_i|} \sum_{p \notin M_i} \Delta_{i,l,p,d}$
+- **Inside-minus-outside**: $\Delta^{\text{diff}}_{i,l,d} = \Delta^{\text{in}}_{i,l,d} - \Delta^{\text{out}}_{i,l,d}$
+
+For each of the three testing families independently, we compute mean paired difference, sample standard deviation, Cohen's $d$, directional consistency, two-sided paired $t$-test $p$-values, **Benjamini-Hochberg FDR-adjusted $q$-values** (applied separately per family across all $L \times D$ tests), and **triplet-level bootstrap 95% confidence intervals** (resampling independent triplets, never individual patches). These statistics are correlational and do not establish causal necessity.

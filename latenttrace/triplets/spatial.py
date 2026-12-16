@@ -1,14 +1,179 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from ..utils import ensure_dir, save_json
 from .schema import TripletRecord
 from .stats import bootstrap_ci_mean
+
+
+@dataclass
+class PatchMaskResult:
+    """Explicit outcome of mapping a triplet's edit mask or bbox to the patch grid."""
+
+    mask: Optional[np.ndarray]
+    status: str  # "valid", "missing", "empty", "full_image", "invalid"
+    n_inside: int
+    n_outside: int
+    source: str  # "mask_image", "bbox", "none"
+    detail: Optional[str] = None
+
+
+def resolve_patch_mask(
+    record: TripletRecord,
+    grid_hw: Tuple[int, int],
+    image_size: int,
+    threshold: float = 0.25,
+) -> PatchMaskResult:
+    """Map triplet edit mask or bounding box to a boolean patch mask with explicit status."""
+    gh, gw = grid_hw
+    total_patches = gh * gw
+
+    if record.mask_path is not None:
+        if not record.mask_path.exists():
+            return PatchMaskResult(
+                mask=None,
+                status="missing",
+                n_inside=0,
+                n_outside=total_patches,
+                source="none",
+                detail=f"mask_path does not exist: {record.mask_path}",
+            )
+        try:
+            with Image.open(record.mask_path) as im:
+                resized = im.convert("L").resize((gw, gh), Image.Resampling.BILINEAR)
+                arr = np.asarray(resized, dtype=np.float32) / 255.0
+        except (OSError, UnidentifiedImageError, ValueError) as exc:
+            return PatchMaskResult(
+                mask=None,
+                status="invalid",
+                n_inside=0,
+                n_outside=total_patches,
+                source="mask_image",
+                detail=f"failed to load mask_path: {exc}",
+            )
+
+        if not np.all(np.isfinite(arr)):
+            return PatchMaskResult(
+                mask=None,
+                status="invalid",
+                n_inside=0,
+                n_outside=total_patches,
+                source="mask_image",
+                detail="non-finite values in mask",
+            )
+
+        mask = (arr > threshold).ravel()
+        n_in = int(mask.sum())
+        n_out = int(total_patches - n_in)
+        if n_in == 0:
+            return PatchMaskResult(
+                mask=mask,
+                status="empty",
+                n_inside=0,
+                n_outside=total_patches,
+                source="mask_image",
+                detail="mask has 0 inside patches after resizing",
+            )
+        if n_out == 0:
+            return PatchMaskResult(
+                mask=mask,
+                status="full_image",
+                n_inside=total_patches,
+                n_outside=0,
+                source="mask_image",
+                detail="mask covers entire patch grid (0 outside patches)",
+            )
+        return PatchMaskResult(
+            mask=mask,
+            status="valid",
+            n_inside=n_in,
+            n_outside=n_out,
+            source="mask_image",
+        )
+
+    if record.bbox_xyxy is not None:
+        x1, y1, x2, y2 = record.bbox_xyxy
+        if not all(np.isfinite([x1, y1, x2, y2])):
+            return PatchMaskResult(
+                mask=None,
+                status="invalid",
+                n_inside=0,
+                n_outside=total_patches,
+                source="bbox",
+                detail="non-finite bbox coordinates",
+            )
+        if record.bbox_format == "pixel":
+            try:
+                with Image.open(record.original_path) as im:
+                    w, h = im.size
+            except (OSError, UnidentifiedImageError, ValueError) as exc:
+                return PatchMaskResult(
+                    mask=None,
+                    status="invalid",
+                    n_inside=0,
+                    n_outside=total_patches,
+                    source="bbox",
+                    detail=f"failed to read original_path for pixel bbox: {exc}",
+                )
+            x1, x2 = x1 / max(1, w), x2 / max(1, w)
+            y1, y2 = y1 / max(1, h), y2 / max(1, h)
+
+        if x1 >= x2 or y1 >= y2:
+            return PatchMaskResult(
+                mask=None,
+                status="invalid",
+                n_inside=0,
+                n_outside=total_patches,
+                source="bbox",
+                detail=f"invalid bbox ordering: ({x1}, {y1}, {x2}, {y2})",
+            )
+
+        xs = (np.arange(gw, dtype=np.float32) + 0.5) / gw
+        ys = (np.arange(gh, dtype=np.float32) + 0.5) / gh
+        yy, xx = np.meshgrid(ys, xs, indexing="ij")
+        mask = ((xx >= x1) & (xx <= x2) & (yy >= y1) & (yy <= y2)).ravel()
+        n_in = int(mask.sum())
+        n_out = int(total_patches - n_in)
+        if n_in == 0:
+            return PatchMaskResult(
+                mask=mask,
+                status="empty",
+                n_inside=0,
+                n_outside=total_patches,
+                source="bbox",
+                detail="bbox covers 0 patch centers",
+            )
+        if n_out == 0:
+            return PatchMaskResult(
+                mask=mask,
+                status="full_image",
+                n_inside=total_patches,
+                n_outside=0,
+                source="bbox",
+                detail="bbox covers entire patch grid (0 outside patches)",
+            )
+        return PatchMaskResult(
+            mask=mask,
+            status="valid",
+            n_inside=n_in,
+            n_outside=n_out,
+            source="bbox",
+        )
+
+    return PatchMaskResult(
+        mask=None,
+        status="missing",
+        n_inside=0,
+        n_outside=total_patches,
+        source="none",
+        detail="no mask_path or bbox_xyxy provided",
+    )
 
 
 def build_patch_mask(
@@ -17,30 +182,9 @@ def build_patch_mask(
     image_size: int,
 ) -> Optional[np.ndarray]:
     """Map triplet edit mask or bounding box to a boolean patch mask of shape (H_p * W_p,)."""
-    gh, gw = grid_hw
-    if record.mask_path is not None and record.mask_path.exists():
-        with Image.open(record.mask_path) as im:
-            resized = im.convert("L").resize((gw, gh), Image.Resampling.BILINEAR)
-            arr = np.asarray(resized, dtype=np.float32) / 255.0
-        mask = (arr > 0.25).ravel()
-        if mask.any():
-            return mask
-
-    if record.bbox_xyxy is not None:
-        x1, y1, x2, y2 = record.bbox_xyxy
-        if record.bbox_format == "pixel":
-            with Image.open(record.original_path) as im:
-                w, h = im.size
-            x1, x2 = x1 / max(1, w), x2 / max(1, w)
-            y1, y2 = y1 / max(1, h), y2 / max(1, h)
-        # Patch centers in normalized [0, 1] coordinates
-        xs = (np.arange(gw, dtype=np.float32) + 0.5) / gw
-        ys = (np.arange(gh, dtype=np.float32) + 0.5) / gh
-        yy, xx = np.meshgrid(ys, xs, indexing="ij")
-        mask = ((xx >= x1) & (xx <= x2) & (yy >= y1) & (yy <= y2)).ravel()
-        if mask.any():
-            return mask
-
+    res = resolve_patch_mask(record, grid_hw=grid_hw, image_size=image_size)
+    if res.mask is not None and res.mask.any():
+        return res.mask
     return None
 
 

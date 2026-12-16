@@ -48,3 +48,22 @@ python run_triplet_pipeline.py inspect-experiment --experiment-dir outputs/tripl
 ```bash
 python -m pytest -q tests/test_triplet_pipeline.py
 ```
+
+
+## Mask-Aware Neuron-Level Analysis
+
+To run mask-aware neuron-level analysis on an existing extraction:
+
+```bash
+python -m latenttrace.triplets.cli analyze-mask-neurons \
+  --experiment-dir experiments/paper1_siglip2 \
+  --dataset-root data/triplets \
+  --hooks mlp_act,residual \
+  --n-boot 500
+```
+
+### Outputs
+- `analysis/mask_aware_stats_<hook>.npz`: Dense `(L, D)` arrays (`mean_diff`, `std_diff`, `cohens_d`, `directional_consistency`, `pos_fraction`, `p_values`, `q_values`, `ci95_low`, `ci95_high`) for `inside_mask`, `outside_mask`, and `inside_minus_outside`.
+- `analysis/mask_neuron_rankings_<hook>_{inside_mask,outside_mask,inside_minus_outside}.csv`: Top-k neuron rankings per testing family.
+- `analysis/mask_aware_summary_<hook>.json`: Configuration, sample counts, mask-status breakdown, per-triplet `n_inside`/`n_outside` coverage, testing family documentation, and output paths.
+- `figures/mask_aware_layer_comparison_<hook>.{png,svg}` and `figures/mask_aware_selective_neurons_<hook>.{png,svg}`: Layer-wise inside/outside comparison and spatially selective neuron scatter plots.
